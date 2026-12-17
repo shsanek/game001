@@ -49,12 +49,39 @@ function storyPlay29(game,F,story,requestedKind){
     act(F.JOB_ORDER,F.JOB_COLLECT,order)
     sail(job(F.JOB_GOAL))
   }else{
+    surfaceLeg30(game,F)
     act(F.JOB_ORDER,F.JOB_LAND,order)
     battle()
+    surfaceLeg30(game,F,true)
     act(F.PORT,1)
   }
   if(kind===F.JOB_SALVAGE)for(let i=0;i<3;i++)
     if(job(F.SALVAGE_HOLD)&(1<<i))act(F.JOB_ORDER,F.JOB_SCRAP_SELL,order,i)
   act(F.JOB_ORDER,F.JOB_CLAIM,order)
   return order
+}
+
+// Both WebKit and Node dispatch cases use public ship controls only.
+// Keep station and pre-flight orders at the original counter.
+function surfaceLeg30(game,F,back=false){
+  const read=k=>game.readGame(F.GAME,0,k),ship=k=>game.readGame(F.SHIP,0,k)
+  const job=k=>game.readGame(F.JOB,-1,k)
+  if((job(F.JOB_TARGET)>>8&255)!==F.URBAN_PAD)return
+  const send=(...args)=>{if(!game.act(...args))throw Error('Rejected '+args)}
+  const pending=()=>game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0
+  if(read(F.PORT_OPEN))send(F.PORT)
+  if(back)send(F.SELECT,0)
+  else{
+    send(F.DESCEND)
+    send(F.COURSE,...[F.JOB_X,F.JOB_Y,F.JOB_Z].map(k=>Math.round(job(k)*1e6)))
+  }
+  for(let i=0;i<80&&(ship(F.UNDERWAY)||pending());i++){
+    if(pending())send(F.AVOID)
+    else{
+      if(ship(F.PAUSED))send(F.PAUSE_FLIGHT)
+      send(F.ADVANCE,1800)
+    }
+  }
+  if(back)send(F.ASCEND)
+  if(job(F.JOB_ACTION)!==(back?F.JOB_CLAIM:F.JOB_LAND))throw Error('No action at destination')
 }

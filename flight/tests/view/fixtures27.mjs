@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Play local orders through the public Wasm. With a release-26 module,
 // also resume the old, already changed floor and an escort in motion.
 import assert from 'node:assert/strict'
@@ -16,6 +17,7 @@ function launch(game,seed,kind,origin=F.START_SETTLERS){
   act(game,F.PORT,1)
   const order=game.readGame(F.JOB,kind,F.JOB_ID)
   act(game,F.JOB_ORDER,F.JOB_ACCEPT,order)
+  surfaceLeg30(game,F)
   act(game,F.JOB_ORDER,F.JOB_LAND,order)
   return order
 }

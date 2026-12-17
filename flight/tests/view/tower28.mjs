@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Run against the packed game. AI positions for topology checks are read
 // from the actual save, not exposed by the UI before the party spots them.
 import assert from 'node:assert/strict'
@@ -55,6 +56,7 @@ function launch(seed){
   const id=job(F.JOB_ID,kind)
   act(F.JOB_ORDER,F.JOB_ACCEPT,id)
   assert.equal(job(F.JOB_DISTRICT),7)
+  surfaceLeg30(g,F)
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.URBAN_KIND),7)
   return id
@@ -250,6 +252,7 @@ for(let seed=1;seed<=1024&&sorties<36;++seed){
       assert.equal(floor(cell(job(F.SHUTTLE_CARRIER))),0)
     }
     act(F.RETURN_CREW)
+    surfaceLeg30(g,F,true)
     act(F.PORT,1)
     act(F.JOB_ORDER,F.JOB_CLAIM,id)
     assert.equal(job(F.JOB_ID),-1)

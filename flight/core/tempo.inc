@@ -16,14 +16,12 @@ Footfall projectArrival(int actor) {
     for (int step=1;step<=preview.steps;++step) {
         const auto cost = preview.costs[step];
         if (!turn.spend(actor,cost.ap,cost.fatigue)) return {};
-        const int from=seen.positions[actor], to=preview.cells[step];
+        const int from=preview.cells[step-1], to=preview.cells[step];
         if (cost.threats && result.reactor<0) {
             int ids[field::maxContacts];
             if (movement::controllers(seen,actor,from,movement::dockControl,ids)) result.reactor=ids[0];
         }
-        seen.tiles[from].occupant=-1;
-        seen.positions[actor]=to;
-        seen.tiles[to].occupant=actor;
+        if (seen.vacant(to) && !seen.step(actor,to,seen.positions[actor]==from ? -1 : from,false)) return {};
         if (alarm==step) break;
     }
     result.left=turn.people[actor].ap;

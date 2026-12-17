@@ -282,7 +282,13 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
   }
   function skipEntry(){entry=0}
   const transfer=downloadPanel(update),shuttle=shuttlePanel(update)
-  const scrap=salvagePanel(update,p=>camera.centre(p,true))
+  const scrap=salvagePanel(update,p=>{
+    if(locked()||playback||entry)return
+    camera.stop()
+    camera.centre(p,true)
+    if(!known(p))return note(scrap.ground(p)+' · Гекс '+(p+1)+' пока не разведан')
+    if(p!==read(F.SELECTED))select(p)
+  })
   const rescue=shiftPanel(update,(cell,upper)=>{
     if(locked()||playback||entry)return
     viewFloor(upper?1:0)
@@ -498,6 +504,10 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     else if(tile(cell,F.OTHER_FLOOR)>=0)viewFloor(0)
   }
   function ground(id){
+    if(scrap.active&&id>=0){
+      const name=scrap.ground(id)
+      if(name)return name
+    }
     if(id>=0&&id===read(F.URBAN_GOAL)){
       if(controlPoint)return urbanAreas[read(F.URBAN_KIND)][1]
       if(transfer.active)return 'Терминал'
@@ -743,14 +753,14 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       skippedActor=-1
       if(hint.hidden)return
       const id=read(F.REMAINING_ACTION)
-      hint.textContent=cmd===F.USE_PANEL?'Пульт · '+tile(id,F.PANEL_AP)+' ОД':cmd===F.JOB_ORDER?(scrap.active||shuttle.active||rescue.active?jobHint(id):'Связь')+' · 0':cmd===F.EQUIP?'Смена · '+read(F.EQUIP_AP)+' ОД':
+      hint.textContent=cmd===F.USE_PANEL?'Пульт · '+tile(id,F.PANEL_AP)+' ОД':cmd===F.JOB_ORDER?(scrap.active?scrap.hint(id):(shuttle.active||rescue.active?jobHint(id):'Связь')+' · 0'):cmd===F.EQUIP?'Смена · '+read(F.EQUIP_AP)+' ОД':
         cmd===F.USE_PERK?perkCatalog[id][0]:abilityNames[id]
       if(cmd===F.EQUIP)$('inHand').title+=' · '+(id===F.BACKUP?'Смена модуля':'Смена ячейки')+' за '+read(F.EQUIP_AP)+' ОД'
     }
     $('intel').title+=' · '+hint.textContent
   }
   function tickEnd(dt){
-    if((!march&&!emptyTurn)||marchDialog.open||playback||camera.gliding||document.hidden||!$('loadout').hidden||
+    if((!march&&!emptyTurn)||marchDialog.open||$('scrapList').open||playback||camera.gliding||document.hidden||!$('loadout').hidden||
         !$('battleLog').hidden||!$('statusPanel').hidden)return false
     if(march)return tickMarch(dt)
     // Keep the final pose and reason visible, also with reduced motion.
@@ -932,11 +942,11 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     if(persist)save()
     resetUntil=0
   }
-  const locked=()=>!prompt.hidden||marchDialog.open||guide.open||read(F.AUTOMATIC)||read(F.OUTCOME)
+  const locked=()=>!prompt.hidden||marchDialog.open||$('scrapList').open||guide.open||read(F.AUTOMATIC)||read(F.OUTCOME)
   const orders=orderPanel(game,F,read,$,pilot,combat,locked,()=>{
     if(game.act(F.SELECT_UNIT,read(F.ACTIVE),0,0))update()
     else orders.refresh()
-  },storage,(voyage?key+'.voyage':key)+'.order',resumed,ground,framePipe)
+  },storage,(voyage?key+'.voyage':key)+'.order',resumed,ground,framePipe,scrap)
   function framePipe(exit){
     // Use the two hatch coordinates printed on the collar. Do not pan
     // based on the height, visible objects or extent of the hidden room.
@@ -1082,7 +1092,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       $('home').title=home+' (Home)'
       $('home').setAttribute('aria-label',$('home').title)
     }
-    if(cell<0||entry||playback?.pipe||orders.pipe()||read(F.OUTCOME)){
+    if(cell<0||entry||playback?.pipe||(playback?.actor===actor&&playback.path.length)||orders.pipe()||read(F.OUTCOME)){
       indicator.hidden=true
       return
     }

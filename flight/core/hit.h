@@ -71,14 +71,17 @@ struct Protection {
     unsigned encode() const { return unsigned(source+1) | (unsigned(active)<<5); }
     static Protection decode(unsigned bits) { return {int(bits&31)-1,bool(bits&32)}; }
 };
-inline Protection protection(const field::Board& b,const turns::Schedule& s,int id) {
+inline Protection protection(const field::Board& b,const turns::Schedule& s,int id,int cell=-1) {
     Protection best{};
     if(id<0 || id>=b.extent || !b.validCell(b.positions[id]))return best;
-    const int cell=b.positions[id];
-    for(int dir=-1;dir<b.edges();++dir){
+    if(cell<0)cell=b.positions[id];
+    // During transit the mover can use their own field, the ally
+    // letting them through and the guards adjacent to the crossing.
+    for(int dir=-2;dir<b.edges();++dir){
         const int to=dir<0 ? cell : b.adjacent(cell,dir);
         if(dir>=0 && !b.inContact(cell,to))continue;
-        const int who=b.tiles[to].occupant;
+        const int who=dir==-2 ? id : b.tiles[to].occupant;
+        if(dir!=-2 && who==id)continue;
         if(who<0 || (who<field::crew)!=(id<field::crew))continue;
         const auto& person=s.people[who];
         const bool dome=person.gear.dome() && person.gear.phase==WILD_RELEASE;
@@ -122,7 +125,7 @@ struct Attempt {
     int via = -1;
     Protection guard{}, intendedGuard{};
     void capture(const field::Board& b, const turns::Schedule& s) {
-        guard = type==GUARD_WALL ? Protection{actor,true} : protection(b,s,victim);
+        guard = type==GUARD_WALL ? Protection{actor,true} : protection(b,s,victim,target);
         intendedGuard = protection(b,s,aimedAt);
         actorState = b.injuries[actor];
         victimState = victim < 0 ? injury::Effects{} : b.injuries[victim];
@@ -241,18 +244,29 @@ struct Preview {
     double read(const field::Board& b, int key) const {
         if (key == REASON) return reason;
         if (reason == BAD_ACTOR || reason == BAD_TARGET || reason == BAD_SKILL) return -1;
+        if (key == SCREEN_COVER) {
+            for (int i=0; i<cover.count; ++i) {
+                const auto& t=b.tiles[cover.obstacles[i]];
+                if (t.part==LOT_WALL && t.cover==LOW_COVER) return 1;
+            }
+            return 0;
+        }
         return attempt.read(b,key,ATTACKED,reason);
     }
 };
 
-inline Attempt contact(const field::Board& b, int actor, int target) {
-    const int victim = b.tiles[target].occupant;
-    const int count = movement::controllers(b,victim,target,movement::dockControl);
+// A departure reaction targets the mover even when a stationary
+// ally occupies the threatened hex. The journal keeps both facts.
+inline Attempt contact(const field::Board& b, int actor, int target, int mover=-1) {
+    const int victim = mover<0 ? b.tiles[target].occupant : mover;
+    // The opening strike during salvage talks has one attacker. Neither
+    // side exercised control yet, so allies confer no surround bonus.
+    const int count = b.parley ? 1 : movement::controllers(b,victim,target,movement::dockControl);
     return {actor,b.positions[actor],target,target,victim,0,count,0,b.spirit[actor],victim >= 0 ? b.spirit[victim] : STEADY};
 }
 
-inline Attempt contact(const field::Board& b, int actor, int target, const gear::Loadout& kit) {
-    auto attempt = contact(b,actor,target);
+inline Attempt contact(const field::Board& b, int actor, int target, const gear::Loadout& kit,int mover=-1) {
+    auto attempt = contact(b,actor,target,mover);
     attempt.type = itemskills::first(kit.actions() & itemskills::contactMask);
     return attempt;
 }
@@ -341,7 +355,7 @@ inline Preview preview(const field::Board& b, int actor, int target, int ap, int
         else if(!near && field::absInt(p.attempt.elevation(b))>=2)p.reason=NO_CONTACT;
         else if(distance==2 && (p.attempt.via=reachCell(b,actor,target))<0)p.reason=OBSCURED;
         else if(victim>=0)
-            p.attempt.adjacent=movement::controllers(b,victim,target,movement::dockControl);
+            p.attempt.adjacent=b.parley ? int(near) : movement::controllers(b,victim,target,movement::dockControl);
     } else if (!itemskills::ranged(type)) {
         if (!near) p.reason = requested == -1 ? NO_PULSE : b.distance(from,target) > 1 ? TOO_FAR : NO_CONTACT;
         else {

@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Browser Wasm only, independent voyages by the founders. Offers are
 // measured only at real docks reached without an intervening encounter.
 import {dispatchPort} from './dispatch28.mjs'
@@ -80,6 +81,7 @@ for(const origin of [F.START_FOUNDERS,F.START_COURIERS,F.START_SETTLERS]){
     const id=job(F.JOB_ID,city)
     deny(F.JOB_ORDER,F.JOB_ACCEPT,id,1)
     act(F.JOB_ORDER,F.JOB_ACCEPT,id,0)
+    surfaceLeg30(g,F)
     act(F.JOB_ORDER,F.JOB_LAND,id)
     assert.ok(g.voyageAuto())
     if(read(F.OUTCOME)===F.VICTORY)wins++
@@ -169,6 +171,7 @@ for(let seed=1;seed<=worlds;seed++){
       load()
       act(F.PORT,1)
       assert.equal(job(F.JOB_DISTRICT_ROLE),role)
+      surfaceLeg30(g,F)
       act(F.JOB_ORDER,F.JOB_LAND,id)
       assert.equal(read(F.URBAN_KIND),district)
       load()
@@ -180,6 +183,7 @@ for(let seed=1;seed<=worlds;seed++){
         battles[district][Number(recovery)][result]++
         act(F.RETURN_CREW)
         if(result===F.VICTORY){
+          surfaceLeg30(g,F,true)
           act(F.PORT,1)
           const credits=read(F.CREDITS),due=job(F.JOB_DUE)
           act(F.JOB_ORDER,F.JOB_CLAIM,id)
@@ -301,6 +305,7 @@ if(process.argv.includes('--battles')){
       const [id,risk,guards,total]=quote(city)
       const preview=job(F.JOB_DISTRICT_ROLE,city)
       act(F.JOB_ORDER,F.JOB_ACCEPT,id)
+      surfaceLeg30(g,F)
       act(F.JOB_ORDER,F.JOB_LAND,id)
       assert.equal(read(F.URBAN_KIND),district)
       load()
@@ -315,6 +320,7 @@ if(process.argv.includes('--battles')){
       if(read(F.OUTCOME)===F.RETREATED){retreat++;continue}
       assert.equal(read(F.OUTCOME),F.VICTORY)
       act(F.RETURN_CREW)
+      surfaceLeg30(g,F,true)
       act(F.PORT,1)
       const before=read(F.CREDITS),due=job(F.JOB_DUE)
       act(F.JOB_ORDER,F.JOB_CLAIM,id)

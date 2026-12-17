@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // The Wasm embedded in the packed game. Optionally supply an earlier
 // game.wasm to exercise migration of a signed contract and legacy combat.
 import assert from 'node:assert/strict'
@@ -46,11 +47,13 @@ function sign(){
   act(F.JOB_ORDER,F.JOB_ACCEPT,id)
   assert.equal(read(F.CREDITS),before+job(F.JOB_ADVANCE))
   assert.equal(job(F.JOB_TOTAL),price)
-  assert.equal(job(F.JOB_ACTION),F.JOB_LAND)
+  assert.equal(job(F.JOB_ACTION),job(F.JOB_DISTRICT)>=0?F.JOB_NONE:F.JOB_LAND)
   for(const cmd of [F.JOB_CLAIM,F.JOB_COLLECT,F.JOB_DONATE])refused(F.JOB_ORDER,cmd,id)
   return id
 }
 function launch(id){
+  surfaceLeg30(game,F)
+  assert.equal(job(F.JOB_ACTION),F.JOB_LAND)
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.SCENARIO),F.TACTICAL)
   assert.equal(read(F.OUTCOME),0)
@@ -239,10 +242,12 @@ if(F.STORY_DEBT!==undefined){
   dock(4,F.START_SETTLERS)
   const origin=job(F.JOB_ID,F.JOB_DOWNLOAD)
   act(F.JOB_ORDER,F.JOB_ACCEPT,origin)
+  surfaceLeg30(game,F)
   act(F.JOB_ORDER,F.JOB_LAND,origin)
   assert.ok(game.voyageAuto())
   assert.equal(read(F.OUTCOME),F.VICTORY)
   act(F.RETURN_CREW)
+  surfaceLeg30(game,F,true)
   act(F.PORT,1)
   act(F.JOB_ORDER,F.JOB_CLAIM,origin)
   act(F.STORY_ORDER,F.STORY_ECHO,F.STORY_NEW,F.STORY_GIVE_UP)

@@ -141,7 +141,8 @@ struct Rescue {
             best=n.cost.ap;
             runner=id;
             next=goal;
-            while(routes.nodes[next].parent!=seen.positions[id])next=routes.nodes[next].parent;
+            for(int at=goal;at!=seen.positions[id];at=routes.nodes[at].parent)
+                if(seen.vacant(at))next=at;
         }
         return runner==actor ? next : -1;
     }

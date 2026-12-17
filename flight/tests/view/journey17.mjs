@@ -102,6 +102,8 @@ function campaign(size,reload){
     click('boardingStart');page.autoplay();key('KeyW')
     assert.ok(page.snapshot().equals(states.at(-1)))
   }
+  // Let the first pair finish their turns before the pack closes in.
+  for(let n=0;n<2;n++){click('endTurn');page.autoplay()}
   click('voyageAuto');click('confirmRetreat')
   assert.equal(read(F.OUTCOME),F.VICTORY)
   assert.match($('participants').innerHTML,/подготовку \+[1-9]/)
@@ -136,7 +138,7 @@ function campaign(size,reload){
   assert.equal(fleet(0,F.FLEET_RESULT),F.VICTORY)
   assert.equal(read(F.ROSTER_COUNT),4)
   assert.deepEqual([0,1,2,3].map(i=>get(F.PERSON,i,F.PERSON_ID)),[0,1,2,3])
-  assert.deepEqual([0,1,2,3].map(i=>get(F.PERSON,i,F.HP)),[61,54,57,10])
+  assert.deepEqual([0,1,2,3].map(i=>get(F.PERSON,i,F.HP)),[61,54,47,44])
   assert.equal(get(F.PERSON,recruit,F.LANDING_SLOT),seat)
   assert.equal(read(F.CREDITS),387)
   assert.equal(read(F.MEDICINE),medicine+1)

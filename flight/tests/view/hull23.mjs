@@ -128,6 +128,8 @@ act(F.INTERCEPT)
 assert.equal(r(F.INFILTRATION),0)
 assert.equal(h(F.HULL_AFTER),92)
 reload()
+// Let the boarders close in. This leaves an injured patient for the ward.
+for(let n=0;n<12;n++)act(r(F.AUTOMATIC)?F.AUTO_STEP:F.END_TURN,r(F.ACTIVE))
 assert.ok(g.voyageAuto())
 assert.equal(r(F.OUTCOME),F.VICTORY)
 assert.ok(r(F.ROUND)>=4)

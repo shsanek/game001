@@ -44,7 +44,7 @@
 #handRole .role-badge{font-size:12px;line-height:1;opacity:1;margin:0}
 #roleHint{display:none}
 @media(min-width:1180px){
-  #orders:not(:has(button:nth-child(5)))+#roleHint{
+  #orders:not(:has(button:nth-child(5)))~#roleHint{
     display:block;flex:0 0 202px;align-self:center;border-left:1px solid var(--line);padding-left:12px;
     color:#bed2d9;font-size:12px;line-height:1.35;text-wrap:pretty
   }
@@ -165,7 +165,7 @@
   #route{padding-left:7px}
   #intent #move{padding-inline:7px;height:36px;font-size:13px}
   #move:after{display:none}
-  #intent #equipment{font-size:12px;padding:0 5px}
+  #intent #equipment{flex:none;font-size:12px;padding:0 5px}
   #battleLog{width:min(320px,100% - 2*var(--pad))}
 }
 @media(max-width:825px){

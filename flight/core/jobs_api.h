@@ -49,7 +49,19 @@ enum JobKey {
     // assigned urban map (0..7), -1 elsewhere. JOB_DISTRICTS is its single
     // bit. JOB_DISTRICT_ROLE names the specialist assigned to this map.
     // JOB_WAR_RATE is a % supplement already included in JOB_BASE.
-    JOB_DISTRICTS, JOB_DISTRICT_ROLE, JOB_WAR_STATE, JOB_WAR_RATE, JOB_RELIEF
+    JOB_DISTRICTS, JOB_DISTRICT_ROLE, JOB_WAR_STATE, JOB_WAR_RATE, JOB_RELIEF,
+    // Wreck offer or signed terms. Priority part earns +400 on sale.
+    // RACE is the round the rival crew targets it without a pact.
+    SALVAGE_PRIORITY, SALVAGE_RACE,
+    // Live, signed wreck only. SWEEP is immediate victory on an empty
+    // deck. PART is the current strip/stow target, INTERCEPT marks a
+    // strip from an adjacent stunned carrier. Both actions cost 0 AP.
+    SALVAGE_SWEEP, SALVAGE_PART, SALVAGE_INTERCEPT, SALVAGE_DROPPED,
+    // JOB_TARGET for a new city order is an URBAN_PAD address. JOB_GOAL
+    // names its capital. On the right globe, JOB_X/Y/Z guide COURSE to
+    // the actual pad. The distance, flight time and risk describe the
+    // current surface leg only. -1 for other offers and legacy orders.
+    JOB_PAD_DISTANCE, JOB_PAD_TICKS, JOB_PAD_RISK, JOB_PAD_X, JOB_PAD_Y, JOB_PAD_Z
 };
 enum JobEvent {
     JOB_SIGNED, JOB_REFUSED, JOB_DEAL, JOB_COUNTERED, JOB_REVOKED, JOB_WON,

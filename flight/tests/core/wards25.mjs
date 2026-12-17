@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Browser Wasm only. No injected cargo, patients, deadlines or awards.
 import assert from 'node:assert/strict'
 import {readFileSync as file} from 'node:fs'
@@ -176,6 +177,9 @@ function fight(){
   for(let i=0;i<30&&pending()<0;i++)advance()
   assert.ok(pending()>=0)
   send(F.INTERCEPT);reload()
+  // Keep the landing line in place for one turn so enough patients
+  // actually need both hours of treatment at each clinic.
+  send(read(F.AUTOMATIC)?F.AUTO_STEP:F.END_TURN,read(F.ACTIVE))
   assert.equal(g.voyageAuto(),1)
   assert.equal(read(F.OUTCOME),F.VICTORY)
   reload();send(F.RETURN_CREW);reload()
@@ -211,6 +215,7 @@ for(let i=0;i<3;i++){
   if(job(F.JOB_ID,F.JOB_SHUTTLE)<0){send(F.PORT);advance(3200);advance(3100);send(F.PORT,1)}
   const pickup=job(F.JOB_ID,F.JOB_SHUTTLE)
   send(F.JOB_ORDER,F.JOB_ACCEPT,pickup)
+  surfaceLeg30(g,F)
   send(F.JOB_ORDER,F.JOB_LAND,pickup)
   assert.equal(save()[4],read(F.URBAN_KIND)>=0?60:53)
   reload()

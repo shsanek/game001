@@ -60,11 +60,17 @@ window.uiTest=(()=>{
     main()
     const source=job(F.JOB_ID),total=job(F.JOB_TOTAL)
     main()
+    if(ground.active){
+      click('#jobRoute')
+      flight()
+      click('#jobRoute')
+    }
     tactical.skipEntry();settle()
     click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
     check(read(F.OUTCOME)===F.VICTORY&&$('outcomeSummary').innerText.includes('Сев'),'Discovery in the field')
     yield 'discovery'
     click('#backToMap');click('#jobRoute')
+    if(ground.active){flight();click('#jobRoute')}
     check($('portJobs').innerText.includes('Сев')&&!echo(F.STORY_OFFERED),'No early claim')
     main()
     check(echo(F.STORY_SOURCE)===source&&read(F.REWARDS)===total,'Missing receipt')
@@ -92,6 +98,7 @@ window.uiTest=(()=>{
     check($('outcomeName').innerText.includes('Запись')&&!$('outcomeSummary').innerText.includes('-1'),'Wrong terms')
     yield 'captured'
     click('#backToMap');click('#jobRoute')
+    if(ground.active){flight();click('#jobRoute')}
     check(echo(F.STORY_RESULT)===3&&document.querySelectorAll('.storyOption').length===2,'Fork')
     yield 'fork'
     click('.storyOption')

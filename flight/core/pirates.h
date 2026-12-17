@@ -368,7 +368,7 @@ inline Decision choose(const field::Board& board, const turns::Schedule& schedul
         if (scouting && !board.explored(path.cells[i])) break;
         spent = spent + path.costs[i];
         if (spent.ap > ap || spent.fatigue > stamina) break;
-        dest = path.cells[i];
+        if (board.vacant(path.cells[i])) dest = path.cells[i];
     }
     if (dest >= 0 && plan(dest)) return {MOVE,dest,-1,intent()};
     return finish;

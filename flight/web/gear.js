@@ -178,7 +178,7 @@ function equipmentPanel(game,F,read,$,pilot,update,dismiss){
       }
       if(bundle.length)items.push('<div><b>'+pilot(id)+'</b>'+bundle.join('')+'</div>')
     }
-    const wild=read(F.GROUND_PLANET)>=0,samples=read(F.SAMPLE_YIELD)
+    const wild=read(F.GROUND_PLANET)>=0&&read(F.URBAN_KIND)<0,samples=read(F.SAMPLE_YIELD)
     const scrap=salvageRead(F.SALVAGE_PAD)>=0&&read(F.OUTCOME)===F.VICTORY?salvageRead(F.SALVAGE_HOLD):0
     const fittings=salvageParts.filter((_,i)=>scrap&(1<<i))
     if(scrap)items.unshift('<div><b>В челноке</b><span>'+fittings.join(', ')+' · продать или установить в порту</span></div>')

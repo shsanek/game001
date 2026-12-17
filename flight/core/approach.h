@@ -128,7 +128,7 @@ struct Watch {
             for (int j=1;j<=path.steps && j<=2;++j) {
                 spent=spent+path.costs[j];
                 if (spent.ap>p.ap || spent.fatigue>s.availableFatigue()) break;
-                dest=path.cells[j];
+                if (map.vacant(path.cells[j])) dest=path.cells[j];
             }
             if (dest>=0) return {MOVE,dest};
         }

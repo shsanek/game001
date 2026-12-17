@@ -6,17 +6,14 @@ namespace shuttle {
 using jobs::ShuttleTerms;
 
 inline bool ready(const world::Clock& clock,const orbit::Flight& ship){
-    const auto& job=clock.jobs.active;
-    return job.id>0 && job.kind()==JOB_SHUTTLE && !job.returning &&
-        !clock.cluster.flying() && !clock.ground.active() && clock.pending()<0 &&
-        jobs::systemOf(job.target)==clock.cluster.here && jobs::localOf(job.target)==world::docked(ship);
+    return jobs::dropzone::ready(clock,ship,JOB_SHUTTLE);
 }
 inline world::Meeting meeting(const world::Clock& clock){
     auto m=clock.contact();
     const auto& job=clock.jobs.active;
     const ShuttleTerms terms(job);
     m.site=terms.site;
-    m.location=jobs::localOf(job.target);
+    m.location=jobs::localOf(job.client());
     m.seed=geography::mix(clock.cluster.atlas[clock.cluster.here].map.key^unsigned(job.id));
     m.mask=(1u<<terms.count)-1;
     return m;

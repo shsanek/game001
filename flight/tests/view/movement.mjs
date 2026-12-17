@@ -67,6 +67,9 @@ export function checkMovementUI({game,F,read,$,trainingScene,save,frame}){
 
   // Warn on entry. A contested departure pays for the attempted step.
   const danger=trainingScene(1024,720)
+  game.start(44,F.TACTICAL)
+  assert.equal(read(F.SEED),44)
+  danger.update(false)
   danger.select(43)
   assert.equal(danger.move(),true)
   let steps=0
@@ -77,7 +80,7 @@ export function checkMovementUI({game,F,read,$,trainingScene,save,frame}){
   danger.select(59)
   assert.match($('route').innerHTML,/Вход под контроль/)
   assert.equal(danger.move(),true)
-  danger.select(46)
+  danger.select(71)
   assert.match($('route').innerHTML,/Риск прерывания ×1/)
   assert.match($('details').innerHTML,/Вероятность попадания 80%/)
   danger.camera.home(2,-.6)

@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Browser Wasm only. Optional arguments are the previous campaign and
 // the pre-pressure build, to exercise both generations of real saves.
 import {readFileSync as file} from 'node:fs'
@@ -78,10 +79,12 @@ for(const id of ids){
 dock()
 const first=job(F.JOB_ID,F.JOB_DOWNLOAD)
 send(F.JOB_ORDER,F.JOB_ACCEPT,first)
+surfaceLeg30(g,F)
 send(F.JOB_ORDER,F.JOB_LAND,first)
 assert.ok(g.voyageAuto())
 assert.equal(read(F.OUTCOME),F.VICTORY)
 send(F.RETURN_CREW)
+surfaceLeg30(g,F,true)
 send(F.PORT,1)
 assert.equal(story(F.STORY_TRACE,-1),F.STORY_ECHO)
 assert.deepEqual(offered(),[])
@@ -160,10 +163,10 @@ for(let n=0;n<3;n++){
 }
 // Leave the post and expose the team to the two incoming patrols.
 reload(linked,false)
-for(const cell of [675,632,711,561,631,712,558,630,671,675,633,630,640,711,592,
-                    637,630,594,592,751,711,790,-1,791,-1,753,593,672,592,711]){
+for(const cell of [675,632,711,561,631,712,558,630,671,675,633,708,640,711,589,
+                    637,630,518,592,403,711,477,708,512,707,551,666,591,589,711]){
   while(read(F.AUTOMATIC)&&!read(F.OUTCOME))step()
-  if(cell>=0)send(F.MOVE,read(F.ACTIVE),cell)
+  send(F.MOVE,read(F.ACTIVE),cell)
   if(!read(F.OUTCOME))step()
 }
 for(let i=0;i<20&&!read(F.OUTCOME);++i)step()

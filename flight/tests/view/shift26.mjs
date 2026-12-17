@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // The same standalone Wasm as in WebKit. Optional arguments point at
 // earlier releases' game.wasm files. No forced victories or edits to play.
 import assert from 'node:assert/strict'
@@ -235,6 +236,7 @@ for(const hire of [true,false]){
   act(F.PORT,1)
   const next=job(F.JOB_ID,F.JOB_SHUTTLE)
   act(F.JOB_ORDER,F.JOB_ACCEPT,next)
+  surfaceLeg30(game,F)
   act(F.JOB_ORDER,F.JOB_LAND,next)
   reload()
   assert.ok(job(F.SHUTTLE_CRATE)>=0)

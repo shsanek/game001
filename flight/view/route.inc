@@ -75,11 +75,15 @@ static void route(float zoom,int actor){
             bridge(.044f*size,line);
             tri(point(.472f,-.155f*size),point(.633f,0),point(.472f,.155f*size),line);
         }
-        origin(x2,y2,h2+.04f);
+        // A transit cost belongs to an occupied cell, never a stop.
+        // Set the number beside the ally rather than under their feet.
+        const bool passing=i<steps && coord(to,OCCUPANT)>=0;
+        const float side=passing?.58f:0;
+        origin(x2+rx*side,y2-ry*side,h2+.04f);
         depthBias=-.016f;
         // Face the digits towards the screen, even during a camera spin.
         rc=rx;rs=-ry;
-        modelScale=size;
+        modelScale=passing?size*.82f:size;
         disk(0,0,.41f,.475f,0,base);
         disk(0,0,.374f,.438f,.006f,alarm!=i&&routeInfo(i,PATH_CONTROL)>0?honey:line);
         disk(0,0,.333f,.390f,.012f,base);

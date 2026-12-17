@@ -155,6 +155,7 @@ struct Board : Grid {
     bool parley=false,truce=false; // no reactions while racing, no attacks after an agreed split
     bool wild = false;
     bool planned = false; // v58 or later, regenerated on load
+    bool lowScreens = false; // v63 internal splinter screens on human ships
     int deckModel = DECK_LEGACY;
     bool district() const { return columns == estateGrid.columns || tower(); }
     bool explored(int id) const { return validCell(id) && (!district() || tiles[id].explored); }
@@ -258,16 +259,28 @@ struct Board : Grid {
         if (unit < crew) refreshVisibility();
         return true;
     }
-    // For 03B, commit one already authorised step. Costs, turn checks and
-    // reactions belong to the caller. There is no free movement command.
-    bool step(int unit, int destination) {
+    // Only the two endpoints of an edge matter. A friendly occupant
+    // allows transit from open ground, then requires a free exit. The
+    // mover's own origin counts as open ground on the first edge.
+    bool walkEdge(int unit, int from, int to) const {
+        if (!inContact(from,to) || tiles[to].cover!=OPEN) return false;
+        const int next=tiles[to].occupant, prev=tiles[from].occupant;
+        return next<0 || (next!=unit && (next<crew)==(unit<crew) && (prev<0 || prev==unit));
+    }
+    // A pass costs two individual steps. Commit occupancy only on
+    // reaching the exit, never replacing the stationary ally.
+    bool step(int unit, int destination, int via=-1, bool scan=true) {
         if (!validUnit(unit) || unit>=extent || !vacant(destination)) return false;
         int &source = positions[unit];
-        if (!inContact(source, destination) || tiles[source].occupant != unit) return false;
+        if (!validCell(source) || tiles[source].occupant!=unit) return false;
+        if (via<0) {
+            if (!inContact(source,destination)) return false;
+        } else if (!walkEdge(unit,source,via) || tiles[via].occupant<0 ||
+                   !walkEdge(unit,via,destination)) return false;
         tiles[source].occupant = -1;
         tiles[destination].occupant = unit;
         source = destination;
-        if (unit < crew) refreshVisibility();
+        if (scan && unit < crew) refreshVisibility();
         return true;
     }
 
@@ -342,7 +355,12 @@ struct Board : Grid {
                     int grade = CLEAR_LINE;
                     if (above <= 0 || (tile.cover == HIGH_COVER && above <= 4 * n))
                         grade = BLOCKED_LINE;
-                    else if (tile.cover == LOW_COVER && above <= 2 * n)
+                    // A standing shooter can fire over a deck screen.
+                    // It shields someone tucked against its far side, only
+                    // on rays entering the target through that last hex.
+                    // At distance two the same rail shelters both sides.
+                    else if (tile.cover == LOW_COVER && above <= 2 * n &&
+                             (tile.part != LOT_WALL || i == n - 1))
                         grade = PARTIAL_LINE;
                     else if (cover && tile.occupant >= 0 && above <= 2*n) {
                         const bool ally = (tile.occupant < crew) == (tiles[from].occupant < crew);

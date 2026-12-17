@@ -11,9 +11,9 @@ for(const size of [[612,672],[1440,900]]){
     ['Панцирник','Натиск','Панцирь']
   ]
   // Shellback encounters on the new fields include the changed outcome
-  // on world 3, a defeat on 6 and a victory with a new hire on 42.
+  // on world 3, a defeat on 79 and a victory with a new hire on 42.
   for(const [id,reinforce,seed,won] of [
-    [0,false,42,true],[1,false,42,true],[2,false,3,true],[2,false,6,false],[2,true,42,true]
+    [0,false,42,true],[1,false,42,true],[2,false,3,true],[2,false,79,false],[2,true,42,true]
   ]){
     const [name,skill,protection]=kinds[id]
     store.clear()

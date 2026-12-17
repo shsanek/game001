@@ -52,7 +52,7 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
   const reasons=['',teams[1][1]?'Противник покинул поле.':'Противник разбит.',
     teams[0][1]?'Отряд покинул поле.':'Весь отряд выбыл из боя.',
     teams[0][2]?'Часть отряда добралась до края поля.':'Весь отряд покинул поле.']
-  const wildlife=read(F.GROUND_PLANET)>=0
+  const wildlife=read(F.GROUND_PLANET)>=0&&read(F.URBAN_KIND)<0
   if(wildlife)reasons[F.VICTORY]=teams[1][1]?'Стая рассеялась.':'Стая побеждена.'
   if(read(F.URBAN_KIND)>=0&&game.readGame(F.JOB,-1,F.DATA_CELL)<0&&game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)<0){
     labels[F.VICTORY]='Район под контролем'
@@ -70,6 +70,10 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
       game.readGame(F.JOB,-1,F.JOB_DUE)+' кр.'
     if(outcome!==F.VICTORY)reasons[outcome]=(game.readGame(F.JOB,-1,F.SHUTTLE_EXPIRED)?
       'Время вышло. Отряд отошёл без груза.':reasons[outcome])+' Вывоз сорван.'
+  }
+  if(read(F.URBAN_KIND)>=0&&read(F.GROUND_PLANET)>=0){
+    const client=game.readGame(F.JOB,-1,F.JOB_CLIENT)
+    reasons[F.VICTORY]+=' Вернитесь в столицу '+ground.portName(client)+' и поднимитесь на орбиту.'
   }
   const shift=game.readGame(F.JOB,-1,F.SHIFT_STAGE)>=0
   if(shift){

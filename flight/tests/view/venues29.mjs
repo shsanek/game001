@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Exercise the contract, map, action and save APIs of the shipped browser
 // module. Optional argument is the unmodified game.wasm from release 28.
 import assert from 'node:assert/strict'
@@ -85,6 +86,8 @@ function sign(kind,district){
   return id
 }
 function land(id,district){
+  deny(F.JOB_ORDER,F.JOB_LAND,id)
+  surfaceLeg30(g,F)
   deny(F.JOB_ORDER,F.JOB_LAND,id,1)
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.URBAN_KIND),district)
@@ -154,6 +157,7 @@ function settle(id){
   assert.equal(job(F.JOB_EVENT,0),download?F.JOB_COPIED:F.JOB_EXTRACTED)
   load()
   assert.equal(job(F.JOB_DISTRICT),district)
+  surfaceLeg30(g,F,true)
   act(F.PORT,1)
   const credits=read(F.CREDITS)
   act(F.JOB_ORDER,F.JOB_CLAIM,id)

@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Public Wasm only. Verify routes with closed doors, access to the
 // fixtures, attached spans, sampled geometry and entire first contracts.
 import assert from 'node:assert/strict'
@@ -190,8 +191,9 @@ for(let kind=4;kind<=6;++kind){
     const order=dispatchPort(g,F,seed,kind).kind
     const job=(k,i=-1)=>g.readGame(F.JOB,i,k)
     const id=job(F.JOB_ID,order),total=job(F.JOB_TOTAL,order)
-    const credits=read(F.CREDITS)
+    const credits=read(F.CREDITS),payroll=read(F.PAYROLL)
     act(F.JOB_ORDER,F.JOB_ACCEPT,id)
+    surfaceLeg30(g,F)
     act(F.JOB_ORDER,F.JOB_LAND,id)
     assert.equal(read(F.URBAN_KIND),kind)
     reload(true)
@@ -215,9 +217,10 @@ for(let kind=4;kind<=6;++kind){
     reload(true)
     act(F.RETURN_CREW)
     if(success){
+      surfaceLeg30(g,F,true)
       act(F.PORT,1)
       act(F.JOB_ORDER,F.JOB_CLAIM,id)
-      assert.equal(read(F.CREDITS),credits+total)
+      assert.equal(read(F.CREDITS),credits+total-(read(F.PAYROLL)-payroll))
       assert.ok(!g.act(F.JOB_ORDER,F.JOB_CLAIM,id))
       wins++
     }

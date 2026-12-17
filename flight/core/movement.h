@@ -51,6 +51,25 @@ inline int controllers(const Board& board, int actor, int from, Controls control
     return count;
 }
 
+// Even if every adjacent cell is occupied, the turn can continue
+// when both halves of a pass fit in the remaining budget.
+inline bool canWalk(const Board& b,int actor,int ap,int fatigue) {
+    const int from=b.positions[actor];
+    const auto fits=[&](Cost c){return c.ap<=ap && c.fatigue<=fatigue;};
+    for (int d=0;d<b.edges();++d) {
+        const int via=b.adjacent(from,d);
+        if (!b.walkEdge(actor,from,via)) continue;
+        const Cost cost=price(b,from,via,0,actor);
+        if (!fits(cost)) continue;
+        if (b.vacant(via)) return true;
+        for (int e=0;e<b.edges();++e) {
+            const int to=b.adjacent(via,e);
+            if (b.walkEdge(actor,via,to) && fits(cost+price(b,via,to,0,actor))) return true;
+        }
+    }
+    return false;
+}
+
 struct Path {
     int steps;
     int cells[field::capacity]; // 0 is the origin
@@ -125,7 +144,7 @@ struct Routes {
         }
         return id;
     }
-    Routes(const Board& board, int actor, Controls controls = dockControl, int dest = -1) {
+    Routes(const Board& board, int actor, Controls controls = dockControl, int dest = -1, bool passAllies = true) {
         for (int i=0; i<board.cells; ++i) nodes[i].parent = -1;
         const int start = board.positions[actor];
         improve(start,{},start);
@@ -135,7 +154,7 @@ struct Routes {
             const int threats = controllers(board,actor,from,controls);
             for (int d=0; d<board.edges(); ++d) {
                 const int to = board.adjacent(from,d);
-                if (!board.vacant(to) || !board.inContact(from,to)) continue;
+                if (!board.walkEdge(actor,from,to) || (!passAllies && !board.vacant(to))) continue;
                 const auto& node = nodes[to];
                 if (node.parent >= 0 && node.slot < 0) continue;
                 const Cost cost = nodes[from].cost + price(board,from,to,threats,actor);
@@ -192,7 +211,7 @@ struct Alternatives {
         const int threats = controllers(board, actor, from, controls);
         for (int d = 0; d < board.edges(); ++d) {
             const int to = board.adjacent(from, d);
-            if (!board.vacant(to) || seen[to] || !board.inContact(from, to)) continue;
+            if (!board.walkEdge(actor,from,to) || seen[to]) continue;
             candidate.cells[depth+1] = to;
             candidate.costs[depth+1] = price(board, from, to, threats, actor);
             search(depth+1, sum + candidate.costs[depth+1]);
@@ -235,9 +254,17 @@ inline Result execute(const Path& path, Board& board, int actor, Reaction react,
                       bool (*arrive)(int) = nullptr) {
     Result result{};
     if (!path.affordable || actor>=board.extent || !field::validUnit(actor) || !controls) return result;
+    int stop=path.cells[0];
     for (int i = 1; i <= path.steps; ++i) {
-        const int from = board.positions[actor], to = path.cells[i];
-        if (from != path.cells[i-1] || !board.vacant(to) || !board.inContact(from, to)) {
+        const int from=path.cells[i-1], to=path.cells[i];
+        // Recheck the real map, including a possibly concealed blocker
+        // on the exit. Keep the mover on the last free hex if anything
+        // prevents completing the passage, including a miss causing fatigue.
+        const bool passing=!board.vacant(to);
+        if (board.positions[actor]!=stop ||
+            !board.walkEdge(actor,from,to) ||
+            (passing && (i==path.steps || !board.vacant(path.cells[i+1]) ||
+                         !board.walkEdge(actor,to,path.cells[i+1])))) {
             result.interrupted = true;
             break;
         }
@@ -253,10 +280,13 @@ inline Result execute(const Path& path, Board& board, int actor, Reaction react,
         result.ap += path.costs[i].ap;
         result.fatigue += path.costs[i].fatigue;
         if (result.interrupted) break;
-        if (!board.step(actor, to) || (arrive && !arrive(actor))) {
+        if (passing) continue;
+        const int via=from==stop ? -1 : from;
+        if (!board.step(actor,to,via) || (arrive && !arrive(actor))) {
             result.interrupted = true;
             break;
         }
+        stop=to;
     }
     return result;
 }

@@ -1,3 +1,4 @@
+import {surfaceLeg30} from '../view/landing30.mjs'
 // Exercise the packaged WebAssembly via its public commands. Check the
 // actual contact graph, the sight line over a crater and save/import
 // during the first mission of each district.
@@ -42,6 +43,7 @@ function rejectOtherDistrict(to){
 function launch(kind=job(F.JOB_DISTRICT,city())){
   const id=offer(),count=job(F.JOB_SIZE,city())
   assert.ok(id>0&&count>0)
+  const payroll=read(F.PAYROLL),day=read(F.WORLD_DAY)
   const before=read(F.CREDITS),reward=job(F.JOB_TOTAL,city())
   rejected(F.JOB_ORDER,F.JOB_ACCEPT,id,8)
   act(F.JOB_ORDER,F.JOB_ACCEPT,id)
@@ -49,17 +51,18 @@ function launch(kind=job(F.JOB_DISTRICT,city())){
   assert.equal(job(F.JOB_TOTAL),reward)
   assert.equal(read(F.CREDITS),before+job(F.JOB_ADVANCE))
   reload()
+  assert.equal(job(F.JOB_ACTION),F.JOB_NONE)
+  surfaceLeg30(g,F)
   assert.equal(job(F.JOB_ACTION),F.JOB_LAND)
-  act(F.PORT,1)
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.URBAN_KIND),kind)
   assert.equal(data()[4],60)
   reload()
   rejectOtherDistrict((kind+1)%8)
   rejectOtherDistrict(8)
-  return {id,before,reward}
+  return {id,before,reward,payroll,day}
 }
-function finish({id,before,reward}){
+function finish({id,before,reward,payroll,day}){
   assert.equal(g.voyageAuto(),1)
   const success=read(F.OUTCOME)===F.VICTORY
   reload()
@@ -75,13 +78,14 @@ function finish({id,before,reward}){
   assert.equal(read(F.URBAN_KIND),-1)
   reload()
   if(success){
+    surfaceLeg30(g,F,true)
     act(F.PORT,1)
     assert.equal(job(F.JOB_EVENT,0),transfer?F.JOB_COPIED:F.JOB_EXTRACTED)
     assert.equal(job(F.JOB_ACTION),F.JOB_CLAIM)
     act(F.JOB_ORDER,F.JOB_CLAIM,id)
-    assert.equal(read(F.CREDITS),before+reward)
+    assert.equal(read(F.CREDITS),before+reward-(read(F.PAYROLL)-payroll))
     rejected(F.JOB_ORDER,F.JOB_CLAIM,id)
-    assert.equal(offer(),-1)
+    if(day===read(F.WORLD_DAY))assert.equal(offer(),-1)
     reload()
   }
   return success

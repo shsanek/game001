@@ -189,7 +189,7 @@ inline int terminal(const Board& b){
     }
     return post;
 }
-inline void install(Board& b){
+inline void install(Board& b,const int* screens=nullptr,int count=0){
     if(b.wild)return;
     if(b.site()==ASTEROID){
         // Paint suspended steel only where a gallery will be built.
@@ -209,6 +209,9 @@ inline void install(Board& b){
     int approach[capacity];
     distances(b,b.entry[0]+1,approach,Free);
     shutters(b,approach);
+    // Keep the solid door and its panel. A screen changes sight only,
+    // before picking an outlet hidden from the other end of the duct.
+    for(int i=0;i<count;++i)if(wall(b,screens[i]))b.tiles[screens[i]].cover=LOW_COVER;
     hatches(b,approach);
     drums(b);
 }

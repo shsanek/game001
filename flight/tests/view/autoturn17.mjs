@@ -144,7 +144,13 @@ const saved=voyage.snapshot(),actor=voyage.read(F.ACTIVE)
 voyage.advance(15)
 assert.deepEqual(voyage.snapshot(),saved)
 assert.equal(voyage.read(F.PLANNED_COMMAND),F.MOVE)
+// The old destination now saves a step through an ally. Keep the
+// resumed move and verify that the newly available option stays live.
 move(voyage,244)
+assert.equal(voyage.read(F.REMAINING_COMMAND),F.MOVE)
+voyage.advance(15)
+assert.equal(voyage.read(F.ACTIVE),actor)
+move(voyage,245)
 assert.equal(voyage.read(F.REMAINING_COMMAND),F.END_TURN)
 const ended=voyage.snapshot()
 voyage.click('resume')

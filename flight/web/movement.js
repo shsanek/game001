@@ -1,6 +1,6 @@
 // The order carries a verb, a target and the revision on which the player
 // confirmed their selection. The pointer can preview, but never arm an order.
-function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,storageKey,resumed,ground,framePipe){
+function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,storageKey,resumed,ground,framePipe,scrap){
   const button=$('move'),label=$('route'),details=$('details'),strip=$('orders')
   const unit=(id,key)=>game.readGame(F.UNIT,id,key)
   const tile=(id,key)=>game.readGame(F.TILE,id,key)
@@ -66,7 +66,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     }catch{}
   }
   const intent=$('intent'),face=$('targetFace')
-  const step={cmd:F.MOVE,id:0,name:'Идти',hint:'Цифры на пути показывают суммарную стоимость в ОД.'}
+  const step={cmd:F.MOVE,id:0,name:'Идти',hint:'Цифры показывают расход ОД. Между союзниками нужен свободный гекс. Остановиться можно только на свободном гексе.'}
   // A pair of footprints, an impact arc, a pulse and a converging ring.
   // Active perks reuse the engravings from the crew tree.
   function icon({cmd,id}){
@@ -160,23 +160,28 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     const canMove=!!game.previewPath(actor,dest)
     const steps=info(F.PATH_STEPS),danger=canMove?info(F.PATH_EXPOSURE):0
     const target=occupant(dest),hatch=tile(dest,F.PIPE_END),cover=tile(dest,F.COVER)
+    const blocked=info(F.PATH_ALLY_BLOCK)===1
+    const gap='Между союзниками нужен свободный гекс'
     if(!steps){
       const high=cover===F.HIGH_COVER
       const title=target>=0?pilot(target):'Гекс '+(dest+1)+' · '+ground(dest)
       const reason=target>=0?'Клетка занята':cover!==F.OPEN?'Укрытие':'Нет прохода'
-      const effect=target>=0?combat.stats(target):cover===F.OPEN?'Выберите другой гекс':
-        high?'Преграда для обзора и огня':'Мешает выстрелу · Сокращает обзор патруля'
+      const effect=blocked?gap:target>=0?enemy(dest)?'Через врага пройти нельзя':'Можно пройти, нельзя встать. '+gap:
+        cover===F.OPEN?'Выберите другой гекс':
+        high?'Преграда для обзора и огня':tile(dest,F.DISTRICT_PART)===F.LOT_WALL?
+          'Можно стрелять поверх · Прикрывает соседний гекс':'Мешает выстрелу · Сокращает обзор патруля'
       describe('Путь закрыт',reason,'Идти','<strong>'+title+'</strong>',effect)
       return
     }
     const last=danger||steps,stop=game.routeInfo(last,F.PATH_CELL)
     let ap=0,fatigue=0,firstThreat=0,remembered=false
-    const floors=[]
+    const floors=[],allies=[]
     for(let i=1;i<=last;i++){
       const to=game.routeInfo(i,F.PATH_CELL)
       ap+=game.routeInfo(i,F.PATH_AP)
       fatigue+=game.routeInfo(i,F.PATH_FATIGUE)
       if(!firstThreat&&game.routeInfo(i,F.PATH_THREATS))firstThreat=i
+      if(occupant(to)>=0)allies.push(occupant(to)+1)
       if(district()&&!tile(to,F.VISIBLE))remembered=true
       if(read(F.CAMERA_FLOOR)>=0&&tile(to,F.STOREY)!==tile(game.routeInfo(i-1,F.PATH_CELL),F.STOREY))
         floors.push((tile(to,F.STOREY)>tile(game.routeInfo(i-1,F.PATH_CELL),F.STOREY)?'Подъём':'Спуск')+' · '+game.routeInfo(i,F.PATH_AP)+' ОД')
@@ -191,7 +196,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     const left=info(F.PATH_LEFT),command=info(F.PATH_NEXT_COMMAND),id=info(F.PATH_NEXT_ACTION)
     const follow=command===F.ATTACK_SKILL?abilityNames[id]:command===F.USE_PERK?perkCatalog[id][0]:
       command===F.MOVE?'Ещё шаг':command===F.EQUIP?'Смена вещей':command===F.USE_PANEL?'Пульт':
-      command===F.JOB_ORDER?jobHint(id):''
+      command===F.JOB_ORDER?(scrap?.active?scrap.follow(id,stop):jobHint(id)):''
     let title='<strong>Гекс '+(stop+1)+'</strong> · '+terrain+' · Шагов '+last
     let detail=''
     if(!canMove){
@@ -220,6 +225,12 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
       }
     }
     if(floors.length)title=floors.join(' → ')+' · '+(danger||firstThreat?title:terrain)
+    if(blocked)title='<em>Обход · '+gap+'</em>'
+    else if(allies.length){
+      const via='Через своих № '+allies.join(', ')
+      if(!firstThreat&&!danger&&!floors.length)title='<strong>Гекс '+(stop+1)+'</strong> · '+via
+      else detail+=' · '+via
+    }
     if(remembered)detail+=' · Часть пути вне обзора'
     describe(cost(ap,fatigue),hint,'Идти',title,detail,canMove&&pin)
     details.title+=' · Дистанция '+distance(dest)+' · Шагов '+last+(canMove?' · По видимым целям':'')
@@ -247,7 +258,8 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     const who=target>=0?pilot(target):'Гекс '+(dest+1)
     const storey=read(F.URBAN_KIND)===7?' · Этаж '+(41+tile(dest,F.STOREY)):read(F.CAMERA_FLOOR)>=0?(tile(dest,F.STOREY)?' · Галерея':read(F.URBAN_KIND)===5?' · Проход':' · Шахта'):''
     const title='<b>'+who+'</b>'+storey+' · '+range+(target>=0?combat.stats(target):'')
-    const breakdown=get(F.OBSTRUCTIONS)?' · '+number(get(F.CHANCE))+'% × '+get(F.PASS_CHANCE)+'%':''
+    const breakdown=get(F.OBSTRUCTIONS)?' · '+number(get(F.CHANCE))+'% × '+get(F.PASS_CHANCE)+'%'+
+      (get(F.SCREEN_COVER)===1?' (укрытие)':''):''
     const via=get(F.REACH_CELL),penalty=get(F.CONTACT_PENALTY)
     const through=via<0?-1:occupant(via)
     const effect=via>=0&&surveyed(via)?(through>=0?'Через союзника · '+crewName(game.readGame(F.PERSON,through,F.PERSON_ID)):'Через гекс '+(via+1)):
@@ -402,7 +414,8 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     else if(chosen){
       const what=chosen===step?'Выберите гекс':chosen.id===F.PERK_EXCHANGE&&chosen.cmd===F.USE_PERK?'Выберите союзника':
         chosen.cmd===F.USE_PERK&&chosen.id===F.PERK_PASSAGE?'Свободный гекс':'Выберите противника'
-      const caption=aimAt?'Дальность '+chosen.range+(chosen.effect?' · '+chosen.effect:''):''
+      const caption=chosen===step?'Между союзниками нужен свободный гекс':
+        aimAt?'Дальность '+chosen.range+(chosen.effect?' · '+chosen.effect:''):''
       describe(chosen.price||'',chosen.charge?'−'+chosen.charge+' заряд':'','',
         '<strong>'+chosen.name+'</strong> · '+(chosen.block||what),caption)
       details.title=chosen.hint
@@ -422,6 +435,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
         describe(moved?what:'',hint,'',info||basic||head,basic?'Снаряжение (I)':actions)
       }
     }
+    if(scrap?.active)scrap.preview(dest,!chosen&&!pin&&dest===unit(actor,F.CELL))
     if(!pin)button.hidden=true
     if(hover<0){
       const marked=chosen||(pin?current:null)
@@ -432,7 +446,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
   }
   function refresh(){
     const actor=read(F.ACTIVE)
-    if(owner!==actor||!read(F.REVISION)||chosen?.self&&log(F.EVENT)===F.ATTACKED||[F.EQUIPPED,F.ACTIVATED_PERK,F.MOVED,F.USED_PIPE,F.DOOR_OPENED,F.DOOR_CLOSED,F.INTERRUPTED,F.WAITED,F.TURN_ENDED].includes(log(F.EVENT)))chosen=null
+    if(owner!==actor||!read(F.REVISION)||chosen?.self&&log(F.EVENT)===F.ATTACKED||[F.EQUIPPED,F.ACTIVATED_PERK,F.MOVED,F.USED_PIPE,F.DOOR_OPENED,F.DOOR_CLOSED,F.INTERRUPTED,F.WAITED,F.TURN_ENDED,F.SALVAGE_TAKEN,F.SALVAGE_STOWED].includes(log(F.EVENT)))chosen=null
     if(actor<0)return
     const first=owner<0
     owner=actor
@@ -534,6 +548,10 @@ function projectPipe(camera,hide,order,salvageMarks){
               (!order&&!standing&&overlapsCargo(salvageMarks,u,v,45))){
       label.hidden=true
       continue
+    }
+    if((out||standing)&&overlapsCargo(salvageMarks,u,v,45)){
+      const free=[-32,32,-64,64].map(d=>v+d).find(y=>y>=top&&y<=bottom&&!overlapsCargo(salvageMarks,u,y,45))
+      if(free!==undefined)v=free
     }
     const caption=(out?'Выход ':standing&&!order?'Труба · U':'Труба ')+(standing&&!order?'':end?'Б':'А')
     if(label.textContent!==caption)label.textContent=caption

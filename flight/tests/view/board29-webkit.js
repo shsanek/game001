@@ -14,9 +14,24 @@ window.uiTest=(()=>{
     button.click()
     paint()
   }
-  const trip=window.packTrip,seed=['','copy','cargo','tower'].indexOf(trip)
+  const reloadFlight=window.packTrip==='enroute',reloadBattle=window.packTrip==='landed'
+  const trip=reloadFlight||reloadBattle?'copy':window.packTrip,seed=['','copy','cargo','tower'].indexOf(trip)
   const kind=seed===2?F.JOB_SHUTTLE:F.JOB_DOWNLOAD
   const mission='[data-job="'+kind+'"]'
+  function fly(){
+    for(let i=0;i<80;i++){
+      if($('boardingNotice').open)click('#boardingAvoid')
+      if(!ship(F.UNDERWAY))return
+      if(ship(F.PAUSED))click('#pause')
+      check(game.act(F.ADVANCE,1800),'Ground flight')
+      journey.checkpoint();paint()
+    }
+    throw Error('Route stalled')
+  }
+  function focus(){
+    for(let i=0;i<24;i++)ground.track(.1)
+    paint()
+  }
   function* scenes(){
     click('#titleNew')
     $('worldSeed').value=String(seed)
@@ -65,25 +80,29 @@ window.uiTest=(()=>{
     const district=job(F.JOB_DISTRICT,kind)
     check(district===(seed===1?0:7)&&job(F.JOB_DISTRICTS,kind)===(1<<district),'Assigned district')
     check(get('.jobPlace').innerText.includes(urbanAreas[district][0]),'Venue')
-    const budget=read(F.CREDITS),reward=job(F.JOB_TOTAL,kind)
+    const budget=read(F.CREDITS),reward=job(F.JOB_TOTAL,kind),wages=read(F.PAYROLL)
+    const duration=job(F.JOB_PAD_TICKS,kind),distance=job(F.JOB_PAD_DISTANCE,kind)
+    check(distance>16&&duration>300&&get('.jobFlight').innerText.includes(flightTime(duration)),'Quoted flight')
     yield trip+'-offer'
     click('.jobMain')
-    check(job(F.JOB_ACTION)===F.JOB_LAND&&job(F.JOB_DISTRICT)===district,'Signed venue')
+    const id=job(F.JOB_ID)
+    check(job(F.JOB_ACTION)===F.JOB_NONE&&job(F.JOB_DISTRICT)===district&&!game.act(F.JOB_ORDER,F.JOB_LAND,id),'Signed venue')
+    check(get('.jobMain').innerText==='Спуститься','Descent at counter')
     if(seed===1)yield 'signed'
     click('.jobControls button:last-child')
     check($('portJobs').innerText.includes('Отношения с заказчиком'),'Cancel terms')
     click('#portBack')
-    check(job(F.JOB_ACTION)===F.JOB_LAND,'Cancellation backed out')
+    check(job(F.JOB_ACTION)===F.JOB_NONE,'Cancellation backed out')
     click('#portBack')
-    check(!get('#portOrders b')&&get('#portOrders small').innerText.includes('Высадиться'),'Active sign')
+    check(!get('#portOrders b')&&get('#portOrders small').innerText.includes('Спуститься'),'Active sign')
     if(seed===1)yield 'active'
     click('#leavePort')
     click('#journal')
     check($('records').innerText.includes(urbanAreas[district][0]),'Journal')
     if(seed===1)yield 'log'
     journal(false)
-    click('#jobRoute')
-    check(get('.jobMain').innerText==='Высадиться','Waypoint to launch')
+    click('#dock');click('#portOrders')
+    check(get('.jobMain').innerText==='Спуститься','Waypoint to descent')
     check(journey.saveManual(),'Store contract before cancellation')
     click('.jobControls button:last-child');click('.jobControls button:last-child')
     check(job(F.JOB_ID)<0&&get('.jobReceipt').innerText.includes('отменён'),'Cancelled')
@@ -93,8 +112,35 @@ window.uiTest=(()=>{
     click('#leavePort')
     check(journey.loadManual()&&job(F.JOB_DISTRICT)===district,'Restore signed job')
     paint()
+    if(seed===2){click('#dock');click('#portOrders');click('.jobMain')}
+    else click('#jobRoute')
+    check(ground.active&&read(F.DOCKED)===0&&job(F.JOB_ACTION)===F.JOB_NONE,'Capital after descent')
+    check(!game.act(F.JOB_ORDER,F.JOB_LAND,id),'No landing at capital')
+    focus()
+    check(get('#dropPin').innerText.includes(urbanAreas[district][0]),'District pin')
+    yield trip+'-globe'
+    const start=read(F.WORLD_TICKS)
+    click(seed===3?'#jobRoute':seed===2?'#dropMark':'#dropPin')
+    check(ship(F.UNDERWAY)&&!game.act(F.JOB_ORDER,F.JOB_LAND,id),'Real course')
+    check(game.act(F.ADVANCE,Math.floor(duration/2)),'First half')
+    journey.checkpoint();paint()
+    if($('boardingNotice').open)click('#boardingAvoid')
+    if(!ship(F.PAUSED))click('#pause')
+    focus()
+    check(journey.saveManual()&&ship(F.UNDERWAY),'Flight snapshot')
+    const midway=save()
+    check(journey.slots.auto().join(',')===midway,'Checkpoint')
+    if(!$('pirateContact').hidden)check($('pirateContact').getBoundingClientRect().top>=$('supplyHud').getBoundingClientRect().bottom,'Chase over supplies')
+    yield trip+'-flight'
+    if(reloadFlight)return
+    fly()
+    check(journey.loadManual()&&save()===midway&&ground.active&&ship(F.UNDERWAY),'Reload in flight')
+    paint();fly()
+    check(read(F.WORLD_TICKS)-start===duration&&job(F.JOB_ACTION)===F.JOB_LAND,'Timed approach')
+    check(read(F.DOCKED)<0&&!read(F.PORT_OPEN)&&!game.act(F.PORT,1),'Independent site')
+    journey.arrived();focus()
+    yield trip+'-pad'
     click('#jobRoute')
-    click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===district,'Actual city')
     tactical.skipEntry()
     paint()
@@ -110,7 +156,9 @@ window.uiTest=(()=>{
       check(box.right<=innerWidth,'Panel width')
       if(cargo)check(+$('shuttleFinalRound').textContent===job(F.JOB_DURATION)&&job(F.JOB_DURATION)>12,'Custom deadline')
     }
+    if(reloadBattle)check(journey.saveManual()&&journey.save(),'Battle save')
     yield trip+'-arrival'
+    if(reloadBattle)return
     if(district===7){
       click('#towerHigh')
       check(read(F.CAMERA_FLOOR)===2,'Upper level')
@@ -122,11 +170,19 @@ window.uiTest=(()=>{
     check(read(F.OUTCOME)===F.VICTORY,'Victory '+trip)
     yield trip+'-won'
     click('#backToMap')
-    check(job(F.JOB_ACTION)===F.JOB_CLAIM,'Claim ready')
+    check(job(F.JOB_ACTION)===F.JOB_NONE&&read(F.DOCKED)<0&&job(F.JOB_RETURNING)===1,'Still at site')
+    check(!game.act(F.JOB_ORDER,F.JOB_CLAIM,id)&&!game.act(F.ASCEND),'No shortcut home')
+    click('#overview');focus()
+    yield trip+'-return'
     click('#jobRoute')
+    check(ship(F.UNDERWAY),'Flight home')
+    fly()
+    check(read(F.DOCKED)===0&&ground.active&&!job(F.JOB_ACTION),'Surface capital')
+    click('#jobRoute')
+    check(!ground.active&&job(F.JOB_ACTION)===F.JOB_CLAIM,'Claim ready')
     check(get('.jobMain').innerText.includes(job(F.JOB_DUE)+' кр.'),'Balance')
     click('.jobMain')
-    check(read(F.CREDITS)===budget+reward&&job(F.JOB_ID)<0,'One payment')
+    check(read(F.CREDITS)===budget+reward-(read(F.PAYROLL)-wages)&&job(F.JOB_ID)<0,'One payment')
     const follow=cargo?F.STORY_WARDS:F.STORY_ECHO,offer='[data-story="'+follow+'"]'
     check(find('[data-story]').length===1&&get(offer),'Follow-up from the signed order')
     const after=save()

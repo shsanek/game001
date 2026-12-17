@@ -62,6 +62,7 @@ const walls=[],footprints=[]
 let shadow=0
 for(let i=0;i<width*read(F.ROWS);i++){
   if(tile(i,F.DISTRICT_PART)!==F.LOT_WALL||tile(i,F.PROP_KIND)>0)continue
+  if(tile(i,F.COVER)===F.LOW_COVER)continue
   walls.push(i)
   for(let k=0;k<6;k++){
     const j=g.neighbor(i,k),other=g.neighbor(i,k+3)
@@ -78,6 +79,17 @@ for(let i=0;i<width*read(F.ROWS);i++){
 assert.ok(shadow>0&&footprints.length>100)
 for(const angle of [0,.28,-1.27,1.31,2.24,Math.PI,4.54,5.75]){
   const hit=frame(1440,900,0,0,11,angle)
+  // Six contiguous low sections beside the medical bay including both
+  // bends. The cap remains at rail height in every camera orientation.
+  const rail=[593,594,595,634,673,712]
+  for(const [index,i] of rail.entries()){
+    assert.equal(tile(i,F.COVER),F.LOW_COVER)
+    if(index)for(let s=0;s<=32;s++){
+      const centre=lerp(xy(rail[index-1]),xy(i),s/32)
+      assert.ok(hit(centre,.644),'broken screen '+i+' '+angle)
+      assert.ok(!hit(centre,.735),'bulkhead over rail '+i+' '+angle)
+    }
+  }
   for(const p of footprints)assert.ok(hit(p,.46),'missing footing '+p+' '+angle)
   for(const id of [...openings,hatch]){
     assert.ok(!hit(xy(id),.46))

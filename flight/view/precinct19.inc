@@ -220,6 +220,9 @@ static void gather(int site,int location,float t,float e){
         a.part=seen(i)?int(coord(i,DISTRICT_PART)):-1;
         // A door belongs to its moving jambs, never the static wall mesh.
         if(seen(i) && coord(i,PROP_KIND)>0)a.part=LOT_LANE;
+        // A low splinter screen uses the connected rail profile on both
+        // sides, independent of the camera cut on a full-height bulkhead.
+        if(a.wall() && coord(i,COVER)==LOW_COVER)a.part=LOT_BENCH;
         a.zone=seen(i)?int(coord(i,DISTRICT_ZONE)):0;
         a.type=seen(i)?int(coord(i,TERRAIN)):0;
         key=(key^unsigned(a.part+1))*16777619u;

@@ -1,5 +1,33 @@
 // Port paperwork and chart waypoints are projections of the same signed job.
 // The view issues ordinary navigation commands, including free manual courses.
+const jobUsesPad=get=>(get(F.JOB_TARGET)>>8&255)===F.URBAN_PAD
+const padPoint=get=>[F.JOB_PAD_X,F.JOB_PAD_Y,F.JOB_PAD_Z].map(k=>get(k))
+const padDistance=get=>get(F.JOB_PAD_DISTANCE).toFixed(1).replace('.',',')+' ед.'
+function padTrip(get){
+  const home=get(F.JOB_RETURNING),here=ground.local(get(F.JOB_CLIENT))
+  if(home&&!here)return 'Выплата в исходном порту на орбите.'
+  if(home&&forecast(-1,F.CAN_ASCEND))return 'Поднимитесь на орбиту к заказчику.'
+  if(get(F.JOB_ACTION)===F.JOB_LAND)return 'Место высадки достигнуто.'
+  const risk=['','вдали от стай','возможна стая','территория стаи'][get(F.JOB_PAD_RISK)]
+  const route=home?'До столицы':here?'До высадки':'От столицы до высадки'
+  return route+' · '+padDistance(get)+' · '+flightTime(get(F.JOB_PAD_TICKS))+' · '+risk+'.'
+}
+function padAction(get){
+  const client=get(F.JOB_CLIENT)
+  if(ground.active){
+    if(ground.local(client)&&!get(F.JOB_RETURNING)){
+      if(get(F.JOB_ACTION)===F.JOB_LAND)return 'Высадиться'
+      if(ship(F.UNDERWAY)&&ground.distance(ground.destination(),padPoint(get))<.001)
+        return ship(F.PAUSED)?'Продолжить':'В пути'
+      return 'К месту высадки'
+    }
+    return forecast(-1,F.CAN_ASCEND)?'На орбиту':'К столице'
+  }
+  if(get(F.JOB_ACTION)===F.JOB_CLAIM)return 'В порт'
+  if((client>>16)!==read(F.SYSTEM_ID))return 'Перелёт'
+  if(read(F.DOCKED)===(client&255))return 'Спуститься'
+  return 'К планете'
+}
 function jobLocate(){
   const get=key=>game.readGame(F.JOB,-1,key)
   const uid=get(F.JOB_GOAL)
@@ -17,7 +45,7 @@ function jobLocate(){
   }
   atlas.close()
   if(ground.active){
-    ground.overview(uid)
+    ground.overview(uid,jobUsesPad(get)&&!get(F.JOB_RETURNING)?padPoint(get):null)
     return note('Золотой ромб отмечает цель заказа')
   }
   const [x,z]=craft(),gx=get(F.JOB_X),gz=get(F.JOB_Z)
@@ -149,11 +177,12 @@ function jobJournal(){
     const {task,place}=jobSummary(get)
     html+='<strong>Заказ · '+task+'</strong><p>'+place+' · Система '+atlas.name(goal>>16)+
       ' · К выплате '+get(F.JOB_DUE)+' кр.</p>'
+    if(jobUsesPad(get))html+='<p>'+padTrip(get)+'</p>'
     if(get(F.JOB_SETTLEMENT))html+='<p>'+debtContract(get(F.JOB_SETTLEMENT))+'</p>'
     if(!get(F.JOB_RETURNING))html+='<p>При выдаче · '+jobRiskLabel(get(F.JOB_RATING))+' '+jobRisk(get)+'</p>'
     if(!atlas.flying&&!journey.pending())
       html+='<section><button data-chart="jobGoal">На карте</button><button data-chart="jobRoute">'+
-        (get(F.JOB_ACTION)>0?'В порт':'Вылететь')+'</button></section>'
+        (jobUsesPad(get)?padAction(get):get(F.JOB_ACTION)>0?'В порт':'Вылететь')+'</button></section>'
   }
   for(let i=0;i<events;i++)entries.push({day:get(F.JOB_EVENT_DAY,i),text:jobEntry(i,get)})
   html+=jobProgress(get)
@@ -172,6 +201,32 @@ function jobRoute(){
   if(uid<0)return
   journal(false)
   const star=uid>>16,id=uid&255
+  if(jobUsesPad(get)){
+    if(ground.active){
+      if(!ground.local(uid)||get(F.JOB_RETURNING)){
+        if(!ground.change())return
+        if(get(F.JOB_ACTION)===F.JOB_CLAIM)return journey.dock('portOrders')
+        return
+      }
+      if(get(F.JOB_ACTION)===F.JOB_LAND){
+        if(!journey.land(get(F.JOB_ID)))note('Для высадки нужен боеспособный отряд и место на складе.')
+        return
+      }
+      if(!read(F.CAN_DEPART))return note('Для вылета проверьте состав и склад.')
+      const point=padPoint(get)
+      const changed=game.act(F.COURSE,...point.map(q=>Math.round(q*1e6)))
+      if(!changed&&!ship(F.UNDERWAY))return
+      if(!changed&&!ship(F.PAUSED)){ground.overview(uid,point);return}
+      if(ship(F.PAUSED))game.act(F.PAUSE_FLIGHT,0,0,0)
+      journey.changeCourse()
+      return
+    }
+    if(!get(F.JOB_RETURNING)&&star===read(F.SYSTEM_ID)&&id===read(F.DOCKED)){
+      atlas.close()
+      if(ground.change())ground.overview(uid,padPoint(get))
+      return
+    }
+  }
   if(ground.active&&get(F.JOB_KIND)>=F.JOB_DOWNLOAD&&!get(F.JOB_RETURNING)&&!ground.change())return
   if(ground.active&&!ground.local(uid)&&!ground.change())return
   if(star!==read(F.SYSTEM_ID)){
@@ -209,7 +264,7 @@ function jobCompass(){
   return function sync(){
     const uid=get(F.JOB_GOAL),id=get(F.JOB_ID)
     const story=storyRead(F.STORY_ACTIVE),phase=storyRead(F.STORY_PHASE)
-    const event=[story,phase,id,uid,get(F.JOB_EVENTS),game.readGame(F.JOB,0,F.JOB_EVENT),get(F.JOB_RENOWN)].join('.')
+    const event=[story,phase,id,uid,get(F.JOB_ACTION),get(F.JOB_EVENTS),game.readGame(F.JOB,0,F.JOB_EVENT),get(F.JOB_RENOWN)].join('.')
     if(event!==lastEvent){revision=-1;lastEvent=event}
     if(previous>0&&id<0&&world===read(F.WORLD_SEED)&&game.readGame(F.JOB,0,F.JOB_EVENT)===F.JOB_FAILED)
       note('Заказ провален. Известность −75, отношения −20.')
@@ -232,6 +287,16 @@ function jobCompass(){
     const remote=star!==read(F.SYSTEM_ID)
     const signal=(uid>>8&255)===F.SIGNAL
     const label=remote?atlas.name(star):signal?'Зонд «Эхо»':hunt?patrol.vessel(n):ground.portName(uid)
+    if(jobUsesPad(get)){
+      const onboard=ground.local(uid)&&!returning
+      const area=urbanAreas[jobDistrict(get)][0]
+      const target=onboard?area:ground.active?ground.name(0):label
+      const verb=action===F.JOB_CLAIM?'Сдать заказ':padAction(get)
+      const line=verb+' · '+target+(action===F.JOB_CLAIM?' · '+get(F.JOB_DUE)+' кр.':'')
+      if(text.textContent!==line)text.textContent=line
+      button.title=jobSummary(get).task+' · '+area+' · '+line
+      return
+    }
     const verb=ground.active&&!ground.local(uid)?(forecast(-1,F.CAN_ASCEND)?'На орбиту':'К столице'):
       !ground.active&&ground.satellite(uid)&&!remote&&read(F.DOCKED)===ground.planetOf(uid)?'Спуск':remote?'Перелёт':
       signal?'К сигналу':story>=0&&action>0?storyAction(story):action===F.JOB_LAND?jobLanding(get):action===F.JOB_CLAIM?'Сдать заказ':action===F.JOB_COLLECT?'Забрать архив':
@@ -286,7 +351,9 @@ function jobsUI({core,game,commit,route}){
   function preview({job,story}){
     if(story!==undefined)return storyOffer(story)
     const get=key=>readJob(key,job),total=get(F.JOB_TOTAL)
-    return {...jobSummary(get),icon:icon(job),risk:get(F.JOB_RATING),amount:total,pay:total+' кр.'}
+    const summary=jobSummary(get)
+    if(jobUsesPad(get))summary.terms=padDistance(get)+' · '+flightTime(get(F.JOB_PAD_TICKS))
+    return {...summary,icon:icon(job),risk:get(F.JOB_RATING),amount:total,pay:total+' кр.'}
   }
   let selected=-1,picked=-1,mode='',lastJob=-1,lastKind=-1,portKey='',host,scrollTop=0
   function reset(){
@@ -307,6 +374,7 @@ function jobsUI({core,game,commit,route}){
     const story=storyRead(F.STORY_ACTIVE)
     if(story>=0)return storyAction(story)+' · '+storyPlace(storyRead(F.STORY_GOAL))
     const action=readJob(F.JOB_ACTION)
+    if(jobUsesPad(readJob)&&!readJob(F.JOB_RETURNING))return padAction(readJob)+' · '+jobLanding(readJob)
     return (action===F.JOB_CLAIM?'Сдать заказ':action===F.JOB_LAND?'Высадиться':jobSummary(readJob).task)+' · '+readJob(F.JOB_DUE)+' кр.'
   }
   function render(container){
@@ -398,13 +466,17 @@ function jobsUI({core,game,commit,route}){
       const street=kind===F.JOB_URBAN
       const district=jobDistrict(get),{task,place:address}=jobSummary(get)
       jobHeader(panel,add,icon(kind),'Заказчик · '+client(issuer),get(F.JOB_RATING),task,address)
+      if(jobUsesPad(get)&&!returning)add(panel,'p','jobFlight',padTrip(get)+' Обратно — в столицу и на орбиту.')
       const n=size+(size===1?' пират':size<5?' пирата':' пиратов')
       const base=kind===F.JOB_HUNT?get(F.JOB_HIDEOUT):-1
       const hideout=base<0?'':((base>>8)&255)===F.SIGNAL?
         'на прииске в поясе «'+chart.regions[base&255]+'»':'на складе в порту '+client(base)
       const place=hideout?'У базы ищите маяк '+hideout+'. Здесь можно подойти скрытно. Вдали от базы маяк на борту.':
         'Ищите маяк на борту.'
-      const body=street?(returning?urbanAreas[district][3]+' Сдайте заказ диспетчеру порта.':
+      const body=jobUsesPad(get)&&!returning?(shuttle?
+        'Заберите фильтры на бирюзовом гексе. Вызовите челнок. Через раунд он будет на месте. Верните носителя и весь отряд в зону взлёта.':
+        'Займите бирюзовый гекс терминала и нажмите «Подключить». Копирование идёт, пока в конце раунда на точке стоит ваш боец. Отступление сорвёт заказ.'):
+        street?(returning?urbanAreas[district][3]+' Сдайте заказ диспетчеру порта.':
         urbanAreas[district][2]+' Цель — '+urbanAreas[district][1].toLowerCase()+'. В конце раунда на бирюзовом гексе должен стоять ваш боец. Отступление сорвёт заказ.'):
         shift?shiftDescription(get,returning):salvage?salvageDescription(get,returning):shuttle?(returning?'Фильтры на борту. Передайте опечатанный контейнер смене порта '+detail(issuer)+'.':
         '«У нас воды на одну смену. Верните последние мембраны для очистки». '+
@@ -507,7 +579,7 @@ function jobsUI({core,game,commit,route}){
           primary('Забрать архив',submit(F.JOB_COLLECT))
           alt('Оставить в порту',()=>change('donate'))
         }else{
-          primary('Вылететь к цели',()=>route(false))
+          primary(jobUsesPad(get)?padAction(get):'Вылететь к цели',()=>route(false))
           alt('На карте',()=>route(true))
         }
         if(action!==F.JOB_COLLECT)alt('Отменить заказ',()=>change('cancel'))

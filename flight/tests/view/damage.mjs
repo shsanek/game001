@@ -45,12 +45,15 @@ export function checkDamageScene({game,F,read,unit,tile,$,trainingScene,save,fra
   assert.equal(scene.close(),1)
   assert.deepEqual(save(),before)
   const live=trainingScene(1160,780)
-  for(let turn=1;turn<=69;turn++){
+  game.start(72,F.TACTICAL)
+  assert.equal(read(F.SEED),72)
+  live.update(false)
+  for(let turn=1;turn<=72;turn++){
     assert.ok(live.advance(read(F.AUTOMATIC)?F.AUTO_STEP:F.END_TURN))
-    if(turn===38){
+    if(turn===51){
       assert.equal(game.readGame(F.ACTION,0,F.VICTIM),0)
-      assert.equal(unit(0,F.HP),43)
-      assert.equal(unit(0,F.HEAD_ARMOR),71)
+      assert.equal(unit(0,F.HP),27)
+      assert.equal(unit(0,F.HEAD_ARMOR),78)
       live.camera.home(-4,1.2)
       live.camera.scale(1.7)
       frame(live.camera)

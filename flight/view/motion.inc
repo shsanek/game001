@@ -70,9 +70,32 @@ struct Play {
         float aim=0,walk=0,stride=0,progress=0;
     } runner;
 
+    // Give each crossing a pair of shoulder lanes. On bends the
+    // walker cuts inside the corner. Use the queued frame's occupants
+    // so a later order cannot move someone out of an earlier crossing.
+    int yielding[5]{-1,-1,-1,-1,-1};
+    V lane[5]{};
+    void passages(){
+        const int n=int(readGame(GAME,0,UNITS));
+        for(int i=1;i<steps;i++){
+            for(int id=0;id<n;id++){
+                if(id==mover || cell(id)!=cells[i])continue;
+                yielding[i]=id;
+                const V a=at(cells[i-1]),b=at(cells[i]),c=at(cells[i+1]);
+                const V axis=direction(a,cells[i-1]==cells[i+1]?b:c);
+                V side={-axis.y,axis.x,0};
+                lane[i]=dot(side,sub(a,b))<-.01f?mul(side,-1):side;
+                break;
+            }
+        }
+    }
+    V waypoint(int i)const{return offset(at(cells[i]),lane[i],.57f);}
+    float aside(int i)const{return ramp(.95f,.16f,fabsf(runner.progress-i));}
     V position(int actor,int id)const{
         if(actor==mover)return runner.p;
         if(actor==partner)return sub(sumV(at(cells[0]),at(cells[1])),runner.p);
+        for(int i=1;i<steps;i++)if(actor==yielding[i])
+            return offset(at(id),lane[i],-.41f*aside(i));
         for(int i=0;i<count;i++){
             const Beat &b=beats[i];
             if(b.victim==actor&&b.pushed==id)return blend(b.target,at(id),ramp(.01f,.36f,b.since()));
@@ -104,7 +127,7 @@ struct Play {
             float t=age-depart[i];
             bool start=rest[i],end=rest[i+1];
             if(t>=step+(end?plant:0))continue;
-            V a=at(cells[i]),b=at(cells[i+1]);
+            V a=waypoint(i),b=waypoint(i+1);
             if(t<=-plant){runner.p=a;runner.progress=float(i);return;}
             V dir=direction(a,b);
             float u=max2(0,min2(1,t/step)),v=1-u;
@@ -134,7 +157,7 @@ struct Play {
                 runner.aim=ramp(-plant,.19f,t);
                 runner.walk=ramp(-.025f,.17f,t);
             }else{
-                V prev=at(cells[i-1]);
+                V prev=waypoint(i-1);
                 V bend=sub(sub(a,prev),sub(b,a));
                 if(!stairs&&fabsf(prev.z-a.z)<1.85f)runner.p=offset(runner.p,bend,.5f*f*(1-f)*(1-f));
                 runner.heading=turn(direction(prev,a),dir,ramp(-.23f,.23f,t));
@@ -143,7 +166,7 @@ struct Play {
                 runner.aim*=ramp(-plant,.19f,step-t);
                 runner.walk*=ramp(-.025f,.17f,step-t);
             }else{
-                V next=at(cells[i+2]);
+                V next=waypoint(i+2);
                 V bend=sub(sub(b,a),sub(next,b));
                 if(!stairs&&fabsf(next.z-b.z)<1.85f)runner.p=offset(runner.p,bend,.5f*f*f*(1-f));
                 runner.heading=turn(runner.heading,direction(b,next),ramp(step-.23f,step+.23f,t));
@@ -160,6 +183,26 @@ struct Play {
             length=.81f;
             opening=event==DOOR_OPENED;
             if(age<length)door=int(readGame(LOG,record,TARGET));
+        }
+        // A later click can select a target without truncating this shot.
+        const double revision=readGame(LOG,record,SEQUENCE);
+        const int rows=int(readGame(GAME,0,ATTEMPTS));
+        int first=0;
+        while(first<rows&&readGame(ACTION,first,SEQUENCE)>revision)first++;
+        int n=first;
+        while(n<first+24&&n<rows&&readGame(ACTION,n,SEQUENCE)==revision)n++;
+        // On an intercepted pass the journal locates the blow beside
+        // the ally. The move ends back on the last free hex. Show the
+        // approach and recoil even when no ground was gained.
+        if(event==INTERRUPTED && first<n && hops>=0 && hops<=2){
+            const int via=int(readGame(ACTION,first,TARGET)),stop=int(readGame(LOG,record,TARGET));
+            bool known=false;
+            for(int i=0;i<hops;i++)if(path[i]==via)known=true;
+            if(!known && readGame(ACTION,first,EVENT)==REACTED && hexDistance(stop,via)==1 &&
+               coord(via,VISIBLE)==1 && coord(via,OCCUPANT)>=0){
+                path[hops++]=stop;
+                path[hops++]=via;
+            }
         }
         int perk=event==ACTIVATED_PERK?int(readGame(LOG,record,ITEM_SLOT)):-1;
         bool crossing=hops==1&&(perk==PERK_PASSAGE||perk==PERK_EXCHANGE);
@@ -181,17 +224,11 @@ struct Play {
                 }
                 leaving=event==EVACUATION;
                 steps=hops;cells=path;
+                passages();
                 rest[0]=rest[steps]=true;
                 for(int i=0;i<steps;i++)depart[i]=plant+i*step;
             }
         }
-        // A later click can select a target without truncating this shot.
-        const double revision=readGame(LOG,record,SEQUENCE);
-        const int rows=int(readGame(GAME,0,ATTEMPTS));
-        int first=0;
-        while(first<rows&&readGame(ACTION,first,SEQUENCE)>revision)first++;
-        int n=first;
-        while(n<first+24&&n<rows&&readGame(ACTION,n,SEQUENCE)==revision)n++;
         float delay=0;
         for(int i=n-1;i>=first;i--){
             auto a=[&](int k){return int(readGame(ACTION,i,k));};
@@ -216,6 +253,7 @@ struct Play {
                 b.hp=d(HP_LOST);b.armor=d(ARMOR_LOST);b.remaining=d(ARMOR_AFTER);
             }
             b.source=at(from);b.target=at(to);
+            if(b.victim==mover)for(int j=1;j<steps;j++)if(cells[j]==to)b.target=waypoint(j);
             b.scatter=a(EVENT)==SCATTERED;
             if(b.scatter){
                 // A dispersed pulse continues from the primary miss, never
@@ -293,6 +331,13 @@ struct Play {
         return kit;
     }
     void pose(int actor,V &p,V &look,float &walk,float &stride,Gesture &g)const{
+        for(int i=1;i<steps;i++)if(actor==yielding[i]){
+            const float yield=aside(i);
+            g.brace=.54f*yield;
+            look=turn(look,lane[i],.22f*yield);
+            walk=.4f*yield;
+            stride=PI*yield;
+        }
         if(actor==mover||actor==partner){
             V heading=actor==mover?runner.heading:mul(runner.heading,-1);
             if(runner.aim>0)look=turn(look,heading,runner.aim);

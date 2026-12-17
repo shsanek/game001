@@ -47,7 +47,11 @@ for(let actor=0;actor<12;actor++){
     for(let i=1;i<=n;i++){
       const to=g.routeInfo(i,F.PATH_CELL)
       assert.equal(g.contact(cell,to),1)
-      assert.equal(tile(to,F.OCCUPANT),-1)
+      const via=tile(to,F.OCCUPANT)
+      if(via>=0){
+        assert.ok(via<12&&via!==actor&&i<n)
+        assert.equal(tile(g.routeInfo(i+1,F.PATH_CELL),F.OCCUPANT),-1)
+      }
       assert.equal(tile(to,F.COVER),F.OPEN)
       const terrain=tile(to,F.TERRAIN)
       const change=+(tile(to,F.LEVEL)!==tile(cell,F.LEVEL))

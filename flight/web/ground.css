@@ -15,7 +15,7 @@ body.surface:not(.training)::before{background:linear-gradient(#03070cbb,transpa
 body.surface:not(.training) #marks span{background:#110d19cf;padding:3px 6px;font-size:12px;border-radius:3px;color:#ffd9c2}
 body.surface:not(.training) #probe,body.surface:not(.training) #survey{display:none}
 body.surface:not(.training) #course,body.surface:not(.training) #status{text-shadow:0 1px 5px #000,0 1px 7px #000}
-body.surface:not(.training) #pirateContact{top:max(72px,calc(var(--pad) + 50px))}
+body.surface:not(.training) #pirateContact{top:calc(var(--pad) + 101px)}
 #boardingAvoid{grid-column:1/-1;color:#b8eef4}
 @media(max-width:750px){
   #ascend svg{display:none}
@@ -41,3 +41,14 @@ body.surface:not(.training) #pirateContact{top:max(72px,calc(var(--pad) + 50px))
   transform:rotate(var(--bearing));clip-path:polygon(0 10%,100% 50%,0 90%,30% 50%)}
 #groundCompass button:hover,#groundCompass .target{border-color:#95f0ff;background:#153a46;color:#d9fcff}
 #groundCompass .contract{border-color:#ffce80;color:#ffce80}
+#towns #dropPin{max-width:232px;font:600 13px/1.2 system-ui;gap:6px;letter-spacing:0;border-color:#fff1b6;
+  background:linear-gradient(115deg,#ffd998,#eaa855);color:#281c17;box-shadow:0 2px 6px #000b}
+#dropPin::before{content:"";width:9px;height:9px;transform:rotate(45deg);border:2px solid currentColor}
+#dropPin.bearing::before{transform:rotate(var(--bearing));width:13px;height:13px;border:0;background:currentColor;
+  clip-path:polygon(0 10%,100% 50%,0 90%,30% 50%)}
+#towns #dropPin:hover{background:#ffebb4}
+#towns #dropMark{height:30px;width:30px;min-width:30px;border-radius:50%;background:#291c0a99;border:2px solid #ffcf78;
+  padding:0;box-shadow:0 0 0 2px #37251bbf,0 0 18px #ffa32f9c}
+#dropMark::before{content:"";width:12px;height:12px;background:#ffe4a0;transform:rotate(45deg)}
+#towns #dropMark:hover{background:#9e5916}
+.jobDesk p.jobFlight{color:#ffdc9d;font-size:14px;line-height:1.35}

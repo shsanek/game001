@@ -41,10 +41,8 @@ static int laneRisk(const Clock& clock,int system,Point from,Point to){
     return risk;
 }
 
-static int townRisk(const ground::Layer& ground,int town){
-    const auto& packs=ground.packs;
-    const auto a=ground.ship.pos,b=ground.map.towns[town].pos;
-    const double radius=ground.map.radius,span=distance(a,b,radius);
+static int surfaceRisk(const fauna::Packs& packs,globe::Vec a,globe::Vec b){
+    const double radius=packs.area.radius,span=distance(a,b,radius);
     const auto tangent=globe::tangent(a,b);
     int risk=1;
     for(int i=0;i<packs.groups();++i){
@@ -69,7 +67,7 @@ int routeRisk(const Clock& clock,int uid){
     const int port=ground::parent(uid);
     if(clock.ground.active() && ground::validUID(uid) && port==clock.ground.map.planet){
         const int town=ground::town(uid);
-        return town<clock.ground.map.size ? townRisk(clock.ground,town) : -1;
+        return town<clock.ground.map.size ? surfaceRisk(clock.ground.packs,clock.ground.ship.pos,clock.ground.map.towns[town].pos) : -1;
     }
     if(unsigned(port)>=chart::portCount || uid!=chart::active.uid(TILE,port))return -1;
     const auto& ship=orbit::state;

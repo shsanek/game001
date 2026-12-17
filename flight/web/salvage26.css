@@ -6,15 +6,55 @@
 #scrapPanel.danger{border-color:var(--rust)}
 #scrapPanel.danger b{color:#ffb39e}
 #scrapPanel button,#scrapList button{padding-inline:10px;height:35px;white-space:nowrap;box-shadow:var(--rivet);border-radius:3px;color:#a0f4e3}
-#scrapPanel #scrapAct,#scrapList :is(#scrapLeave,#scrapSplit){background:var(--brass);color:#211910;border-color:#efc575}
+#scrapPanel .depart,#scrapList :is(#scrapLeave,#scrapSplit){background:var(--brass);color:#211910;border-color:#efc575}
 #scrapMarks{position:fixed;z-index:1;inset:0;pointer-events:none}
-#scrapMarks span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:650 12px/1.4 -apple-system,sans-serif;
+#scrapMarks button{position:absolute;pointer-events:auto;min-width:0;height:auto;transform:translate(-50%,-50%);white-space:nowrap;font:650 12px/1.4 -apple-system,sans-serif;
   box-shadow:0 2px 6px #000b;border:1px solid currentColor;border-radius:3px;padding:2px 6px;background:#332313ed;color:#ffd57b}
 #scrapMarks #ourHatch{background:#102e2bee;color:#89ffdf}
 #scrapMarks :is(#theirHatch,.reserved){background:#371e29ee;color:#ffa888}
-#scrapMarks span:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
+#scrapMarks button:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
   transform:rotate(var(--bearing)) translateY(var(--reach));border-inline:5px solid transparent;
   border-top:6px solid currentColor;filter:drop-shadow(0 1px 2px #060807)}
+#scrapMarks button:is(.highlight,:hover,:focus-visible){
+  color:#fff9dd;border-color:#fff1b3;outline:2px solid #ffd78b;outline-offset:2px;box-shadow:0 2px 12px #120e09
+}
+#scrapMarks button.highlight:after{filter:drop-shadow(0 1px 2px #111);border-top-width:10px}
+#actionBar:has(#scrapAct:not([hidden])) #orders:not(:has(button:nth-child(4))){max-width:304px}
+#actionBar #scrapAct{
+  position:relative;flex:0 0 98px;display:grid;grid-template-rows:1fr auto;justify-items:center;gap:0;
+  background:linear-gradient(#60401d,#392a1b);border-color:#ffce85;color:#ffe0a6;
+  padding:2px 2px 4px;box-shadow:inset 0 -3px #efbb70
+}
+#scrapAct b{font-size:13px;font-weight:600}
+#scrapAct svg{width:26px;height:26px}
+#scrapAct kbd,#scrapAct small{position:absolute;top:3px;font:550 11px/1.1 -apple-system,sans-serif}
+#scrapAct kbd{left:4px}
+#scrapAct small{right:4px}
+#actionBar #scrapAct:disabled{background:#1a2228;color:#adbec1;border-color:#647074;box-shadow:none}
+@media(max-width:1130px){
+  #actionBar #scrapAct{flex-basis:80px}
+  #scrapAct b{font-size:11px}
+  #scrapAct svg{margin-top:8px;width:22px;height:22px}
+}
+@media(max-width:740px){
+  #actionBar #scrapAct{flex-basis:73px}
+  #scrapAct b,#scrapAct kbd,#scrapAct small{font-size:10px}
+  #scrapAct svg{margin-top:10px}
+  #actionBar:has(#scrapAct:not([hidden])) #orders button{padding-inline:0}
+}
+@media(min-width:581px) and (max-width:675px){
+  #actionBar:has(#scrapAct:not([hidden])){
+    & #inHand{width:63px;grid-template-columns:1fr;gap:3px}
+    & #moduleIcon{display:none}
+    & :is(#moduleName,#chargeCount,.role-badge){font-size:10px;max-width:61px;white-space:normal;line-height:1.04}
+    & #orders:not(:has(button:nth-child(4))) :is(b,small,.orderRange){display:block;font-size:10px}
+    & #orders:has(button:nth-child(4)) :is(b,.orderRange){display:none}
+    & #orders:has(button:nth-child(4)) button{grid-template-rows:1fr}
+    & #orders:has(button:nth-child(4)) svg{max-width:18px}
+    & #orders:has(button:nth-child(4)) button:has(.orderRange) small{top:auto;bottom:3px}
+    & #orders:has(button:nth-child(4)) button:has(.orderRange) svg{margin-top:0}
+  }
+}
 #scrapList{padding:21px 24px;width:min(470px,95vw);max-height:92vh;background:var(--panel);
   box-shadow:var(--inlay);border:1px solid #ad9369;color:#d9e7ea;line-height:1.45}
 #scrapList::backdrop{background:#01081073}

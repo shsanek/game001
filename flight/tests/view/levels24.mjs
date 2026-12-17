@@ -221,11 +221,11 @@ assert.equal(read(F.LOCATION),6)
 reload(true)
 trip(3,7)
 let hidden=false,attack=false,returned=false
-for(let n=0;n<125&&!read(F.OUTCOME);n++){
+for(let n=0;n<140&&!read(F.OUTCOME);n++){
   const actor=active(),enemy=read(F.AUTOMATIC)
-  if(!enemy&&cell(15)>=first&&g.previewAttack(actor,cell(15))){
+  if(!enemy&&cell(17)>=first&&g.previewAttack(actor,cell(17))){
     assert.equal(g.actionInfo(F.HEIGHT_BONUS),-20)
-    act(F.ATTACK,actor,cell(15))
+    act(F.ATTACK,actor,cell(17))
     returned=true
     reload(true)
     break

@@ -64,6 +64,8 @@
         }
         if(key==ROUTE_RISK){
             if(cluster.flying())return -1;
+            if(id<0 && ground.active() && ground.ship.target<0 && jobs.active.viaPad)
+                return jobs::padRisk(*this);
             if(id<0)id=ground.active() ? ground.ship.target : ship.target;
             if(id<0 || id>=(ground.active() ? ground.map.size : chart::portCount))return -1;
             return jobs::routeRisk(*this,ground.active() ? ground.map.id(id) : chart::active.uid(TILE,id));

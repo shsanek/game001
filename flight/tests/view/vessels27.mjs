@@ -46,10 +46,17 @@ function inspect(model,seed){
   assert.equal(read(F.DECK_MODEL),model+1)
   assert.equal(read(F.TILES),n)
   const data=save(g)
-  assert.equal(data[4],58)
+  const screened=model>=1&&model<=3
+  assert.equal(data[4],screened?63:58)
   const crew=all(read(F.UNITS),i=>data.readInt32LE(1056+4*i)).filter(i=>i>=0)
   to??=ids.map(i=>all(6,d=>g.neighbor(i,d)).filter(v=>v>=0))
   const p=ids.map(i=>tile(i,F.DISTRICT_PART)),z=ids.map(i=>tile(i,F.DISTRICT_ZONE))
+  const rails=ids.filter(i=>p[i]===F.LOT_WALL&&tile(i,F.COVER)===F.LOW_COVER)
+  assert.ok(screened?rails.length>=2:!rails.length)
+  for(const i of rails){
+    assert.ok(!z[i]&&!tile(i,F.PROP_KIND)&&to[i].length===6&&to[i].every(v=>p[v]!==F.LOT_VOID))
+    assert.ok(to[i].some(v=>p[v]>F.LOT_BENCH))
+  }
   const walk=ids.filter(i=>p[i]>F.LOT_BENCH)
   const blocked=new Set(crew)
   function flood(start,block){
@@ -90,6 +97,7 @@ function inspect(model,seed){
   recover(data)
   assert.equal(read(F.DECK_MODEL),model+1)
   assert.deepEqual(ids.map(i=>tile(i,F.DISTRICT_PART)),p)
+  assert.deepEqual(ids.filter(i=>p[i]===F.LOT_WALL&&tile(i,F.COVER)===F.LOW_COVER),rails)
   return {open:count,key,distance:d[end],bypass:alt>=0}
 }
 for(let model=0;model<6;model++){

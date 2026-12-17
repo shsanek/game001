@@ -196,7 +196,7 @@ int main(int argc, const char *argv[]) {
     [NSApplication.sharedApplication setActivationPolicy:NSApplicationActivationPolicyProhibited];
     NSArray *trips = [scenario isEqualToString:@"--packs"] ? @[@"call", @"dome", @"pollen", @"twin"] : @[@""];
     if ([scenario isEqualToString:@"--board"]) trips = @[@"copy", @"cargo", @"tower"];
-    if ([scenario isEqualToString:@"--salvage"]) trips = @[@"pact", @"core"];
+    if ([scenario isEqualToString:@"--salvage"]) trips = @[@"zero", @"intercept", @"dropped", @"sweep", @"pact", @"core"];
     if ([scenario isEqualToString:@"--shift"]) trips = @[@"master", @"workshop"];
     if ([scenario isEqualToString:@"--shuttle"]) trips = @[@"cargo", @"flight"];
     if ([scenario isEqualToString:@"--wards"]) trips = @[@"return", @"split", @"supply"];

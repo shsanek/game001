@@ -27,7 +27,7 @@ const shaders=[
   const code=Buffer.from(s.replace(/precision highp float;|layout\(location=[01]\) /g,''))
   return [word(code.length),code]
 })
-const sources=['outfit','camera','itemskills','movement','combat','gear','perks','crew','fauna','debrief','tactical','pirates'].map(name=>file('web/'+name+'.js','utf8'))
+const sources=['outfit','camera','itemskills','movement','combat','gear','perks','crew','fauna','hull','intercept','debrief','stories','download','shuttle','shift26','salvage26','urban28','tactical','pirates'].map(name=>file('web/'+name+'.js','utf8'))
 for(const source of sources)assert.ok(script.includes(source))
 const ids=new Map([...html.matchAll(/ id="(\w+)"/g)].map(([,id])=>[id,{setAttribute(){},classList:{toggle(){}}}]))
 const $=id=>ids.get(id)
@@ -50,7 +50,7 @@ function frame(camera,hover=-1,name,prefix='02-',seconds=1.35,age=-1){
     console.log(name,count,'vertices,',solid,'opaque')
     if(process.platform==='darwin'){
       const [width,height]=camera.view
-      const input=Buffer.concat([word(width),word(height),word(count),word(solid),...shaders,vertices,Buffer.from(game.memory.buffer,game.worldView(),32)])
+      const input=Buffer.concat([word(width),word(height),word(count),word(solid),...shaders,vertices,Buffer.from(game.memory.buffer,game.worldView(),192)])
       const result=spawnSync('./build/render',['snapshots/'+prefix+name+'.png'],{input,stdio:['pipe','inherit','inherit']})
       assert.equal(result.status,0)
     }

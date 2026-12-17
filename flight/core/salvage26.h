@@ -7,6 +7,11 @@ using field::crew;
 constexpr int parts=3, med=0, pump=1, core=2;
 constexpr int price[]={190,250,740};
 constexpr int ours=-1,theirs=-2;
+constexpr int dropped=-2; // carrier code on open floor (not an actor id)
+inline int quote(const world::Clock& clock,int part){
+    if(unsigned(part)>=parts)return -1;
+    return price[part]+(jobs::SalvageTerms(clock,clock.jobs.active).priority==part ? 400 : 0);
+}
 enum Phase { Absent=-3, Feud=-2, Grudge=-1, Race, Pact, Partners };
 
 inline bool ready(const world::Clock& clock,const orbit::Flight& ship){
@@ -35,7 +40,7 @@ inline bool redeem(world::Clock& clock,roster::Company& squad,int cmd,int contra
        unsigned(part)>=parts || !(jobs.salvageCargo&(1<<part)))return false;
     auto& bank=clock.bank;
     if(cmd==JOB_SCRAP_SELL){
-        if(!bank.deposit(price[part],bank.sales))return false;
+        if(!bank.deposit(quote(clock,part),bank.sales))return false;
     }else{
         const int module=part==core ? QUARTERS : INFIRMARY;
         if(!clock.hull.install(module,squad,bank,true,false,true))return false;
@@ -45,12 +50,15 @@ inline bool redeem(world::Clock& clock,roster::Company& squad,int cmd,int contra
     return true;
 }
 
-// Place the two loose fittings on reachable floor with the actual doors
-// closed, even for a 12-person formation. The rival is already at a pump.
-// Their second hatch is reached by walking away from the party's berths.
+// Flood with doors closed and both teams at their full berths. Choose
+// sockets only inside the matching compartments, without sharing a duct,
+// control or landing. Old contracts retain their original fixed sockets.
 struct Layout {
     int cell[parts],hatch;
-    Layout(const field::Board& b){
+    Layout(const field::Board& b,const world::Clock& clock,unsigned seed){
+        const jobs::SalvageTerms terms(clock,clock.jobs.active);
+        // Some freighters still have the original factory fittings.
+        const bool refit=terms.priority>=0 && seed%5!=1;
         int depth[field::capacity]{},queue[field::capacity];
         int tail=1;
         depth[queue[0]=b.entry[0]+1]=1;
@@ -61,7 +69,9 @@ struct Layout {
             queue[tail++]=p;
         }
         cell[pump]=b.entry[crew];
-        const movement::detail::Routes runner(b,crew);
+        // The hatch is regenerated from path costs. In older contracts
+        // the second worker blocked the route when the hatch was chosen.
+        const movement::detail::Routes runner(b,crew,movement::dockControl,-1,terms.priority>=0);
         auto pick=[&](int steps,int skip,int skip2,int bay){
             const bool rival=bay==BAY_HATCH;
             int best=-1,score=-1000000;
@@ -82,6 +92,12 @@ struct Layout {
                                 : -20*field::absInt(depth[p]-steps)+3*space;
                 if(skip>=0)value+=b.distance(p,skip);
                 if(skip2>=0)value+=b.distance(p,skip2);
+                if(!rival && (refit || bay==BAY_DRIVE)){
+                    // A refit moves machinery across the bay. Prefer space
+                    // for a second fighter, without pinning every objective
+                    // to the same corner relative to the player's hatch.
+                    value=3*space+int(geography::mix(seed^unsigned(p))%64);
+                }
                 if(value>score){best=p;score=value;}
             }
             return best;
@@ -89,6 +105,12 @@ struct Layout {
         cell[med]=pick(b.deckModel==DECK_WRECK?4:5,cell[pump],-1,BAY_SICKBAY);
         cell[core]=pick(11,cell[med],cell[pump],BAY_CORE);
         hatch=pick(0,cell[med],cell[core],BAY_HATCH);
+        // The worker is already at the ordinary pump. On premium pump
+        // jobs the valuable one is in another socket: both sides can race.
+        if(terms.priority==pump){
+            const int socket=pick(0,cell[med],cell[core],BAY_DRIVE);
+            if(socket>=0)cell[pump]=socket;
+        }
     }
 };
 struct Part {
@@ -100,17 +122,20 @@ struct Run {
     int phase=Absent;
     Part load[parts]{};
     int hatch=-1; // regenerated, never read from a save
+    // Keep the factual log, carriers and both stowage records intact for
+    // save validation. The final manifest supersedes them on a clear deck.
+    bool swept=false;
     bool active() const {return phase!=Absent;}
     bool pact() const {return phase>Race;}
     void sync(field::Board& b) const {
         b.parley=phase>=Race;
         b.truce=pact();
     }
-    void start(field::Board& b,int trust){
-        const Layout layout(b);
+    void start(field::Board& b,const world::Clock& clock,unsigned seed){
+        const Layout layout(b,clock,seed);
         hatch=layout.hatch;
         for(int i=0;i<parts;i++)load[i].cell=layout.cell[i];
-        phase=trust<0 ? Grudge : Race;
+        phase=clock.jobs.salvageTrust<0 ? Grudge : Race;
         sync(b);
     }
     void anger(field::Board& b){phase=Feud;sync(b);}
@@ -122,6 +147,9 @@ struct Run {
         int mask=0;
         for(int i=0;i<parts;i++)if(load[i].cell==(rival ? theirs : ours))mask|=1<<i;
         return mask;
+    }
+    int manifest(bool rival) const {
+        return swept ? (rival ? 0 : (1<<parts)-1) : hold(rival);
     }
     bool pad(const field::Board& b,int p,bool rival) const {
         return rival ? b.validCell(p) && b.tiles[p].cover==OPEN && !b.upper(p) &&
@@ -135,14 +163,31 @@ struct Run {
         for(int i=0;i<parts;i++)if(load[i].carrier==actor)return i;
         return -1;
     }
-    int pickup(int p,bool rival) const {
+    int pickup(const field::Board& b,const turns::Schedule& t) const {
+        const int actor=t.active(),p=b.positions[actor];
+        const bool rival=actor>=crew;
         for(int i=parts-1;i>=0;i--)
             if(load[i].cell==p && load[i].carrier<0 && owner(i)!=(rival ? ours : theirs))return i;
+        // A pulse drum or a stun gives an unladen fighter a short window
+        // to take a load directly. An agreement protects the other crew.
+        if(!rival && !pact())for(int i=parts-1;i>=0;i--){
+            const auto& item=load[i];
+            if(item.carrier>=crew && t.people[item.carrier].stunned &&
+               b.positions[item.carrier]==item.cell && !b.hidden(item.carrier) &&
+               b.inContact(p,item.cell))return i;
+        }
         return -1;
     }
-    void drop(const field::Board& b,int actor){
+    bool clear(const turns::Schedule& t,bool withdrawing,int remaining=0) const {
+        return !withdrawing && !pact() && !expired(t.round) && t.crewOnField>0 &&
+               t.firstPass==t.crewOnField+remaining;
+    }
+    void leave(const field::Board& b,turns::Schedule& t,int actor,bool withdrawing){
         int i=carrying(actor);
-        if(i>=0)load[i]={b.positions[actor],-1};
+        if(i>=0)load[i]={b.positions[actor],dropped};
+        // Check before Schedule::remove activates the next slot. A fatal
+        // reaction to the last mover in round 12 must not start round 13.
+        if(actor>=crew && clear(t,withdrawing,1))swept=t.objectiveWon=true;
     }
     bool readyToGo(const field::Board& b) const {
         return hold(false) && shuttle::Sortie::manifest(b,false)==shuttle::Sortie::manifest(b,true);
@@ -157,7 +202,7 @@ struct Run {
         const bool rival=actor>=crew;
         const int p=b.positions[actor];
         if(carrying(actor)>=0)return pad(b,p,rival) ? JOB_STOW : JOB_NONE;
-        if(pickup(p,rival)>=0)return JOB_STRIP;
+        if(pickup(b,t)>=0)return JOB_STRIP;
         return !rival && readyToGo(b) ? JOB_DEPART : JOB_NONE;
     }
     Event issue(field::Board& b,turns::Schedule& t,const jobs::Board& jobs,int cmd,unsigned& detail){
@@ -171,13 +216,13 @@ struct Run {
         if(!cmd || cmd!=action(b,t))return STARTED;
         if(cmd==JOB_DEPART){shuttle::Sortie::stop(t);return SALVAGE_LEFT;}
         const bool rival=actor>=crew;
-        const int i=cmd==JOB_STRIP ? pickup(p,rival) : carrying(actor);
+        const int i=cmd==JOB_STRIP ? pickup(b,t) : carrying(actor);
         detail|=unsigned(i)<<8;
         if(cmd==JOB_STOW){
             load[i]={rival ? theirs : ours,-1};
             return SALVAGE_STOWED;
         }
-        if(!rival && !pact() && i!=med)anger(b);
+        if(!rival && !pact() && (i!=med || load[i].carrier>=crew))anger(b);
         load[i]={p,actor};
         return SALVAGE_TAKEN;
     }
@@ -185,18 +230,46 @@ struct Run {
     void track(const field::Board& b,turns::Schedule& t,bool withdrawing){
         for(auto& item:load)if(item.carrier>=0){
             item.cell=b.positions[item.carrier];
-            if(b.spirit[item.carrier]==FLEEING || withdrawing)item.carrier=-1;
+            if(b.spirit[item.carrier]==FLEEING || withdrawing)item.carrier=dropped;
         }
         if(!withdrawing && expired(t.round) && !t.ended())shuttle::Sortie::stop(t);
     }
     void settle(jobs::Board& jobs,int outcome) const {
-        if(outcome==VICTORY)jobs.salvageCargo=jobs.salvageManifest=hold(false);
+        if(outcome==VICTORY)jobs.salvageCargo=jobs.salvageManifest=manifest(false);
         if(phase==Feud)jobs.salvageTrust=-1;
         else if(outcome==VICTORY)jobs.salvageTrust=pact() ? 1 : 0;
     }
+    // A worker can start on the ordinary pump during talks. Once talks
+    // end, race the closest free runner to the premium lot and send the
+    // other after the next available part. Reassign after a stun, drop
+    // or obstruction. Use walking cost, including damaged legs and doors.
+    int raceGoal(const field::Board& b,const turns::Schedule& t,const jobs::SalvageTerms& terms) const {
+        const int actor=t.active();
+        const int order[]={terms.priority,core,pump,med};
+        unsigned assigned=0,visited=0;
+        for(int i:order){
+            if(visited&(1u<<i))continue;
+            visited|=1u<<i;
+            if(owner(i)==ours || load[i].carrier>=0 || load[i].cell<0)continue;
+            if(phase==Race && t.round<terms.race && (i!=pump || terms.priority==pump))continue;
+            if(pact() && i!=pump && t.round<3)continue;
+            const int goal=load[i].cell;
+            int runner=-1,best=100000;
+            for(int j=crew;j<b.extent;++j){
+                if(b.positions[j]<0 || b.spirit[j]==FLEEING || t.people[j].stunned ||
+                   carrying(j)>=0 || (assigned&(1u<<j)))continue;
+                const movement::detail::Routes route(b,j,movement::dockControl,goal);
+                const auto& node=route.nodes[goal];
+                if(node.parent>=0 && node.cost.ap<best){runner=j;best=node.cost.ap;}
+            }
+            if(runner==actor)return goal;
+            if(runner>=0)assigned|=1u<<runner;
+        }
+        return -1;
+    }
     // Move by normal AP and fatigue costs. A blocked hatch has several
     // landing cells. Neither team can pick up, pass or deposit at range.
-    pirates::Decision decision(const field::Board& b,const turns::Schedule& t,int risk) const {
+    pirates::Decision decision(const field::Board& b,const turns::Schedule& t,const world::Clock& clock) const {
         const int actor=t.active(),from=b.positions[actor];
         const bool rival=actor>=crew;
         const int a=action(b,t);
@@ -207,13 +280,28 @@ struct Run {
         int goal=-1;
         if(!loaded){
             if(rival){
-                if(phase<0 && (actor!=crew || hold(true)))return pirates::choose(b,t);
-                if(actor!=crew && b.positions[crew]>=0)return wait;
-                constexpr int order[]={pump,core,med};
-                for(int i:order){
-                    if(i==core && phase==Race && t.round<unsigned(7-risk))return wait;
-                    if(load[i].cell>=0 && load[i].carrier<0 && owner(i)!=ours){goal=load[i].cell;break;}
-                }
+                const jobs::SalvageTerms terms(clock,clock.jobs.active);
+                if(terms.priority<0){
+                    // An old sortie keeps the original runner and timing.
+                    if(phase<0 && (actor!=crew || hold(true)))return pirates::choose(b,t);
+                    if(actor!=crew && b.positions[crew]>=0)return wait;
+                    constexpr int order[]={pump,core,med};
+                    for(int i:order){
+                        if(i==core && phase==Race && t.round<unsigned(7-clock.jobs.active.risk))return wait;
+                        if(load[i].cell>=0 && load[i].carrier<0 && owner(i)!=ours){goal=load[i].cell;break;}
+                    }
+                }else if(phase<0){
+                    // Fight for the most valuable *visible* load. The
+                    // carrier's actual escape route is never revealed.
+                    objective::Order target;
+                    int best=0;
+                    for(int i=0;i<parts;++i){
+                        if(unsigned(load[i].carrier)>=crew || !b.visibleTo(PIRATES,load[i].cell))continue;
+                        const int value=quote(clock,i);
+                        if(value>best){target.priority=load[i].carrier;best=value;}
+                    }
+                    return pirates::choose(b,t,false,false,target);
+                }else goal=raceGoal(b,t,terms);
             }else{
                 if(hold(false) || load[med].carrier>=0 || load[med].cell<0)home=true;
                 else{
@@ -243,7 +331,7 @@ struct Run {
         int dest=goal;
         while(dest!=from){
             const auto& node=route.nodes[dest];
-            if(node.cost.ap<=t.people[actor].ap && node.cost.fatigue<=t.availableFatigue())return {MOVE,dest};
+            if(b.vacant(dest) && node.cost.ap<=t.people[actor].ap && node.cost.fatigue<=t.availableFatigue())return {MOVE,dest};
             dest=node.parent;
         }
         return wait;
@@ -251,12 +339,20 @@ struct Run {
     int read(const field::Board& b,const turns::Schedule& t,int id,int key,bool blocked) const {
         const bool rival=id==1;
         switch(key){
-            case SALVAGE_HOLD:return hold(rival);
+            case SALVAGE_HOLD:return manifest(rival);
+            case SALVAGE_SWEEP:return swept;
+            case SALVAGE_PART:
+            case SALVAGE_INTERCEPT:{
+                const int cmd=blocked ? JOB_NONE : action(b,t);
+                const int i=cmd==JOB_STRIP ? pickup(b,t) : cmd==JOB_STOW ? carrying(t.active()) : -1;
+                return key==SALVAGE_PART ? i : cmd==JOB_STRIP && load[i].carrier>=crew;
+            }
             case SALVAGE_PAD:return rival ? hatch : b.entry[0];
             case SALVAGE_ZONE:return pad(b,id,false) ? 1 : pad(b,id,true) ? 2 : 0;
-            case SALVAGE_CELL:return unsigned(id)>=parts ? -1 :
+            case SALVAGE_CELL:return unsigned(id)>=parts || swept ? -1 :
                 b.hidden(load[id].carrier) ? -3 : load[id].cell;
-            case SALVAGE_CARRIER:return unsigned(id)>=parts ? -1 :
+            case SALVAGE_DROPPED:return unsigned(id)<parts && !swept && load[id].carrier==dropped;
+            case SALVAGE_CARRIER:return unsigned(id)>=parts || swept || load[id].carrier<0 ? -1 :
                 b.hidden(load[id].carrier) ? -2 : load[id].carrier;
             case SALVAGE_ACTION:return blocked ? JOB_NONE : action(b,t);
             case SALVAGE_PACT:return phase;
@@ -277,7 +373,7 @@ struct Run {
         for(int i=0;i<parts;i++){
             const auto& part=load[i];
             const int id=part.carrier,p=part.cell;
-            if(id< -1 || id>=b.extent || p<theirs || (p<0 && (id>=0 || (owner(i) && owner(i)!=p))))return false;
+            if(id<dropped || id>=b.extent || p<theirs || (p<0 && (id!=-1 || (owner(i) && owner(i)!=p))))return false;
             if(p>=0 && (!b.validCell(p) || b.tiles[p].cover!=OPEN))return false;
             if(id<0)continue;
             if(b.positions[id]!=p || p<0 || b.spirit[id]==FLEEING || (occupied&(1u<<id)) ||

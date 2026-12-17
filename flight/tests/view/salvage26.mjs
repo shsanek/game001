@@ -175,12 +175,15 @@ refused(F.JOB_ORDER,F.JOB_STOW,id)
 const carrying=data()
 invalid(24,1)
 until(()=>game.readGame(F.LOG,0,F.EVENT)===F.SALVAGE_TAKEN&&active()===12)
-assert.equal(carriers()[1],-2) // the pump is behind the pressure wall
-assert.equal(cells()[1],-3)
+assert.equal(carriers()[1],12) // visible over the loading screen
+assert.equal(cells()[1],674)
+assert.equal(cell(12),674)
 reload()
 assert.equal(job(F.SALVAGE_HOLD,1),0)
 step()
-assert.ok(cells()[1]!==674)
+assert.equal(carriers()[1],-2) // the walk takes the worker out of sight
+assert.equal(cells()[1],-3)
+assert.equal(cell(12),-1)
 reload()
 step()
 assert.equal(job(F.SALVAGE_HOLD,1),2)

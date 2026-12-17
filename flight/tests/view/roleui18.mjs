@@ -124,7 +124,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.equal(unit(counter,whip,F.DEFLECTING),1)
   assert.match(counter.$('latest').textContent,/Реверс.*Ответ на промах/)
   assert.ok(g.startFormation(3,F.SURFACE,0))
-  until(source,3,wearer(source,F.MOD_PIKE))
+  until(source,5,wearer(source,F.MOD_PIKE))
   store.set(exercise,save(source))
   const close=training()
   close.key('Digit1')

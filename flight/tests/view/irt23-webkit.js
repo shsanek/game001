@@ -36,7 +36,7 @@ window.uiTest=(()=>{
   }
   function* scenes(){
     click('#titleNew')
-    $('worldSeed').value=ward?'2':'6'
+    $('worldSeed').value=ward?'2':attack?'6':'32'
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click(ward?'#originSettlers':'#originFounders')
     click('#startWorld')

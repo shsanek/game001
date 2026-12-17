@@ -67,6 +67,7 @@ function update(){
   if(ground.active&&!pending&&!moving)title=id>=0?'В порту':paused?'Пауза':'Над поверхностью'
   if(campaign&&!legacy&&!ground.active&&!pending&&paused&&!moving&&id>=0)title='На орбите'
   if(id>=0)title+=' · '+ground.name(id)
+  else if(ground.active&&!pending&&!moving&&game.readGame(F.JOB,-1,F.JOB_ACTION)===F.JOB_LAND)title='У места высадки'
   const remaining=ground.active?ground.remaining():Math.hypot(gx-x,gz-z)
   const ended=campaign&&!pending&&!read(F.ROSTER_COUNT)
   if(ended)title='Экипаж потерян'
@@ -292,7 +293,10 @@ function snapshot(){
 function journal(show=$('records').hidden){
   if(campaign&&!tactical&&!roster.open()){
     game.act(F.DIALOGUE,+(show||atlas.planning),0,0)
-    if(show)journey.save()
+    if(show){
+      if(ground.active&&jobUsesPad(key=>game.readGame(F.JOB,-1,key))){revision=-1;update()}
+      journey.save()
+    }
   }
   $('records').hidden=!show
   $('journal').setAttribute('aria-expanded',String(show))
@@ -559,6 +563,7 @@ addEventListener('keydown',e=>{
   function pan(x,y){if(!tactical)follow=false;camera.pan(x,y)}
   const sceneKeys=tactical?{Escape:()=>tactical.dismissRetreat()||tactical.hideStatus()||
       ($('battleLog').hidden?(tactical.orders.cancel()||switchScene()):tactical.showJournal(false)),
+    KeyV:()=>{if(!$('scrapAct').hidden&&!$('scrapAct').disabled)$('scrapAct').onclick()},
     KeyG:$('march').onclick,KeyU:tactical.orders.choosePipe,KeyR:()=>tactical.orders.pick(10),KeyS:tactical.showStatus,
     KeyJ:$('results').onclick,KeyF:tactical.locate,
     KeyY:$('autoSpeed').onclick,KeyH:$('fightHelp').onclick,KeyN:()=>tactical.nextTarget(e.shiftKey?-1:1),

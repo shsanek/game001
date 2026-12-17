@@ -96,7 +96,7 @@ window.uiTest=(()=>{
   }
   function* journeyTest(){
     check($('titleContinue').disabled,'Expected a new ephemeral session')
-    check(document.title==='Пояс Астеры · Кампания 29'&&$('releaseNumber').textContent==='29','Release number')
+    check(document.title==='Пояс Астеры · Кампания 30'&&$('releaseNumber').textContent==='30','Release number')
     inside($('releaseNumber'))
     separate([$('releaseNumber'),$('titleLinks')])
     yield 'title'

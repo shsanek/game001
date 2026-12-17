@@ -89,7 +89,7 @@ window.uiTest=(()=>{
     check(!canvas.getContext('webgl2').getError(),'WebGL2')
     if(name==='wreck'){
       const boxes=[]
-      for(const el of document.querySelectorAll('#scrapMarks span,#propMarks span,#pipeSignA,#pipeSignB')){
+      for(const el of document.querySelectorAll('#scrapMarks button,#propMarks span,#pipeSignA,#pipeSignB')){
         if(!el.clientWidth)continue
         const rect=el.getBoundingClientRect()
         for(const box of boxes)check(Math.min(rect.right,box.right)<=Math.max(rect.left,box.left)||
@@ -98,10 +98,10 @@ window.uiTest=(()=>{
       }
       check(boxes.length>=5,'Missing objective labels')
     }
-    for(const el of document.querySelectorAll('#scrapPanel,#scrapList,#scrapMarks span,.scrapPay,.jobMain,#portScroll')){
+    for(const el of document.querySelectorAll('#scrapPanel,#scrapList,#scrapMarks button,.scrapPay,.jobMain,#portScroll')){
       if(!el.clientWidth)continue
       const r=el.getBoundingClientRect()
-      check(r.left>=0&&r.right<=innerWidth&&(el.matches('#scrapMarks span')||el.scrollWidth<=el.clientWidth+1),'Width '+(el.id||el.className)+' '+[r.left,r.right,el.scrollWidth,el.clientWidth])
+      check(r.left>=0&&r.right<=innerWidth&&(el.matches('#scrapMarks button')||el.scrollWidth<=el.clientWidth+1),'Width '+(el.id||el.className)+' '+[r.left,r.right,el.scrollWidth,el.clientWidth])
     }
     return {name,portraits:[]}
   }

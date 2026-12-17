@@ -86,7 +86,7 @@ assert.equal(round(),5)
 assert.equal(read(F.OUTCOME),F.VICTORY)
 finish()
 const prior=save()
-assert.equal(prior.readUInt32LE(prior.length-4),2116226844)
+assert.equal(prior.readUInt32LE(prior.length-4),3876802208)
 
 const climates=new Set()
 for(const planet of [0,1,3,4,5,7]){
@@ -167,11 +167,11 @@ finish()
 
 // The same call on another map. Here a frightened youngster subsequently
 // changes course again and seeks the elder.
-land(9)
+land(164)
 fight(5)
-warning(5,[14])
+warning(2,[14])
 let refuge=false
-for(let i=0;i<80&&round()<=7;i++){
+for(let i=0;i<80&&!read(F.OUTCOME)&&round()<=7;i++){
   const id=active(),to=unit(id,F.WILD_FOLLOW),start=cell(id)
   step()
   if(id===15&&to===13&&start>=0&&cell(id)>=0&&g.hexDistance(start,cell(to))>g.hexDistance(cell(id),cell(to))){

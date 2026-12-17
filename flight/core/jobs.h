@@ -9,6 +9,7 @@ namespace orbit { struct Flight; }
 
 namespace jobs {
 int routeRisk(const world::Clock&,int uid);
+int padRisk(const world::Clock&);
 // K3 and K4. Wasm is freestanding, so fractional exponents use binary
 // expansion with correctly rounded square roots on both targets.
 inline double power(double value,int hundredths){
@@ -108,13 +109,20 @@ struct Order {
     // or cargo job with an assigned venue, zero means outside the city,
     // 1..8 the district plus one. The assignment flag distinguishes orders
     // already signed for a non-urban map in earlier versions.
+    // New wreck jobs record the two rival salvagers. Zero retains the
+    // old machine positions and fixed sale prices on signed orders.
     int grade=0,raiders=0;
     // Keep signed pre-ceasefire prices, patrols and locations exactly as
     // recorded. Bit 9 follows the four-bit berth count (0..12).
-    bool assessed=false,assigned=false;
+    // Bit 11 requires a real approach. The site UID binds the same
+    // district to the target, so clearing one bit cannot downgrade it.
+    bool assessed=false,assigned=false,viaPad=false;
+    static int pad(int client,int area){
+        return (systemOf(client)<<16)|(URBAN_PAD<<8)|(area<<4)|localOf(client);
+    }
     int district() const {return assigned ? raiders-1 : kind()==JOB_URBAN ? raiders : -1;}
-    bool farDistrict() const {
-        const int area=district();
+    bool farDistrict() const {return outlying(district());}
+    static bool outlying(int area){
         return area==1 || area==2 || area==3 || area==4 || area==6;
     }
     int urbanCount() const {return risk+(score>=60 ? 2 : score>=30 ? 1 : 0);}
@@ -129,23 +137,29 @@ struct Order {
     }
     static constexpr int words=6;
     template<class V> void fields(V v){
-        unsigned flags=unsigned(returning)|(unsigned(risk)<<1)|(unsigned(grade)<<3)|(unsigned(raiders)<<5)|(unsigned(assessed)<<9)|(unsigned(assigned)<<10);
+        unsigned flags=unsigned(returning)|(unsigned(risk)<<1)|(unsigned(grade)<<3)|(unsigned(raiders)<<5)|(unsigned(assessed)<<9)|(unsigned(assigned)<<10)|(unsigned(viaPad)<<11);
         v(id);v(target);v(score);v(fame);v(talks);v(flags);
-        returning=flags&1;risk=int(flags>>1)&3;grade=int(flags>>3)&3;raiders=int((flags&~1536u)>>5);
-        assessed=bool(flags&512u);assigned=bool(flags&1024u);
+        returning=flags&1;risk=int(flags>>1)&3;grade=int(flags>>3)&3;raiders=int((flags&~3584u)>>5);
+        assessed=bool(flags&512u);assigned=bool(flags&1024u);viaPad=bool(flags&2048u);
     }
     int kind() const {return category(id);}
     int client() const {
         return ground::identity(source(id));
     }
-    int goal() const {return returning ? client() : target;}
-    int action(int dock) const {
+    int goal() const {return returning || viaPad ? client() : target;}
+    int action(int dock,bool onGround=false) const {
+        if(viaPad && (!returning || onGround))return JOB_NONE;
         if(id<0 || goal()!=dock)return JOB_NONE;
         if(sortie(kind()) && !returning)return JOB_LAND;
         return returning || kind()==JOB_DELIVERY ? JOB_CLAIM : JOB_COLLECT;
     }
 };
 constexpr unsigned salvageRounds=12;
+struct SalvageTerms {
+    int priority=-1;
+    unsigned race=0;
+    SalvageTerms(const world::Clock&,const Order&);
+};
 struct ShuttleTerms {
     int count,site,rounds;
     ShuttleTerms(const Order& o):count(o.risk),site(chart::station(localOf(o.client())) ? DECK : SURFACE),

@@ -49,7 +49,8 @@ struct Battle {
         const int actor=s.active();
         movement::Path path{};
         movement::preview(path,known,actor,goal,s.people[actor].ap,s.availableFatigue());
-        return path.steps ? path.cells[1] : -1;
+        for(int i=1;i<=path.steps;++i)if(known.vacant(path.cells[i]))return path.cells[i];
+        return -1;
     }
     objective::Order orders(const field::Board& b,const turns::Schedule& s)const{
         const int actor=s.active(),owner=b.tiles[goal].occupant;

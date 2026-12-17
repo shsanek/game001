@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
 
-// Draw genuine campaign commands from the same battle as the native
-// debrief test. No test-only gear, poses, damage or simulation shortcuts.
+// Use a campaign battle with a visible injury and a full cargo recovery.
 export function checkDebriefFrames({game,F,read,tile,frame,save,camera}){
   assert.ok(game.startCrew(42,F.VOYAGE))
   for(let i=0;i<11;i++)assert.ok(game.act(F.PREPARE,i,F.BACKUP,0))
-  assert.ok(game.restartEncounter(12,F.REEF,0))
+  assert.ok(game.restartEncounter(97,F.REEF,0))
   let hit=false
   while(!read(F.OUTCOME)){
     assert.ok(read(F.REVISION)<1024)

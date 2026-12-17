@@ -57,18 +57,19 @@ for(const dir of process.argv.slice(2)){
   assert.deepEqual(save(ref),before)
   console.log('Older saved order',dir,before[4],read(ref,F.SEED))
 }
-const rally=new Map([[9,353],[5,314],[8,354],[10,161],[7,236],[11,237],[2,196],[3,197],[6,160],[4,315],[0,276]])
-function baseline(sim,source,group){
+const rally=new Map([[9,314],[5,275],[8,315],[10,196],[7,236],[11,237],[2,316],[3,276],[6,197],[1,354],[0,198]])
+const oldRally=new Map([[9,353],[5,314],[8,354],[10,161],[7,236],[11,237],[2,196],[3,197],[6,160],[4,315],[0,276]])
+function baseline(sim,source,group,destinations=rally){
   restore(sim,source)
   let walks=0,skips=0,ends=0,patrol=0,held=0
-  for(const [index,goal] of (group?[353]:[315,314,354]).entries()){
+  for(const [index,goal] of (group?[destinations.get(9)]:[315,314,354]).entries()){
     const lead=actor(sim)
     order(sim,F.SELECT,goal)
     let guard=0
     while(read(sim,F.ROUND)===index+1){
       assert.ok(++guard<60)
       if(read(sim,F.AUTOMATIC)){manual(sim);patrol++;continue}
-      const id=actor(sim),dest=group?rally.get(id):id===lead?goal:null
+      const id=actor(sim),dest=group?destinations.get(id):id===lead?goal:null
       if(dest!=null){
         assert.ok(sim.previewPath(id,dest))
         order(sim,F.MOVE,id,dest)
@@ -87,9 +88,15 @@ for(const group of [false,true]){
   // Re-run the exact same manual branch with the earlier browser build.
   for(const dir of process.argv.slice(2)){
     const old=instance(dir)
-    const {bytes:prior,...manualStats}=baseline(old,mission(old),group)
-    assert.deepEqual(stats,manualStats)
-    assert.deepEqual(cells(old),cells(ref))
+    const {bytes:prior,...manualStats}=baseline(old,mission(old),group,oldRally)
+    const current=instance('dist')
+    const {bytes:replayed,...replayStats}=baseline(current,landing,group,oldRally)
+    // These destinations now leave two extra crew members with a legal move.
+    if(group){
+      assert.deepEqual(manualStats,{walks:11,skips:1,ends:9,held:3,patrol:4,clicks:31})
+      assert.deepEqual(replayStats,{walks:11,skips:1,ends:11,held:1,patrol:4,clicks:33})
+    }else assert.deepEqual(replayStats,manualStats)
+    assert.deepEqual(cells(old),cells(current))
   }
   console.log(group?'Rally':'Scout',stats)
   for(const [w,h] of [[612,672],[1440,900]]){
@@ -108,7 +115,7 @@ for(const group of [false,true]){
     assert.ok($('marchPrompt').open)
     key('Escape')
     assert.deepEqual(snapshot(),roundStart)
-    for(const [round,to] of (group?[353]:[315,314,354]).entries()){
+    for(const [round,to] of (group?[314]:[315,314,354]).entries()){
       const id=active()
       pick(to)
       const budget=g.routeInfo(0,F.PATH_LEFT)
@@ -166,8 +173,15 @@ for(const group of [false,true]){
     restore(alternative,snapshot())
     order(alternative,F.MOVE,9,316)
     assert.ok(alternative.previewSkill(9,395,F.GLINT_PULSE))
+    // The safe approach now goes past ally 5. Take the exposed
+    // approach deliberately, then leave control for the same goal.
     pick(432)
-    assert.match($('details').innerHTML,/Шаг 2.*Вероятность попадания 71%/)
+    assert.equal(g.routeInfo(1,F.PATH_CELL),393)
+    assert.equal(g.reactionRisk(),0)
+    pick(394)
+    click('move');advance(15)
+    pick(432)
+    assert.match($('details').innerHTML,/Шаг 1.*Вероятность попадания 71%/)
     assert.equal(g.routeInfo(0,F.PATH_REACTOR),12)
     assert.equal(g.routeInfo(0,F.PATH_NEXT_COMMAND),-1)
     const plan=snapshot()

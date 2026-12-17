@@ -75,7 +75,7 @@ window.uiTest=(()=>{
     tactical.skipEntry()
     check(read(F.INFILTRATION)===1&&read(F.CREW_COUNT)===12&&read(F.SEED)===2761700836,'Mission')
     check(journey.saveManual(),'Landing save')
-    aim(353)
+    aim(314)
     check($('details').innerText.includes('Останется 5 ОД')&&$('route').innerText.includes('4 ОД'),'Budget')
     yield 'path'
     click('#march')
@@ -83,7 +83,7 @@ window.uiTest=(()=>{
     yield 'gather'
     click('#marchConfirm')
     tickUntil(()=>read(F.ROUND)===2)
-    check([276,198,196,197,315,314,160,236,354,353,161,237].every((to,id)=>cell(id)===to),'Formation')
+    check([198,354,316,276,238,275,197,236,315,314,196,237].every((to,id)=>cell(id)===to),'Formation')
     check(read(F.INFILTRATION)===1&&$('marchLabel').innerText==='Отряд','One round')
     camera.centre(237)
     yield 'assembled'
@@ -118,6 +118,11 @@ window.uiTest=(()=>{
     aim(316)
     check($('details').innerText.includes('Импульс')&&$('details').innerText.includes('7 ОД'),'Follow up')
     yield 'attack'
+    aim(432)
+    check(game.reactionRisk()===0&&game.routeInfo(1,F.PATH_CELL)===393,'Safe via ally')
+    aim(394)
+    click('#move')
+    finishAnimation()
     aim(432)
     check($('route').innerText.includes('Риск')&&$('details').innerText.includes('71%'),'Reaction')
     const costX=game.projectHex(432,F.X,...camera.view),costY=game.projectHex(432,F.Y,...camera.view)

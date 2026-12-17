@@ -29,6 +29,20 @@ struct Plan {
     battlelands::Stream s;
     int keel,hand;
     int post=-1;
+    // Mark only deliberately low internal screens. Never infer their
+    // height from a camera cut or from holes in the outer hull.
+    int screens[9],screenCount=0; // up to seven across the hold and two on the return
+    void screen(int p){
+        auto& t=b.tiles[p];
+        t.part=LOT_WALL;
+        t.zone=BAY_NONE;
+        t.cover=HIGH_COVER;
+        if(b.lowScreens)screens[screenCount++]=p;
+    }
+    void loadingScreen(int end,int y,int tail){
+        for(int x=6;x<=end;++x)screen(id(x,y));
+        for(int i=1;i<=absInt(tail);++i)screen(id(end,y+(tail>0?i:-i)));
+    }
     struct Rack { int start,row,length,zone; DistrictPart part; };
     Rack racks[80];
     int count=0;
@@ -153,9 +167,7 @@ struct Plan {
         // points towards the entry. Only the raised traverse crosses it.
         int p=id(7,1);
         for(int i=0;i<4;++i){
-            b.tiles[p].part=LOT_WALL;
-            b.tiles[p].cover=HIGH_COVER;
-            b.tiles[p].zone=BAY_NONE;
+            screen(p);
             p=b.adjacent(p,hand>0 ? 5:1);
         }
         // Tie the shield into the outer gun mount, and take its
@@ -216,12 +228,10 @@ struct Plan {
         cabins(end+1,29,-6,2);
         bridge(31,-3,3);
         if(wreck || station){
-            jamb(6,0,10,0);
-            jamb(10,1,10,3);
+            loadingScreen(10,0,3);
         }
         else{
-            jamb(6,-1,10+side,-1);
-            jamb(10+side,-3,10+side,-2);
+            loadingScreen(10+side,-1,-2);
             bay(6,-4,9,-2,BAY_HANGAR);
             // The broad cargo lane splits either side of a crane plinth.
             // Short-haul variants retain the extra loading spur.
@@ -389,13 +399,13 @@ struct Plan {
         }
         for(int i=0;i<slots;++i)b.positions[i]=i<b.extent?b.entry[i]:-1;
         if(!b.rebuild() || !watch.flood())return false;
-        if(!alien)fixtures27::install(b);
+        if(!alien)fixtures27::install(b,screens,screenCount);
         return true;
     }
 };
 
 inline bool generate(Board& b,const world::Clock* clock,unsigned key,unsigned seed,int extent,
-                     bool quiet,unsigned mask,int job){
+                     bool quiet,unsigned mask,int job,bool screens=true){
     if((key&3)!=DECK || key!=mapKey(DECK,key>>2))return false;
     const auto model=design(clock,key>>2,job);
     const bool own=clock && clock->hull.defending;
@@ -412,6 +422,7 @@ inline bool generate(Board& b,const world::Clock* clock,unsigned key,unsigned se
     b.infiltration=quiet;
     b.planned=true;
     b.deckModel=model;
+    b.lowScreens=screens && (model==DECK_ARGOS || model==DECK_VESPER || model==DECK_WRECK || model==DECK_STATION);
     for(auto& t:b.tiles){t.cover=HIGH_COVER;t.occupant=-1;}
     return Plan{b,{registry}}.build(estate19::pattern(key,seed),model,own ? clock->hull.installed : 0,
                                     job,irt,mask,!irt && estate19::reflected(key,seed));

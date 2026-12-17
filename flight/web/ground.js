@@ -127,6 +127,10 @@ function surfaceChart(){
     get view(){return [w,h,focus[0],focus[1],zoom,angle]},
     get angle(){return angle}, get zoom(){return zoom}}
   const layer=$('towns'),down=$('descend'),up=$('ascend')
+  const padButton=document.createElement('button'),padMark=document.createElement('button')
+  padButton.id='dropPin'
+  padMark.id='dropMark'
+  padButton.onclick=padMark.onclick=jobRoute
   const local=uid=>planet>=0&&sites.some(s=>s.uid===uid)
   const name=id=>planet>=0?sites[id]?.name:names[id]
   const station=id=>planet<0&&ports[id].station
@@ -177,6 +181,12 @@ function surfaceChart(){
         b.setAttribute('data-war',town(id,F.WAR_STATE))
       }
     }
+    padButton.hidden=padMark.hidden=true
+    const job=key=>game.readGame(F.JOB,-1,key)
+    if(jobUsesPad(job)&&local(job(F.JOB_CLIENT))){
+      layer.append(padButton)
+      layer.append(padMark)
+    }
     $('place').textContent=here()
   }
   const returnTrip=()=>planet>=0&&!forecast(-1,F.CAN_ASCEND)
@@ -220,10 +230,10 @@ function surfaceChart(){
     const bits=sites.reduce((mask,s)=>mask|(town(s.id,F.VISITED)<<s.id),0)
     if(bits!==visited||dock!==read(F.DOCKED)){visited=bits;dock=read(F.DOCKED);revision=-1}
   }
-  function overview(uid){
+  function overview(uid,point){
     desired=globeZoom()
     spin=0;hover=-1;drag?.cancel()
-    aim=sites.find(s=>s.uid===uid)?.p||null
+    aim=point||sites.find(s=>s.uid===uid)?.p||null
     if(aim)follow=false
   }
   function pick(u,v){
@@ -255,13 +265,42 @@ function surfaceChart(){
     const [shipX,shipY,shipScale]=project(pos,1.42)
     $('home').classList.toggle('away',!visible([shipX,shipY]))
     const used=[[shipX,shipY,Math.max(20,shipScale*1.04)]]
-    const job=game.readGame(F.JOB,-1,F.JOB_GOAL)
+    const get=key=>game.readGame(F.JOB,-1,key)
+    const outbound=jobUsesPad(get)&&!get(F.JOB_RETURNING)&&local(get(F.JOB_CLIENT))
+    const job=outbound?-1:get(F.JOB_GOAL)
     const goal=ship(F.GOAL_ID)
     // Keep the 30px high bearings clear of the supplies strip (pad + 94).
-    const top=Math.max(16,Math.min(W*.03,42))+116+($('pirateContact').hidden?0:20)
+    const top=Math.max(16,Math.min(W*.03,42))+116+($('pirateContact').hidden?0:73)
     const bottom=Math.max(top+34,H-(W<586?226:164))
     const midX=W/2,midY=(top+bottom)/2
     const options=[]
+    padButton.hidden=padMark.hidden=true
+    if(outbound&&get(F.JOB_ACTION)!==F.JOB_LAND){
+      const p=padPoint(get),name=urbanAreas[get(F.JOB_DISTRICT)][0]
+      const [x,y,z]=project(p,.34)
+      const onMap=z&&x>18&&x<W-18&&y>top-14&&y<bottom+14
+      if(onMap){
+        used.push([x,y,18])
+        padMark.hidden=false
+        padMark.style.left=x+'px'
+        padMark.style.top=y+'px'
+        padMark.setAttribute('aria-label','Лететь · '+name)
+      }
+      let tx=x,ty=y-37
+      if(!onMap){
+        let dx=z?x-midX:dot(p,right),dy=z?y-midY:-dot(p,axes())
+        if(Math.hypot(dx,dy)<1e-8)dy=-1
+        const reach=Math.max(Math.abs(dx)/(midX-88),Math.abs(dy)/Math.max(1,midY-top))
+        tx=midX+dx/reach;ty=midY+dy/reach
+        padButton.style.cssText='--bearing:'+Math.atan2(dy,dx)+'rad;'
+      }else if(ty<top)ty=y+37
+      padButton.hidden=false
+      padButton.className=onMap?'':'bearing'
+      const distanceText=padDistance(get)
+      padButton.textContent=name+' · '+distanceText
+      padButton.title='Место высадки · '+name+' · '+distanceText
+      options.push({s:{pad:true,name},tx,ty,marker:false})
+    }
     for(const s of sites){
       const [x,y,z]=project(s.p)
       const r=z*s.r
@@ -284,7 +323,7 @@ function surfaceChart(){
       !used.some(([a,b,d,w=d])=>Math.abs(x-a)<w+r+4&&Math.abs(y-b)<d+17)
     options.sort((a,b)=>Number(a.marker)-Number(b.marker))
     for(const {s,tx,ty,marker,angle} of options){
-      const half=marker?25:Math.min(69,25+s.name.length*4.4)
+      const half=s.pad?Math.min(118,69+s.name.length*3.7):marker?25:Math.min(69,25+s.name.length*4.4)
       let x=Math.max(half+10,Math.min(W-half-10,tx))
       let y=Math.max(top,Math.min(ty,bottom))
       const offsets=[0,-1,1,-2,2,-3,3,-4,4,-5,5]
@@ -294,6 +333,11 @@ function surfaceChart(){
         if(fits(xx,yy,half)){x=xx;y=yy;break search}
       }
       used.push([x,y,16,half])
+      if(s.pad){
+        padButton.style.left=x+'px'
+        padButton.style.top=y+'px'
+        continue
+      }
       s.button.hidden=marker;s.arrow.hidden=!marker
       const button=marker?s.arrow:s.button
       const docked=s.id===read(F.DOCKED)

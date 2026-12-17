@@ -183,9 +183,9 @@ function exercise(seed,id,site,role,skill,color,pattern){
   assert.equal(fleet(id,F.FLEET_RESULT),result)
   reload()
 }
-exercise(22,7,F.ASTEROID,F.RAIDER_MINER,F.MINE_CHIP,0xed50dfff,/Скол · Проходчик/)
+exercise(8,7,F.ASTEROID,F.RAIDER_MINER,F.MINE_CHIP,0xed50dfff,/Скол · Проходчик/)
 exercise(25,1,F.SURFACE,F.RAIDER_STEVEDORE,F.PORT_HAUL,0xed567aff,/Стяжка · Стивидор.*Притянут на гекс/)
-exercise(79,7,F.DECK,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,0xedffef76,/Размыкание · Бортэлектрик.*Снят «Заслон»/)
+exercise(122,7,F.DECK,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,0xedffef76,/Размыкание · Бортэлектрик.*Снят «Заслон»/)
 const {local,info}=encounter(0,12)
 assert.equal(local,F.RAIDER_ELECTRICIAN)
 assert.equal(info[0],4)

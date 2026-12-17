@@ -129,6 +129,10 @@ function campaignState(){
     if(tactical||pending||roster.open()||!game.act(F.INTERCEPT,0,0,0))return false
     return launch()
   }
+  function land(id){
+    if(tactical||pending||roster.open()||!game.act(F.JOB_ORDER,F.JOB_LAND,id,0))return false
+    return launch()
+  }
   function launch(){
     const resuming=pending
     pending=true
@@ -200,6 +204,7 @@ function campaignState(){
     $('training').disabled=pending
   }
   function arrived(){
+    if(ground.active&&follow&&!drag&&game.readGame(F.JOB,-1,F.JOB_ACTION)===F.JOB_LAND)home()
     wake=true
     save()
   }
@@ -327,7 +332,7 @@ function campaignState(){
     last=undefined
     if(document.hidden)save()
   })
-  return {get rate(){return rate},reserves,rations,funds,routes,load,prepare,save,slots,saveManual,removeManual,loadManual,resume,continueGame,get source(){return source},get ready(){return ready},get replacing(){return slots.exists||ready},intercept,returnToMap,pursue,investigate,status,dock,
+  return {get rate(){return rate},reserves,rations,funds,routes,load,prepare,save,slots,saveManual,removeManual,loadManual,resume,continueGame,get source(){return source},get ready(){return ready},get replacing(){return slots.exists||ready},intercept,land,returnToMap,pursue,investigate,status,dock,
     checkpoint,changeCourse,pauseChanged,arrived,newGame,manual,open:()=>port.open||setup.open||!!$('shipAccount').open||!!$('shipDesk').open,
     pending:()=>pending,first:()=>first,exists:()=>true}
 }

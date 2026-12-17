@@ -98,7 +98,7 @@ static StreetWall streetWall(int i,int j,bool across,float radius,Horizontal hor
 // surveyed solid neighbours on the same level. Each arm ends exactly at
 // the midpoint, so no geometry or light can cross an unobserved cell.
 static bool guard(int i){
-    return part(i,LOT_BENCH)&&(mine||wild||(town&&!map[i].zone))&&
+    return part(i,LOT_BENCH)&&(mine||wild||((town||model)&&!map[i].zone))&&
         coord(i,PIPE_END)<0&&coord(i,STAIR_TO)<0&&coord(i,PROP_SCORCH)<=0;
 }
 static void guardrail(int i){

@@ -24,6 +24,7 @@ inline int destination(const field::Board& b, const turns::Schedule& s) {
         for (int i = 1; i <= path.steps; ++i) {
             spent = spent + path.costs[i];
             if (spent.ap > s.people[actor].ap || spent.fatigue > s.availableFatigue()) break;
+            if (!b.vacant(path.cells[i])) continue;
             target = path.cells[i];
             if (b.perimeter(target)) break;
         }

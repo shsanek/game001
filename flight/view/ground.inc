@@ -12,12 +12,17 @@ static double radius,focal,halfX,halfY,horizon;
 static int climate=-1,towns;
 static unsigned seed;
 struct City {Vec p; double h,r; unsigned seed,links;};
-static City cities[9]{};
+static City cities[9]{},pad{};
+static int padArea=-1;
 static double minf(double a,double b){return a<b?a:b;}
 static double maxf(double a,double b){return a>b?a:b;}
 static double clamp(double a,double lo,double hi){return minf(hi,maxf(lo,a));}
 static double height(Vec p){
     double h=globe::height(seed,climate,p);
+    if(padArea>=0){
+        double d=dot(p-pad.p,p-pad.p)*radius*radius;
+        if(d<16)return globe::blend(pad.h,h,smooth(2.35,4,__builtin_sqrt(d)));
+    }
     for(int i=0;i<towns;i++){
         auto &c=cities[i];
         double d2=dot(p-c.p,p-c.p)*radius*radius;
@@ -100,10 +105,15 @@ static void strip(Vec a,Vec b,double w,Color color){
 }
 #include "ground-cities.inc"
 #include "ground-life.inc"
+#include "dropzone30.inc"
 static void generate(){
     int kind=int(readGame(GAME,0,GROUND_KIND));
     unsigned world=unsigned(readGame(GAME,0,GROUND_SEED));
-    if(climate==kind&&seed==world)return;
+    const int target=int(readGame(JOB,-1,JOB_TARGET));
+    const int area=((target>>8)&255)==URBAN_PAD && readGame(JOB,-1,JOB_CLIENT)==readGame(TOWN,0,UID)
+        ? int(readGame(JOB,-1,JOB_DISTRICT)) : -1;
+    if(climate==kind&&seed==world&&padArea==area)return;
+    padArea=area;
     seed=world;climate=kind;
     radius=readGame(GAME,0,GROUND_LIMIT);
     towns=int(readGame(GAME,0,TOWNS));
@@ -115,13 +125,19 @@ static void generate(){
         c.r=get(RADIUS)*(i?1.31:1.43);
         c.seed=unsigned(get(VARIANT));c.links=unsigned(get(NEIGHBORS));
     }
+    if(padArea>=0){
+        pad.p={readGame(JOB,-1,JOB_PAD_X),readGame(JOB,-1,JOB_PAD_Y),readGame(JOB,-1,JOB_PAD_Z)};
+        pad.h=maxf(.32,globe::height(seed,climate,pad.p));
+    }
     terrain::reset();linkCities();scatter();
 }
 static void guide(Vec pos,Vec dir,double size,float t,int hover){
     const int goal=int(readGame(SHIP,0,GOAL_ID)),job=int(readGame(JOB,-1,JOB_GOAL));
+    const bool outbound=padArea>=0&&!readGame(JOB,-1,JOB_RETURNING);
+    if(outbound)padGuide(pos,dir,size);
     for(int id=0;id<towns;id++){
         auto &c=cities[id];
-        bool task=job==int(readGame(TOWN,id,UID));
+        bool task=!outbound&&job==int(readGame(TOWN,id,UID));
         Vec p=c.p*(radius+c.h+.32);
         double z=pixels(p,c.r+1);
         if(!front(c.p)||!z)continue;
@@ -177,6 +193,10 @@ static void scene(float w,float h,float zoom,float t,int hover,float nz,float dx
         double d=norm(c.p-pos)*radius/c.r;
         if(d<1.6)clearance=globe::blend(1.11+2.63*smooth(0,.39,d),clearance,smooth(.74,1.6,d));
     }
+    if(padArea>=0){
+        const double d=norm(pad.p-pos)*radius;
+        clearance=globe::blend(1.12+3.98*smooth(.28,1.45,d),clearance,smooth(2.55,4,d));
+    }
     Vec p=pos*(radius+shell+clearance+.061*fsin(3*t));
     double z=front(pos)?pixels(p,4):0;
     double size=z?clamp(.53,6.43/z,31/z):.53;
@@ -195,6 +215,7 @@ static void scene(float w,float h,float zoom,float t,int hover,float nz,float dx
         }
     };
     vessel(false);
+    districtPad();
     for(int i=0;i<towns;i++)settlement(i,t,false);
     highways(t);
     wildlife(t,false);

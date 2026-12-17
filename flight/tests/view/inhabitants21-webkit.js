@@ -4,9 +4,9 @@
 window.uiTest=(()=>{
   const site=window.packTrip
   const [seed,group,role,skill,title]={
-    mine:[22,7,F.RAIDER_MINER,F.MINE_CHIP,'Проходчик'],
+    mine:[8,7,F.RAIDER_MINER,F.MINE_CHIP,'Проходчик'],
     port:[25,1,F.RAIDER_STEVEDORE,F.PORT_HAUL,'Стивидор'],
-    deck:[79,7,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,'Бортэлектрик']
+    deck:[155,7,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,'Бортэлектрик']
   }[site]
   function check(ok,why){if(!ok)throw Error(site+' '+why)}
   const fleet=(id,k)=>game.readGame(F.FLEET,id,k)

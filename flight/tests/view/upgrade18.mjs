@@ -99,13 +99,21 @@ for(const origin of [old.START_FOUNDERS,old.START_COURIERS,old.START_SETTLERS]){
     click('backToMap')
     act(old.RETURN_CREW)
     assert.equal(game.readGame(F.FLEET,target,F.FLEET_RESULT),result)
-    assert.equal(r(F.ROSTER_COUNT),read(old.ROSTER_COUNT))
+    // The new AI can cross an ally. In the 18A settlers' fight this
+    // saves crew member 2, who still falls in the original simulation.
+    const crew=(g,f)=>Array.from({length:g.readGame(f.GAME,0,f.ROSTER_COUNT)},
+      (_,i)=>g.readGame(f.PERSON,i,f.PERSON_ID))
+    const expected=origin===old.START_SETTLERS?Array.from({length:12},(_,i)=>i):
+      origin===old.START_COURIERS?[0,1]:[0,1,2]
+    assert.deepEqual(crew(game,F),expected)
+    assert.deepEqual(crew(previous,old),district&&origin===old.START_SETTLERS?
+      expected.filter(id=>id!==2):expected)
     click('returnTitle');click('titleSlots')
     assert.ok(!$('slotLoad').disabled)
     click('slotLoad');click('slotLoad')
     assert.equal(r(F.DOCKED),0)
     assert.equal(r(F.CAMPAIGN_ORIGIN),origin)
     assert.equal(game.readGame(F.JOB,-1,F.JOB_ID),job(old.JOB_ID))
-    console.log(release+' → 29 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
+    console.log(release+' → 30 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
   }
 }
