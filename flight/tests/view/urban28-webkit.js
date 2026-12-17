@@ -66,20 +66,11 @@ window.uiTest=(()=>{
     yield 'port'
     click('#portOrders')
     yield 'board'
-    click('.urbanLink')
-    const choices=()=>[...$('urbanDistrict').options].map(v=>v.value).join(',')
-    check(choices()==='0,4,5,7','Inner districts on board')
-    check($('urbanDistrict').value==='0','Urban offer from the board')
-    click('#portBack')
-    click('#portBack')
-    click('#portUrban')
-    check(choices()==='0,4,5,7','Inner districts by shortcut')
-    const call=game.readGame(F.JOB,F.JOB_URBAN,F.JOB_ID)
-    check(!game.act(F.JOB_ORDER,F.JOB_ACCEPT,call,1)&&job(F.JOB_ID)<0,'Forbidden district')
-    check($('urbanDistrict').value==='0','District')
-    yield 'order'
+    check(!$('portUrban')&&!document.querySelector('#portJobs select'),'One board')
     const before=read(F.CREDITS)
-    click('.jobMain')
+    click('#portBack');click('#leavePort')
+    signedDistrict28(0,check,click)
+    yield 'order'
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===0,'Centre')
@@ -125,6 +116,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareDistrict28(0)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

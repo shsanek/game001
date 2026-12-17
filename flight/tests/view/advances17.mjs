@@ -14,19 +14,19 @@ for(const size of [[612,672],[1440,900]])for(const spend of [false,true]){
     page.paint()
   }
   click('firstPort');advance(64);click('dock');click('portOrders')
-  select('Звёздный архив')
+  select('Забрать звёздный архив')
   select('Принять заказ')
-  assert.equal(read(F.CREDITS),1010)
+  assert.equal(read(F.CREDITS),1031)
   if(spend){
     click('portBack');click('portMarket')
     const filter=rows('stockFilter')[0]
     filter.value='trade';filter.onchange()
     if(!rows('shopActions').length)rows('inspectStock')[0].onclick()
     for(let i=0;i<3;i++)rows('shopActions')[0].children[0].onclick()
-    assert.equal(read(F.CREDITS),98)
+    assert.equal(read(F.CREDITS),119)
     click('portBack');click('portOrders')
   }
-  const due=spend?98:255
+  const due=spend?119:276
   select('Отменить заказ')
   const help=()=>rows('jobHelp').map(e=>e.innerHTML).join(' ')
   assert.ok(help().includes('заказчику '+due+' кр.'))
@@ -34,7 +34,7 @@ for(const size of [[612,672],[1440,900]])for(const spend of [false,true]){
   select('Отменить заказ')
   assert.equal(read(F.CREDITS),spend?0:755)
   assert.ok(rows('jobReceipt')[0].innerHTML.includes('−'+due+' кр.'))
-  select('Перевозка')
+  select('Доставить')
   assert.ok(help().includes('отрицательной известности'))
   select('Торг')
   assert.ok(!action('Увеличить аванс'))

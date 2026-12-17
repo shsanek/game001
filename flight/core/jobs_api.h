@@ -1,11 +1,11 @@
 #pragma once
 // GALAXY only. Read JOB, -1 for general information and the signed terms.
-// In port, offers 0..7 are addressed by type. Check JOB_ID: -1 if unavailable.
+// In port, offers 0..6 are addressed by type. Check JOB_ID: -1 if unavailable.
 // JOB_ORDER takes (JobAction, JOB_ID, 0), never the display index. JOB_GOAL
 // is the UID to visit now. For a patrol, JOB_X/Z report its base until scanned.
 // Log keys use id 0..JOB_EVENTS-1, newest first. The clock stops while in port.
 enum JobKind { JOB_HUNT, JOB_DELIVERY, JOB_ARCHIVE, JOB_DOWNLOAD, JOB_SHUTTLE, JOB_SHIFT, JOB_SALVAGE, JOB_URBAN };
-// Only JOB_ACCEPT for JOB_URBAN takes c=0..7, the selected district.
+// JOB_URBAN is reserved for previously signed jobs. JOB_ACCEPT requires c=0.
 enum JobAction { JOB_NONE, JOB_ACCEPT, JOB_DECLINE, JOB_MORE, JOB_EARLY,
                  JOB_CANCEL, JOB_CLAIM, JOB_COLLECT, JOB_DONATE, JOB_STORY, JOB_LAND, JOB_CONNECT, JOB_PICKUP, JOB_CALL, JOB_LIFTOFF,
                  JOB_SHIFT_POWER, JOB_SHIFT_LIFT, JOB_SHIFT_EXIT, JOB_SHIFT_HIRE,
@@ -45,9 +45,9 @@ enum JobKey {
     // SCRAP_SELL or SCRAP_FIT takes (action, contract ID, part).
     SALVAGE_RELATION, SALVAGE_HOLD, SALVAGE_PRICE, SALVAGE_PAD, SALVAGE_CELL,
     SALVAGE_CARRIER, SALVAGE_ZONE, SALVAGE_ACTION, SALVAGE_PACT, SALVAGE_SPLIT, SALVAGE_EXPIRED, JOB_DISTRICT,
-    // JOB_DISTRICTS is the current dispatch mask, JOB_DISTRICT its first
-    // valid choice or the signed district. JOB_DISTRICT_ROLE takes a district
-    // number 0..7 for the posting, -1 for the specialist on the signed job.
+    // Use the posting kind, or -1 for signed terms. JOB_DISTRICT is the
+    // assigned urban map (0..7), -1 elsewhere. JOB_DISTRICTS is its single
+    // bit. JOB_DISTRICT_ROLE names the specialist assigned to this map.
     // JOB_WAR_RATE is a % supplement already included in JOB_BASE.
     JOB_DISTRICTS, JOB_DISTRICT_ROLE, JOB_WAR_STATE, JOB_WAR_RATE, JOB_RELIEF
 };
@@ -66,7 +66,8 @@ enum StoryPhase { STORY_NEW, STORY_SCAN, STORY_FORK, STORY_LEFT, STORY_RIGHT,
     STORY_HOME_A, STORY_HOME_B, STORY_END_A, STORY_END_B, STORY_WRONG,
     STORY_LOST, STORY_CANCELLED, STORY_END_C };
 enum StoryAction { STORY_START, STORY_CHOOSE_A, STORY_CHOOSE_B, STORY_CONTINUE,
-    STORY_AUDIO_1, STORY_AUDIO_2, STORY_AUDIO_3, STORY_GIVE_UP, STORY_CHOOSE_C };
+    STORY_AUDIO_1, STORY_AUDIO_2, STORY_AUDIO_3, STORY_GIVE_UP, STORY_CHOOSE_C, STORY_LAND };
+enum StoryStage { STORY_NO_STAGE, STORY_STAGE_ECHO };
 enum StoryKey { STORY_ACTIVE, STORY_PHASE, STORY_ISSUER, STORY_GOAL, STORY_HERE,
     STORY_FORK_SITE, STORY_BRANCH_A, STORY_BRANCH_B, STORY_PAY_A, STORY_PAY_B,
     STORY_PAY, STORY_CHANGE, STORY_CHANGE_A, STORY_CHANGE_B, STORY_RENOWN,
@@ -78,4 +79,8 @@ enum StoryKey { STORY_ACTIVE, STORY_PHASE, STORY_ISSUER, STORY_GOAL, STORY_HERE,
     CLINIC_LOCAL_A, CLINIC_LOCAL_B, CLINIC_LOCAL_C,
     CLINIC_REMOTE_A, CLINIC_REMOTE_B, CLINIC_REMOTE_C,
     CLINIC_TRUST_A, CLINIC_TRUST_B, CLINIC_TRUST_C,
-    DEBT_BALANCE, DEBT_PORT_BONUS, DEBT_INSTALLMENT, DEBT_ARCHIVE, STORY_OFFERED };
+    DEBT_BALANCE, DEBT_PORT_BONUS, DEBT_INSTALLMENT, DEBT_ARCHIVE, STORY_OFFERED,
+    // Source order, its kind, closing day and issuing port. STORY_TRACE is
+    // the one story ID revealed by the current ordinary job, or -1.
+    STORY_SOURCE, STORY_KIND, STORY_DAY, STORY_CLIENT, STORY_TRACE,
+    STORY_STAGE, STORY_RESULT };

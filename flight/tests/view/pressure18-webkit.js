@@ -29,11 +29,11 @@ window.uiTest=(()=>{
     click('#dock');click('#portOrders')
     check(get('.jobTrack').innerText.includes('0/30'),'first threshold')
     yield 'board'
-    click('.jobChoice:nth-child(3)')
+    click('[data-job="'+F.JOB_ARCHIVE+'"]')
     yield 'archive'
     click('#portBack')
     for(const id of [2,0]){
-      click('.jobChoice:nth-child(2)')
+      click('[data-job="'+F.JOB_DELIVERY+'"]')
       if(id===2)yield 'cargo'
       click('.jobMain');click('.jobMain');travel()
       check(read(F.DOCKED)===id,'recipient')
@@ -49,7 +49,7 @@ window.uiTest=(()=>{
     check(game.act(F.SELECT,1,0,0),'local target')
     travel()
     click('#dock');click('#portOrders')
-    click('.jobChoice:last-child')
+    click('[data-job="'+F.JOB_ARCHIVE+'"]')
     click('.jobMain');click('.jobMain');travel()
     click('#jobRoute');click('.jobMain');click('.jobMain');travel()
     click('#jobRoute');click('.jobMain')
@@ -68,7 +68,10 @@ window.uiTest=(()=>{
     if($('portPanel').open){
       const scroll=$('portScroll')
       check(scroll.scrollWidth<=scroll.clientWidth+1,'horizontal overflow '+name)
-      if(name!=='supply')check(scroll.scrollHeight<=scroll.clientHeight+1,'vertical overflow '+name)
+      if(name==='board'){
+        check(scroll.scrollHeight<=scroll.clientHeight+1,'vertical overflow '+name)
+        check(get('.jobList').children.length===Number(get('#portOrders b').innerText),'all offers')
+      }else if(name!=='supply')check(scroll.scrollHeight<=scroll.clientHeight+1,'vertical overflow '+name)
     }
     return {name,portraits:[]}
   }

@@ -1,10 +1,15 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import {hireCandidate} from './hire-helpers.mjs'
 import {loadPage,store} from './packed.mjs'
 import assert from 'node:assert/strict'
+// The original itinerary uses the saved 20-seat company and legacy economy.
+const oldStart=JSON.parse(gunzipSync(readFileSync('tests/core/start17-legacy.json.gz'))).start0
 const nodes=parent=>[parent,...parent.children.flatMap(nodes)]
 
 for(const [w,h] of [[612,672],[1440,900]]){
   store.clear()
+  store.set('astera.stellar',oldStart)
   const page=loadPage(w,h)
   const {game,F,$,read,key,advance,click,snapshot,view,paint}=page
   const get=(id,k)=>game.readGame(F.TOWN,id,k),ship=k=>game.readGame(F.SHIP,0,k)
@@ -46,9 +51,9 @@ for(const [w,h] of [[612,672],[1440,900]]){
     $('records').events.click({target:{closest(){return {dataset:{chart}}}}})
   }
   function arrive(id){
-    for(let i=0;i<350&&read(F.DOCKED)!==id;i++){
+    for(let i=0;i<750&&read(F.DOCKED)!==id;i++){
       advance(1)
-      if($('boardingNotice').open)click('boardingAvoid')
+      if($('boardingNotice').open)click('boardingAvoid');else if(ship(F.PAUSED)&&ship(F.UNDERWAY))key('Space')
     }
     assert.equal(read(F.DOCKED),id)
     assert.equal(ship(F.PAUSED),1)
@@ -60,7 +65,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
     assert.ok(Math.hypot(u-w/2,v-h/2)<h*.12)
   }
   assert.equal($('descend').hidden,true)
-  click('firstPort');advance(45)
+  key('Digit1');advance(64)
   assert.equal($('descend').hidden,false)
   click('dock')
   assert.equal($('portName').textContent,'Приют')
@@ -115,7 +120,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   advance(8)
   assert.deepEqual(snapshot(),mid)
   assert.deepEqual(loadPage(w,h).snapshot(),mid)
-  journal('save');key('Escape');key('KeyG')
+  journal('save');key('Escape');key('KeyG');arrive(0);key('KeyG')
   assert.equal(read(F.GROUND_PLANET),-1)
   assert.equal($('towns').hidden,true)
   assert.deepEqual([ship(F.SHIP_X),ship(F.SHIP_Z)],anchor)
@@ -178,9 +183,10 @@ console.log('Ground UI: projection, pursuit, avoidance, controls, city buttons, 
 
 for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
   store.clear()
+  store.set('astera.stellar',oldStart)
   const page=loadPage(...size)
   const {F,game,$,read,key,advance,click,paint,snapshot}=page
-  const job=k=>game.readGame(F.JOB,-1,k)
+  const job=k=>game.readGame(F.JOB,-1,k),ship=k=>game.readGame(F.SHIP,0,k)
   const action=label=>{
     const button=nodes($('portJobs')).find(el=>el.onclick&&el.innerHTML?.includes(label))
     assert.ok(button,'missing '+label)
@@ -189,17 +195,18 @@ for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
   function fly(){
     for(let j=0;j<350&&!job(F.JOB_ACTION);j++){
       advance(1)
-      if($('boardingNotice').open)click('boardingAvoid')
+      if($('boardingNotice').open)click('boardingAvoid');else if(ship(F.PAUSED)&&ship(F.UNDERWAY))key('Space')
     }
     assert.ok(job(F.JOB_ACTION)>0)
     click('jobRoute')
   }
-  key('Digit1');advance(45);click('descend')
+  key('Digit1');advance(64);click('descend')
   $('towns').children[1].onclick()
   advance(60);click('dock');click('portOrders')
   const list=nodes($('portJobs')).filter(el=>el.className==='jobChoice')
-  assert.equal(list.length,2)
-  action(archive?'Звёздный архив':'Перевозка')
+  assert.equal(list.filter(e=>e.getAttribute('data-job')!==undefined).length,2)
+  assert.ok($('portOrders').innerHTML.includes('<b>'+list.length+'</b>'))
+  action(archive?'Забрать звёздный архив':'Доставить')
   action('Принять заказ')
   const price=job(F.JOB_TOTAL)
   assert.equal(job(F.JOB_CLIENT),game.readGame(F.TOWN,1,F.UID))
@@ -207,10 +214,10 @@ for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
   action('На карте')
   assert.match($('jobDestination').textContent,archive?/Приют/:/Тропа/)
   key('KeyJ')
-  assert.match($('records').innerHTML,archive?/Забрать архив Приют/:/Сдать груз Тропа/)
+  assert.match($('records').innerHTML,archive?/Забрать звёздный архив.*Приют/:/Доставить.*Тропа/)
   key('Escape')
   if(!archive){
-    click('ascend');paint()
+    click('ascend');advance(180);assert.equal(read(F.DOCKED),0);click('ascend');paint()
     assert.match($('jobDestination').textContent,/Спуск.*Тропа/)
     assert.deepEqual(loadPage(...size).snapshot(),snapshot())
   }

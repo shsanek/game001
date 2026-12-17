@@ -56,7 +56,7 @@ function launch(id){
   assert.equal(read(F.DISTRICT_LAYOUT),19)
   assert.equal(read(F.INFILTRATION),0)
   assert.equal(read(F.OUTCOME),F.ONGOING)
-  assert.equal(data()[4],47)
+  assert.equal(data()[4],job(F.JOB_DISTRICT)<0?47:60)
   const posts=[F.DATA_CELL,F.DATA_GATE_A,F.DATA_GATE_B].map(k=>job(k))
   assert.equal(new Set(posts).size,3)
   for(const id of posts){

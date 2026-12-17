@@ -1,5 +1,33 @@
 // Only the contracted coordinates are known beyond sight. The markers
 // never ask for occupants, doors, route previews or any other hidden cells.
+// Keep all arrows outside their labels, even if a distant objective and
+// both reinforcement gates are projected into the same corner.
+function jobMarkers(camera,markers){
+  const [w,h]=camera.view,placed=[]
+  const floors=read(F.CAMERA_FLOOR)>=0
+  const top=floors&&w<=720?(w<=585?244:192):w<=585?174:w<=850?119:143
+  const bottom=Math.max(top,h-(w<=585?244:192))
+  const avoid=!floors&&w<=850&&!$('latest').hidden
+  // Measure before writing positions to avoid layout between markers.
+  const visible=markers.filter(([label])=>!label.hidden).map(([label,p,scale])=>
+    [label,p,scale,(label.offsetWidth||114)/2])
+  for(const [label,p,scale,half] of visible){
+    const x=game.projectHex(p,F.X,...camera.view),y=game.projectHex(p,F.Y,...camera.view)
+    const u=Math.min(w-half-49,Math.max(half+12,x))
+    const ceiling=Math.min(bottom,top+(avoid&&u+half>w*.44?45:0))
+    const want=Math.min(bottom,Math.max(ceiling,y-Math.min(145,camera.zoom*scale)-15))
+    const free=v=>v>=ceiling&&v<=bottom&&placed.every(other=>
+      Math.abs(u-other.u)>half+other.half+15||Math.abs(v-other.v)>=34)
+    const v=[0,34,-34,68,-68,102,-102].map(d=>want+d).find(free)??want
+    placed.push({u,v,half})
+    label.style.left=Math.round(u)+'px'
+    label.style.top=Math.round(v)+'px'
+    const angle=Math.atan2(y-v,x-u)
+    const edge=Math.min(half/Math.abs(Math.cos(angle)),11/Math.abs(Math.sin(angle)))
+    label.style.setProperty?.('--bearing',(angle-Math.PI/2)+'rad')
+    label.style.setProperty?.('--reach',(edge+5)+'px')
+  }
+}
 function downloadPanel(update){
   const job=k=>game.readGame(F.JOB,-1,k)
   const target=job(F.DATA_CELL),active=target>=0
@@ -8,8 +36,9 @@ function downloadPanel(update){
   const posts=active?[target,job(F.DATA_GATE_A),job(F.DATA_GATE_B)]:[]
   $('transferGuide').hidden=!active
   panel.hidden=markers.hidden=!active
+  const order=storyRead(F.STORY_STAGE)>0?storyRead(F.STORY_SOURCE):job(F.JOB_ID)
   button.onclick=()=>{
-    if(active&&game.act(F.JOB_ORDER,F.JOB_CONNECT,job(F.JOB_ID),0))update()
+    if(active&&game.act(F.JOB_ORDER,F.JOB_CONNECT,order,0))update()
   }
   function refresh(){
     if(!active)return
@@ -33,6 +62,7 @@ function downloadPanel(update){
     $('transferLeft').textContent='ещё '+left+(left===1?' раунд':left<5?' раунда':' раундов')
     $('transferFill').style.width=100*done/total+'%'
     labels[0].textContent=linked?(open?'Вернитесь':'Копирование'):open?'Терминал':canLink?'Точка занята':'Ждите своего хода'
+    if(read(F.URBAN_KIND)===7)labels[0].textContent+=' · 43'
     for(let i=1;i<3;i++){
       labels[i].hidden=next<0
       labels[i].classList.toggle('imminent',both||posts[i]===next)
@@ -42,29 +72,7 @@ function downloadPanel(update){
     if(!active||panel.hidden)return
     markers.hidden=!!entry
     if(entry)return
-    const [w,h]=camera.view
-    const top=w<=585?160:w<=850?119:143,bottom=h-(w<=585?242:185)
-    const latest=$('latest')
-    const placed=[]
-    for(let i=0;i<posts.length;i++){
-      const label=labels[i]
-      if(label.hidden)continue
-      const x=game.projectHex(posts[i],F.X,...camera.view)
-      const y=game.projectHex(posts[i],F.Y,...camera.view)
-      const rise=Math.min(145,camera.zoom*(i?1.32:1.55))+14
-      const half=i?18:63
-      let u=Math.min(w-half-45,Math.max(half,x))
-      const avoid=w<=850&&!latest.hidden&&u+half>w*.44
-      const ceiling=top+(avoid?45:0)
-      let v=Math.min(bottom,Math.max(ceiling,y-rise))
-      for(const other of placed)if(Math.abs(u-other.u)<other.half+half&&Math.abs(v-other.v)<27)
-        v=other.v+30<=bottom?other.v+30:other.v-30
-      placed.push({u,v,half})
-      label.style.left=Math.round(u)+'px'
-      label.style.top=Math.round(v)+'px'
-      const direction=Math.atan2(y-v,x-u)-Math.PI/2
-      label.style.setProperty?.('--bearing',direction+'rad')
-    }
+    jobMarkers(camera,posts.map((post,i)=>[labels[i],post,i?1.32:1.55]))
   }
   return {active,refresh,project}
 }

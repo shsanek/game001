@@ -18,15 +18,24 @@
 .jobDesk p.jobReward{color:#abdcca}
 .jobDesk p.jobSituation{color:#efcc9a;border-left:2px solid #c29765;padding-left:9px}
 .jobDesk p.jobBudget,.jobDesk p.jobSupply{color:#bfd1e0;font-size:14px}
-.jobList{display:grid;gap:8px}
-.jobList .jobChoice{display:grid;grid-template-columns:37px minmax(0,1fr) 92px 81px 10px;
-  min-height:84px;gap:14px;padding:12px 15px;height:auto;text-align:left;background:#10171ecc;
-  border:1px solid #b397685e;color:#f4e3c9;font:normal 21px Georgia,serif}
-.jobChoice:hover{border-color:#e4ba79;background:linear-gradient(110deg,#473827,#212128);box-shadow:inset 3px 0 #f1c783}
-.jobChoice small{display:block;color:#b9c9cf;letter-spacing:0;font:14px/1.35 -apple-system,sans-serif;margin-top:3px}
-.jobChoice b{font:550 16px -apple-system,sans-serif;color:#f5d399;text-align:right}
-.jobDesk svg{stroke:#d9bd8f;stroke-width:1.35;width:35px;height:35px;fill:none;stroke-linejoin:round;flex-shrink:0}
-.jobDesk .risk{font:normal 14px -apple-system,sans-serif;color:#f5bb78;white-space:nowrap;margin-left:auto}
+.jobStats{font-size:14px}
+.jobStats>span:first-child{margin-right:auto;color:#b8cbd7}
+.jobTrack{font-size:14px;color:#a8e0cd}
+.jobDesk .jobPlace{color:#a7dfd9;font-size:15px;margin-bottom:12px}
+.jobList{display:grid;grid-template-columns:minmax(0,1fr);margin-top:8px;
+  background:#0610195c;border-block:1px solid #b397685e}
+.jobList .jobChoice{display:grid;grid-template-columns:32px minmax(0,1fr) 91px 113px 9px;
+  min-height:50px;gap:12px;padding:5px 13px;height:auto;text-align:left;background:none;
+  border:none;border-radius:0;color:#ffe8c8;font:normal 18px/1.12 Georgia,serif}
+.jobChoice+.jobChoice{border-top:1px solid #91b1c42e}
+.jobChoice:nth-child(even){background:#6e8fa00c}
+.jobChoice:is(:hover,:focus-visible){background:linear-gradient(110deg,#473827,#212128);box-shadow:inset 3px 0 #f1c783}
+.jobChoice small{display:block;color:#beced5;letter-spacing:0;font:13px/1.25 system-ui;margin-top:1px}
+.jobChoice b{font:550 16px system-ui;color:#f5d399;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jobChoice i{font:22px/1 Georgia;color:#ad9d85}
+.jobDesk svg{stroke:#d9bd8f;stroke-width:1.35;width:32px;height:32px;fill:none;stroke-linejoin:round;flex-shrink:0}
+.jobDesk .risk{font:normal 14px system-ui;color:#f5bb78;white-space:nowrap;margin-left:auto}
+.jobChoice .risk{margin-left:0}
 .jobSheet{padding:3px 7px}
 .jobSheet h3.jobHeading{margin:8px 0 9px;font:normal clamp(23px,2.1vw,28px)/1.16 Georgia,serif;color:#ffebc9}
 .jobDesk p,.jobHistory p{font-size:14px;line-height:1.42;margin:0 0 8px;color:#d3dce2}
@@ -50,14 +59,22 @@
   font-size:14px;line-height:1.45;color:#ffe1b6}
 @media(max-width:720px),(max-height:740px){
   .jobStats,.jobSeal{margin:2px 0 9px}
-  .jobList .jobChoice{padding:9px 10px;gap:8px;min-height:75px}
+  .jobList .jobChoice{padding:5px 8px;gap:8px;grid-template-columns:28px minmax(0,1fr) 82px 100px 8px;font-size:17px}
+  .jobChoice b{font-size:15px}
+  .jobChoice svg{width:26px;height:26px}
+  .jobDesk .risk{font-size:13px}
   .jobControls button{padding-inline:10px;height:38px}
   .jobSheet{padding:0 3px}
   .jobPrice{padding:9px 0;margin:13px 0}
 }
 @media(max-width:585px){
   #jobRoute{bottom:calc(var(--pad) + 141px);padding-inline:8px;gap:5px;font-size:13px;max-width:57vw}
-  .jobList .jobChoice{grid-template-columns:1fr 74px 64px;gap:6px;min-height:64px;font-size:16px}
+  .jobList .jobChoice{grid-template-columns:minmax(0,1fr) auto;gap:1px 5px;padding:6px 7px;font-size:16px}
+  .jobChoice span:first-of-type{grid-row:1/3}
+  .jobChoice b{grid-area:1/2;align-self:end}
+  .jobChoice .risk{grid-area:2/2;align-self:start;justify-self:end}
+  .jobStats{gap:4px;flex-wrap:wrap}
+  .jobTrack{font-size:13px}
   .jobChoice svg,.jobChoice i{display:none}
   .jobChoice b,.jobDesk .risk,.jobStats{font-size:13px}
   .jobPrice b{font-size:15px}
@@ -68,93 +85,25 @@
 
 /* Radio calls and the day board share a commission slot. */
 #portType .storyNews{opacity:1;display:block;max-width:28em;color:#ffe4ae;letter-spacing:0;font:500 clamp(12px,1vw,15px)/1.35 system-ui}
-.storyTitle{display:flex;align-items:center;gap:12px;margin:12px 0 7px;font:20px/1.2 Georgia,serif;color:#fce4bf}
-.storyTitle:after{content:'';flex:1;height:1px;background:var(--rule)}
-.storyTitle small,.storyHeading small,.storyCard small,.storyStep small,.storyOption small{display:block;
-  color:#bed1d6;font:normal 14px/1.3 system-ui;letter-spacing:0}
-.storyList,.storyFork,.storyRadio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.storyList .storyCard,.storyPanel .storyOption{height:auto;justify-content:start;padding:11px 9px;
+.storyOption small{display:block;color:#bed1d6;font:normal 13px/1.3 system-ui;letter-spacing:0;margin-top:3px}
+.storyFork,.storyRadio{display:grid;gap:7px;margin:15px 0 10px}
+.jobSheet .storyOption{height:auto;justify-content:start;padding:13px;
   background:linear-gradient(115deg,#20363b,#12232c);border:1px solid #799e9f99;border-radius:5px;
   font:19px/1.2 Georgia,serif;color:#e5efeb;text-align:left}
-.storyCard:hover,.storyOption:hover{background:#294349;border-color:#d7e8da}
-.storyCard small,.storyStep small,.storyOption small{font-size:13px;margin-top:3px}
-.storyList svg,.storyBadge svg{stroke:#94d0c0;stroke-width:1.55;stroke-linecap:round}
-.storyHeading,.storyStep{display:flex;align-items:center;gap:13px;margin:6px 0 16px}
-.storyBadge{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid #84bcaa70;
-  border-radius:50%;background:#162d30;box-shadow:inset 0 0 0 4px #274047}
-.storyPanel h3.jobHeading{margin:2px 0 0}
-.storyPanel .jobBody{line-height:1.45}
-.storyStep{justify-content:space-between;margin:16px 0;padding:13px 0;border-block:1px solid var(--rule);font-size:16px}
+.storyOption:hover{background:#294349;border-color:#d7e8da}
+.storyStep{display:flex;align-items:center;gap:13px;justify-content:space-between;margin:16px 0;padding:13px 0;border-block:1px solid var(--rule);font-size:16px}
 .storyStep b,.storyOption b{color:#fdd79c;text-align:right;font:550 16px system-ui}
-.storyFork,.storyRadio{grid-template-columns:1fr;margin:15px 0 10px}
-.storyPanel .storyOption{display:flex;justify-content:space-between;padding:13px}
 .storyFork .storyOption{display:grid;grid-template-columns:1fr auto;gap:0 6px}
 .storyFork .portEffect{grid-column:1/-1;color:#e3c89d}
 .storyFork .storyOption b{align-self:start}
 .storyRadio .storyOption{font-size:17px}
-.storyAbandon{border:0;height:32px;padding:0;background:none;color:#b1c0c6;font-size:13px}
-.storyAbandon:hover{color:#ffce90}
 @media(max-width:720px),(max-height:740px){
-  .storyList .storyCard{font-size:17px;padding:8px;gap:8px}
-  .storyList svg{width:29px;height:29px}
-  .storyCard small{font-size:12px}
-  .storyTitle{margin:9px 0 5px}
-  .storyPanel .storyOption{padding:9px 11px}
-  .storyHeading,.storyStep{margin-bottom:11px}
-  .storyHeading{margin-top:0}
-  .storyStep{margin-top:11px;padding-block:9px}
-  .jobList .jobChoice{min-height:65px}
+  .jobSheet .storyOption{padding:9px 11px}
+  .storyStep{margin:11px 0;padding-block:9px}
+  .jobSheet .clinicFork .storyOption{padding:7px 11px;font-size:17px}
+  .jobSheet .clinicFork{margin-top:10px}
 }
 @media(max-width:555px){
-  .storyList .storyCard,.storyPanel .storyOption{font-size:16px}
-  .storyCard svg{display:none}
+  .jobSheet .storyOption{font-size:16px}
   .storyStep,.storyStep b,.storyOption b{font-size:14px}
-  .storyHeading{gap:9px}
-  .storyBadge{width:42px;height:42px}
-  .storyBadge svg{width:28px;height:28px}
-  .storyTitle small,.storyHeading small{font-size:12px}
-  .storyPanel h3.jobHeading{font-size:21px}
-}
-
-/* Six stories and the daily contracts fit on one board. Preserve the full
-   article typography once an offer has been opened. */
-.jobDesk:has(.storyList) .storyCard{padding-block:7px}
-.jobDesk:has(.storyList) .jobChoice{min-height:62px;padding-block:6px}
-.jobDesk:has(.storyList) .jobList{gap:6px}
-@media(max-width:720px),(max-height:740px){
-  .jobDesk:has(.storyList) .storyCard{padding-block:5px}
-  .jobDesk:has(.storyList) .jobChoice{min-height:47px;padding-block:4px;font-size:17px}
-  .jobDesk:has(.storyList) :is(.jobList,.storyList){gap:4px}
-  .jobDesk:has(.storyList) :is(.jobChoice,.storyCard) small{margin-top:1px}
-  .jobDesk:has(.storyList) .jobChoice small{font-size:13px}
-  .jobDesk:has(.storyList) .storyTitle{margin-block:5px}
-  .jobDesk:has(.storyList) .jobTrack{margin-bottom:3px}
-  .storyPanel .clinicFork .storyOption{padding:7px 11px;font-size:17px}
-  .storyPanel .clinicFork{margin-top:10px}
-}
-@media(min-width:586px){
-  .jobDesk:has(.storyList) .jobChoice{grid-template-columns:37px minmax(0,1fr) max-content 77px 10px;column-gap:8px}
-}
-.jobDesk .jobSpecial{margin:8px 0}
-.jobDesk .jobSpecial summary{border:1px solid #c09f7261;background:#332a21b0;padding:8px 12px;color:#ffdb9c}
-
-@media(max-width:720px),(max-height:740px){
-  .jobDesk:has(.jobSpecial) .storyCard{padding-block:3px}
-  .jobDesk:has(.storyList):has(.jobSpecial) .jobChoice{min-height:45px;padding-block:3px}
-  .jobDesk .jobSpecial{margin:5px 0 0}
-  .jobDesk .jobSpecial summary{padding-block:5px}
-}
-#portNav #portUrban{left:50%;top:36%;font-size:clamp(14px,1.08vw,18px);height:40px;
-  background:linear-gradient(#29454a,#0b2228);color:#bfebda;border-color:#96c1af}
-#portNav #portUrban:before{content:"";width:8px;height:8px;border:1px solid;transform:rotate(45deg)}
-.jobStats .urbanLink{color:#9eebd5;background:#0e272c;border:1px solid #96c1af66;order:-1;
-  padding:5px 10px;height:auto;font-size:14px;border-radius:3px}
-.jobStats .urbanLink:hover{background:#264647}
-.urbanSelect{display:flex;align-items:center;gap:12px;margin:12px 0;color:#9eebd5}
-.urbanSelect select{font:inherit;background:#0d252b;color:#e1fff6;border:1px solid #89e4ce75;
-  appearance:none;font-size:16px;min-height:38px;cursor:pointer;padding:7px 36px 7px 10px;min-width:0;max-width:100%;border-radius:3px}
-.urbanSelect:after{content:"▾";margin-left:-38px;pointer-events:none}
-@media(max-width:600px){
-  .jobStats:has(.urbanLink){flex-wrap:wrap;gap:6px}
-  #portNav #portUrban{top:29%;font-size:13px;height:32px}
 }

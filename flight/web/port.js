@@ -203,7 +203,7 @@ function portInterface({save,dock,leave,time,launch}){
       notice.textContent='Действие недоступно. Проверьте остаток и свободные места.'
       return false
     }
-    if(cmd===F.JOB_ORDER&&a===F.JOB_LAND){
+    if(cmd===F.JOB_ORDER&&a===F.JOB_LAND||cmd===F.STORY_ORDER&&c===F.STORY_LAND){
       panel.close()
       return launch()
     }
@@ -271,22 +271,14 @@ function portInterface({save,dock,leave,time,launch}){
     content.textContent=notice.textContent=''
     $('portBack').textContent=returnToShip&&tab==='portHire'?'← К кораблю':'← В порт'
     if(square){
-      const available=jobOffers.filter(i=>game.readGame(F.JOB,i,F.JOB_ID)>0).length
       let fresh=0
       for(let i=0;i<read(F.APPLICANTS);i++)fresh+=game.readGame(F.APPLICANT,i,F.STOCK)
-      const active=job(F.JOB_ID)>0
-      const signed=job(F.JOB_ACTION)===F.JOB_CLAIM?'Сдать заказ':job(F.JOB_ACTION)===F.JOB_COLLECT?'Забрать архив':job(F.JOB_ACTION)===F.JOB_LAND?jobLanding(job(F.JOB_KIND)):'Мой заказ'
+      const active=job(F.JOB_ID)>0||storyRead(F.STORY_ACTIVE)>=0
       const sign=(key,name,count)=>$(key).innerHTML=portSymbol(key)+'<span>'+name+'</span>'+
         (count===undefined?'':'<b>'+count+'</b>')
-      const story=storyRead(F.STORY_ACTIVE)>=0
-      $('portUrban').hidden=story||active||game.readGame(F.JOB,F.JOB_URBAN,F.JOB_ID)<0
-      sign('portOrders',story?(storyRead(F.STORY_HERE)?'Продолжить':'История'):active?signed:'Заказы',active||story?undefined:available)
-      $('portOrders').title=active||story?jobs.goal():'Истории и предложения заказчиков'
-      if(active||story)$('portOrders').innerHTML+='<small>'+jobs.goal()+'</small>'
-      else{
-        const stories=storyIds.filter(i=>storyRead(F.STORY_OFFERED,i)===1).length
-        if(stories)$('portOrders').innerHTML+='<small>Истории · '+stories+'</small>'
-      }
+      sign('portOrders','Заказы',active?undefined:jobs.count())
+      $('portOrders').title=active?jobs.goal():'Предложения порта'
+      if(active)$('portOrders').innerHTML+='<small>'+jobs.goal()+'</small>'
       sign('portHire','Найм',fresh)
       sign('portMarket','Рынок')
       $('portMarket').title=tradeSummary(id)
@@ -365,7 +357,6 @@ function portInterface({save,dock,leave,time,launch}){
     $(prev).focus({preventScroll:true})
   }
   for(const id of Object.keys(sections))$(id).onclick=()=>show(id)
-  $('portUrban').onclick=()=>{show('portOrders');jobs.urban()}
   $('portReport').onclick=$('portAccount').onclick
   $('portBack').onclick=back
   // Handle Escape as navigation before the browser tries to close the

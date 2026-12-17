@@ -9,7 +9,8 @@ struct ShuttleBay {
     void berth(bool lights) const {
         if(!ready)return;
         // The ramp meets the western gate, behind the playable hexes.
-        landing::sill={-34.45f,coord(pad,Z),.47f};
+        if(fieldView::towerFloor>0)return;
+        landing::sill={fieldView::towerFloor==0 ? coord(pad,X)-6.5f : -34.45f,coord(pad,Z),.47f};
         landing::shuttle(1.83f,lights);
     }
     void draw(int id,float time,bool lights,int mover) const {

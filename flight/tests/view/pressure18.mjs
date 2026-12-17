@@ -18,11 +18,11 @@ for(const [w,h] of [[612,672],[1440,900]]){
   key('KeyJ')
   click('dock');click('portOrders')
   assert.match(contents(),/известность 0\/30.*спрос \+20%/)
-  order('Звёздный архив')
+  order('Забрать звёздный архив')
   assert.match(contents(),/Прыжки туда и обратно.*провизии.*оклады/)
   click('portBack')
   for(const id of [2,0]){
-    order('Перевозка')
+    order('Доставить')
     if(id===2)assert.match(contents(),/Фитогель.*20%.*Прямой путь.*45 кр. на оклады/)
     const total=get(F.JOB_TOTAL,F.JOB_DELIVERY)
     order('Принять заказ')
@@ -34,7 +34,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   }
   assert.equal(get(F.JOB_GRADE),1)
   assert.match(contents(),/Дальше · доставка \+125%.*сила 30\/60.*лазарет/)
-  order('Перевозка')
+  order('Доставить')
   assert.match(contents(),/Ставка \+55%/)
   assert.deepEqual(loadPage(w,h).snapshot(),page.snapshot())
 }

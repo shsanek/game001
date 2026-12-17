@@ -31,11 +31,12 @@ window.uiTest=(()=>{
       journey.checkpoint();update();paint()
     }
     click('#dock')
-    click('#portUrban')
-    check($('urbanDistrict').value==='0','District')
-    yield 'order'
+    click('#portOrders')
+    check(!$('portUrban')&&!document.querySelector('#portJobs select'),'One board')
     const before=read(F.CREDITS)
-    click('.jobMain')
+    click('#portBack');click('#leavePort')
+    signedDistrict28(0,check,click)
+    yield 'order'
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===0,'Centre')
@@ -100,6 +101,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareDistrict28(0)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

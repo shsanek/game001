@@ -1,8 +1,13 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import {hireCandidate} from './hire-helpers.mjs'
 import {loadPage,store} from './packed.mjs'
 import assert from 'node:assert/strict'
+// The original itinerary uses the saved 20-seat company and legacy economy.
+const oldStart=JSON.parse(gunzipSync(readFileSync('tests/core/start17-legacy.json.gz'))).start0
 for(const [w,h] of [[612,672],[1440,900]]){
   store.clear()
+  store.set('astera.stellar',oldStart)
   const page=loadPage(w,h)
   const {game,F,$,read,key,advance,click}=page
   const job=(key,id=-1)=>game.readGame(F.JOB,id,key)
@@ -14,13 +19,14 @@ for(const [w,h] of [[612,672],[1440,900]]){
     button.onclick()
     page.paint()
   }
-  assert.equal($('firstPort').hidden,false)
-  click('firstPort');advance(45);click('dock')
+  assert.equal($('firstPort').hidden,true) // Resumed legacy campaign
+  key('Digit1');advance(64);click('dock')
   assert.equal($('portNav').hidden,false)
   assert.equal($('portDesk').hidden,true)
-  assert.match($('portOrders').innerHTML,/Заказы.*3/)
+  const calls=Array.from({length:F.STORY_COUNT},(_,i)=>game.readGame(F.STORY,i,F.STORY_OFFERED)).filter(v=>v===1).length
+  assert.ok($('portOrders').innerHTML.endsWith('<span>Заказы</span><b>'+(3+calls)+'</b>'))
   click('portOrders')
-  assert.equal(lookup('jobChoice').length,3)
+  assert.equal(lookup('jobChoice').length,3+calls)
   assert.equal(lookup('jobSheet').length,0)
   action('Перехват')
   assert.match(lookup('jobHeading')[0].innerHTML,/«Ворон»/)
@@ -34,9 +40,9 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.equal(lookup('jobHeading').length,1)
   action('Отказаться');click('portBack')
   assert.deepEqual(page.snapshot(),viewOnly)
-  esc();action('Перевозка')
-  assert.match(lookup('jobHeading')[0].innerHTML,/Доставка/)
-  click('portBack');action('Звёздный архив')
+  esc();action('Доставить')
+  assert.match(lookup('jobHeading')[0].innerHTML,/Доставить/)
+  click('portBack');action('Забрать звёздный архив')
   assert.match(lookup('jobBody')[0].innerHTML,/карты/)
   click('portBack');action('Перехват')
   assert.match(lookup('jobPrice')[0].children.map(e=>e.innerHTML).join(' '),/110.*331.*441/)
@@ -46,12 +52,12 @@ for(const [w,h] of [[612,672],[1440,900]]){
   action('Отменить заказ');esc()
   assert.equal(job(F.JOB_ID),1)
   click('portBack')
-  assert.match($('portOrders').innerHTML,/Мой заказ/)
+  assert.match($('portOrders').innerHTML,/Заказы.*Перехватить/)
   click('portHire')
   for(let i=0;i<3;i++)hireCandidate($,i)
   esc();click('portOrders')
   assert.equal(read(F.ROSTER_COUNT),6)
-  assert.equal(read(F.CREDITS),2155)
+  assert.equal(read(F.CREDITS),2110)
   action('На карте')
   assert.equal(read(F.PORT_OPEN),0)
   assert.equal(game.readGame(F.SHIP,0,F.PAUSED),1)
@@ -60,7 +66,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   key('KeyJ')
   assert.match($('records').innerHTML,/Перехватить «Ворон»/)
   $('records').events.click({target:{closest(){return {dataset:{chart:'jobRoute'}}}}})
-  advance(90)
+  advance(180)
   assert.match($('pirateName').textContent,/Цель заказа/)
   assert.equal($('pirateTrack').hidden,true)
   assert.equal($('jobRoute').hidden,false)
@@ -71,19 +77,19 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.ok($('boardingNotice').open)
   assert.match($('boardingOrigin').textContent,/Цель заказа/)
   click('boardingStart')
-  assert.equal(read(F.TILES),609)
+  assert.equal(read(F.TILES),1131)
   click('voyageAuto');click('confirmRetreat')
   assert.equal(read(F.OUTCOME),F.VICTORY)
   click('backToMap')
   assert.match($('jobDestination').textContent,/За оплатой.*Приют/)
   assert.equal(read(F.REWARDS),110)
   click('jobRoute')
-  advance(110)
+  advance(240)
   assert.match($('jobDestination').textContent,/Сдать заказ/)
   click('jobRoute')
   action('Сдать за 331')
   assert.equal(job(F.JOB_ID),-1)
-  assert.equal(read(F.CREDITS),2486)
+  assert.equal(read(F.CREDITS),2228)
   assert.equal($('jobRoute').hidden,true)
   assert.match(lookup('jobReceipt')[0].innerHTML,/оплачен/)
   click('portBack');esc();key('KeyJ')
@@ -96,7 +102,8 @@ console.log('11A UI: offers, hire, target locator, journal, boarding, return, pa
 // test the two-step archive choice in another star system.
 for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
   store.clear()
-  const {game,F,$,read,advance,click,snapshot}=loadPage(...size)
+  store.set('astera.stellar',oldStart)
+  const {game,F,$,read,advance,click,snapshot,key}=loadPage(...size)
   const job=(k,i=-1)=>game.readGame(F.JOB,i,k)
   const rows=x=>[x,...x.children.flatMap(rows)]
   const action=t=>{
@@ -105,8 +112,8 @@ for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
     assert.ok(b,'missing action '+t)
     b.onclick()
   }
-  click('firstPort');advance(45);click('dock');click('portOrders')
-  action(archive?'Звёздный архив':'Перевозка')
+  key('Digit1');advance(64);click('dock');click('portOrders')
+  action(archive?'Забрать звёздный архив':'Доставить')
   if(!archive){
     action('Торг');action('Поднять плату')
     assert.equal(job(F.JOB_TALKS,F.JOB_DELIVERY),1)
@@ -115,12 +122,17 @@ for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
   action('Принять заказ')
   const fee=job(F.JOB_TOTAL)
   assert.equal(read(F.REWARDS),job(F.JOB_ADVANCE))
-  action('Вылететь к цели')
-  for(let i=0;i<10;i++){
-    advance(180)
-    if(job(F.JOB_ACTION)>0)break
-    assert.equal($('jobRoute').hidden,false)
-    click('jobRoute')
+  click('flightRate');click('flightRate');action('Вылететь к цели')
+  for(let i=0;i<1400&&job(F.JOB_ACTION)<=0;i++){
+    advance(1)
+    if($('boardingNotice').open){
+      click('boardingStart')
+      click('voyageAuto');click('confirmRetreat')
+      assert.equal(read(F.OUTCOME),F.VICTORY)
+      click('backToMap')
+    }
+    if(read(F.DESTINATION)<0&&game.readGame(F.SHIP,0,F.PAUSED)&&job(F.JOB_ACTION)<=0&&!$('jobRoute').hidden)
+      click('jobRoute')
   }
   assert.equal(job(F.JOB_ACTION),archive?F.JOB_COLLECT:F.JOB_CLAIM)
   click('jobRoute')
@@ -139,4 +151,4 @@ for(const size of [[612,672],[1440,900]])for(const archive of [false,true]){
     assert.equal(job(F.JOB_ID),-1)
   }
 }
-console.log('Port services: mouse-only negotiation, delivery, remote archive and backtracking passed at both sizes')
+console.log('Port services: negotiation, delivery, remote archive and backtracking passed at both sizes')

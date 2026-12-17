@@ -70,7 +70,7 @@ window.uiTest=(()=>{
     click('#firstPort')
     for(let i=0;i<20&&ship(F.UNDERWAY);i++)advance()
     click('#dock');click('#portOrders')
-    click('.jobChoice:first-child')
+    click('[data-job="'+F.JOB_HUNT+'"]')
     click('.jobMain');click('.jobMain')
     const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
     for(let i=0;i<30&&fleet(-1,F.FLEET_PENDING)<0;i++){

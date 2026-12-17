@@ -37,7 +37,7 @@ window.uiTest=(()=>{
     click('#firstPort')
     for(let i=0;i<30&&ship(F.UNDERWAY);i++)advance()
     click('#dock');click('#portOrders')
-    click('.jobChoice:first-child')
+    click('[data-job="'+F.JOB_HUNT+'"]')
     check($('portJobs').innerText.includes('При абордаже бой начнётся сразу'),'Missing terms')
     if(pursue)yield 'terms'
     click('.jobMain');click('.jobMain')

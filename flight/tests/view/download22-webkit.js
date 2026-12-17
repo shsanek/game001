@@ -26,8 +26,8 @@ window.uiTest=(()=>{
     }
     click('#dock')
     click('#portOrders')
-    click('.jobChoice:last-child')
-    check($('portJobs').innerText.includes('Выгрузка данных'),'Posting')
+    click('[data-job="'+F.JOB_DOWNLOAD+'"]')
+    check($('portJobs').innerText.includes('Скопировать журнал смены'),'Posting')
   }
   function settle(){
     Object.defineProperty(document,'hidden',{value:false,configurable:true})

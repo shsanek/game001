@@ -1,5 +1,8 @@
 // The packaged game in a fresh Wasm instance for each run. UI handlers open
 // the claim. Direct orders also try stale, remote and repeated submissions.
+import {runInNewContext} from 'node:vm'
+import {readFileSync as file} from 'node:fs'
+const play=runInNewContext(file('tests/view/story-play29.js','utf8')+';storyPlay29')
 import assert from 'node:assert/strict'
 import {loadPage} from './packed.mjs'
 let loads=0,denied=0
@@ -33,10 +36,11 @@ for(const [origin,hull,sale,branch] of [
   }
   function corrupt(repaid){
     const data=snapshot(),bad=Buffer.from(data)
-    // v54 ends in the second receipt's repayment, village change, pilot
-    // training records (all 28 seats), then the outer checksum.
-    assert.equal(data[4],54)
-    const offset=bad.length-4*(3+28*(4+F.FLIGHT_PROGRAMS))
+    // The v57 salvage envelope wraps v61, which preserves the position
+    // of the repayment relative to the pilot training records.
+    assert.equal(data[4],57)
+    assert.equal(data.readInt32LE(data.length-44),61)
+    const offset=bad.length-40-4*(3+28*(4+F.FLIGHT_PROGRAMS))
     assert.equal(bad.readInt32LE(offset),0)
     bad.writeInt32LE(repaid,offset)
     const checksum=bad.subarray(0,-4).reduce((h,c)=>Math.imul(h^c,16777619)>>>0,2166136261)
@@ -84,16 +88,19 @@ for(const [origin,hull,sale,branch] of [
   const initial=own()
   if(sale==='before'){
     buy()
-    // Continue an existing v41 campaign with a closed story. The first
-    // v54 receipt must not alter or re-open that older decision.
-    act(F.STORY_ORDER,F.STORY_CONVOY,F.STORY_NEW,F.STORY_START)
-    act(F.STORY_ORDER,F.STORY_CONVOY,F.STORY_FORK,F.STORY_GIVE_UP)
-    assert.equal(snapshot()[4],41)
+    // A closed follow-up cannot re-open when the deed changes hands.
+    play(g,F,F.STORY_ECHO)
+    act(F.STORY_ORDER,F.STORY_ECHO,F.STORY_NEW,F.STORY_GIVE_UP)
+    assert.equal(snapshot()[4],61)
     load()
   }
+  assert.equal(get(F.STORY_OFFERED),0)
+  play(g,F,F.STORY_DEBT)
+  const earned=read(F.REWARDS)
+  assert.equal(get(F.STORY_OFFERED),1)
   paint();click('dock');click('portOrders')
   const rows=name=>nodes($('portJobs')).filter(e=>e.className===name)
-  const card=rows('storyCard').find(item=>item.innerHTML.includes('Долг за «'+hull+'»'))
+  const card=rows('jobChoice').find(item=>item.getAttribute('data-story')===id&&item.innerHTML.includes('спор о продаже «'+hull+'»'))
   assert.ok(card)
   const cash=read(F.CREDITS),offer=snapshot()
   card.onclick()
@@ -105,7 +112,7 @@ for(const [origin,hull,sale,branch] of [
   assert.equal(get(F.DEBT_ARCHIVE),get(F.STORY_GOAL))
   assert.equal(new Set([get(F.STORY_ISSUER),get(F.DEBT_ARCHIVE),get(F.STORY_FORK_SITE)]).size,3)
   assert.equal(read(F.CREDITS),cash)
-  assert.equal(snapshot()[4],54)
+  assert.equal(snapshot()[4],57)
   load()
   blocked(F.STORY_ORDER,id,F.STORY_NEW,F.STORY_START)
   blocked(F.STORY_ORDER,id,F.STORY_SCAN,F.STORY_CONTINUE)
@@ -125,19 +132,19 @@ for(const [origin,hull,sale,branch] of [
   blocked(F.STORY_ORDER,id,chosen,F.STORY_CONTINUE)
   const decision=snapshot()
   step(chosen,F.STORY_GIVE_UP,F.STORY_CANCELLED)
-  assert.equal(read(F.REWARDS),0)
+  assert.equal(read(F.REWARDS),earned)
   assert.equal(get(F.DEBT_BALANCE),0)
   assert.equal(job(F.JOB_SETTLEMENT,F.JOB_DELIVERY),0)
   blocked(F.STORY_ORDER,id,F.STORY_NEW,F.STORY_START)
   load(decision)
   route()
-  assert.equal(read(F.REWARDS),0)
+  assert.equal(read(F.REWARDS),earned)
   assert.equal(get(F.DEBT_BALANCE),0)
   const promised=get(branch?F.STORY_PAY_B:F.STORY_PAY_A)
   step(chosen,F.STORY_CONTINUE,branch?F.STORY_END_B:F.STORY_END_A)
-  if(sale==='before')assert.equal(g.readGame(F.STORY,F.STORY_CONVOY,F.STORY_PHASE),F.STORY_CANCELLED)
+  if(sale==='before')assert.equal(g.readGame(F.STORY,F.STORY_ECHO,F.STORY_PHASE),F.STORY_CANCELLED)
   assert.equal(own(),sale?F.SWIFT:initial)
-  assert.equal(read(F.REWARDS),promised)
+  assert.equal(read(F.REWARDS),earned+promised)
   assert.equal(get(F.DEBT_BALANCE),branch?240:0)
   assert.equal(get(F.STORY_ACTIVE),-1)
   corrupt(-1);corrupt(branch?241:1)
@@ -150,7 +157,7 @@ for(const [origin,hull,sale,branch] of [
   act(F.JOB_ORDER,F.JOB_CANCEL,first)
   load()
   assert.equal(get(F.DEBT_BALANCE),branch?240:0)
-  assert.equal(read(F.REWARDS),promised)
+  assert.equal(read(F.REWARDS),earned+promised)
   load(ending)
   // A cheap local courier run earns just 59 at delivery. The port bonus
   // does not extend to its neighbouring towns. The clerk takes at most
@@ -167,9 +174,9 @@ for(const [origin,hull,sale,branch] of [
   act(F.JOB_ORDER,F.JOB_CLAIM,localOrder)
   load()
   assert.equal(get(F.DEBT_BALANCE),branch?211:0)
-  act(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
+  act(F.STORY_ORDER,F.STORY_SALT,F.STORY_NEW,F.STORY_START)
   load()
-  assert.equal(get(F.STORY_ACTIVE),F.STORY_WARDS)
+  assert.equal(get(F.STORY_ACTIVE),F.STORY_SALT)
   assert.equal(get(F.DEBT_BALANCE),branch?211:0)
   load(ending)
   let settled=0

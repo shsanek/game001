@@ -187,11 +187,11 @@ for(let kind=4;kind<=6;++kind){
 for(let kind=4;kind<=6;++kind){
   let wins=0
   for(let seed=1;seed<=36;++seed){
-    dispatchPort(g,F,seed,kind)
+    const order=dispatchPort(g,F,seed,kind).kind
     const job=(k,i=-1)=>g.readGame(F.JOB,i,k)
-    const id=job(F.JOB_ID,F.JOB_URBAN),total=job(F.JOB_TOTAL,F.JOB_URBAN)
+    const id=job(F.JOB_ID,order),total=job(F.JOB_TOTAL,order)
     const credits=read(F.CREDITS)
-    act(F.JOB_ORDER,F.JOB_ACCEPT,id,kind)
+    act(F.JOB_ORDER,F.JOB_ACCEPT,id)
     act(F.JOB_ORDER,F.JOB_LAND,id)
     assert.equal(read(F.URBAN_KIND),kind)
     reload(true)
@@ -209,8 +209,8 @@ for(let kind=4;kind<=6;++kind){
     assert.ok(g.voyageAuto())
     const success=read(F.OUTCOME)===F.VICTORY
     if(success){
-      const owner=tile(read(F.URBAN_GOAL),F.OCCUPANT)
-      assert.ok(owner>=0&&owner<read(F.BATTLE_LIMIT)&&unit(owner,F.MORALE)!==F.FLEEING)
+      if(order===F.JOB_DOWNLOAD)assert.equal(job(F.DATA_PROGRESS),job(F.JOB_DURATION))
+      else assert.equal(job(F.SHUTTLE_INSIDE),job(F.SHUTTLE_PRESENT))
     }
     reload(true)
     act(F.RETURN_CREW)

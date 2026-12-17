@@ -290,13 +290,14 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     reveal(cell,true)
     if(cell!==read(F.SELECTED))select(cell)
   })
+  const controlPoint=read(F.URBAN_KIND)>=0&&!shuttle.active&&!transfer.active
   const city=urbanPanel(cell=>{
     if(locked()||playback||entry)return
     focusFloor(cell)
     camera.stop()
     camera.centre(cell,true)
     paint()
-  })
+  },controlPoint)
   function draw(time,hover){
     city.project(camera,entry||playback)
     transfer.project(camera,entry)
@@ -497,7 +498,11 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     else if(tile(cell,F.OTHER_FLOOR)>=0)viewFloor(0)
   }
   function ground(id){
-    if(id>=0&&id===read(F.URBAN_GOAL))return urbanAreas[read(F.URBAN_KIND)][1]
+    if(id>=0&&id===read(F.URBAN_GOAL)){
+      if(controlPoint)return urbanAreas[read(F.URBAN_KIND)][1]
+      if(transfer.active)return 'Терминал'
+      if(shuttle.active&&id===game.readGame(F.JOB,-1,F.SHUTTLE_CRATE))return 'Контейнер'
+    }
     if(read(F.URBAN_KIND)===7&&known(id)){
       const stair=tile(id,F.STAIR_TO)
       if(stair>=0)return 'Лестница на '+(41+tile(stair,F.STOREY))+'-й'
@@ -583,9 +588,10 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       'Обе стороны завершат встречу автоматически. Все потери, травмы и расход снаряжения останутся в рейсе.':
       'Бойцы сами пойдут к краю поля. На пути возможны атаки противника. Отменить приказ нельзя.'
     if(scrap.active)$('retreatDetail').textContent+=auto?' Если «Скат» согласен, команда разделит добычу и вывезет медблок.':' Весь груз останется на судне.'
-    if(read(F.URBAN_KIND)>=0)$('retreatDetail').textContent+=auto?' Отряд попробует занять пульт. Если враг удерживает пульт, а атаковать уже нечем, команда отступит.':' Заказ будет сорван.'
+    if(controlPoint)$('retreatDetail').textContent+=auto?' Отряд попробует занять пульт. Если враг удерживает пульт, а атаковать уже нечем, команда отступит.':' Заказ будет сорван.'
+    if(transfer.active)$('retreatDetail').textContent+=auto?' Отряд попробует подключиться к терминалу и удержать его до конца копирования.':' Копия будет потеряна.'
     if(rescue.active)$('retreatDetail').textContent+=auto?' Отряд попробует поднять смену и провести её к выходу.':' Рабочие останутся в шахте. Заказ будет сорван.'
-    if(shuttle.active)$('retreatDetail').textContent+=auto?' Команда попробует вывезти груз и взлететь до конца 12-го раунда.':' Вывоз груза будет сорван.'
+    if(shuttle.active)$('retreatDetail').textContent+=auto?' Команда попробует вывезти груз и взлететь до конца '+game.readGame(F.JOB,-1,F.JOB_DURATION)+'-го раунда.':' Вывоз груза будет сорван.'
     $('cancelRetreat').textContent=auto?'Отмена':'Остаться'
     $('confirmRetreat').textContent=auto?'Автобой':defence&&!hullStatus(F.HULL_SURRENDER)?'Сдать корабль':'Отступить'
     prompt.hidden=false
@@ -835,7 +841,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     $('propGuide').hidden=read(F.URBAN_KIND)>0||!district||![F.DECK,F.SURFACE].includes(read(F.SITE))||!!read(F.DISTRICT_WILD)||[F.DECK_NEEDLE,F.DECK_MANTLE].includes(read(F.DECK_MODEL))||irtAboard()>=0&&!read(F.DECK_MODEL)
     $('pipeGuide').hidden=game.readGame(F.PIPE,0,F.PIPE_CELL)<0
     const boarding=!scrap.active&&!transfer.active&&!shuttle.active&&voyage&&read(F.SITE)===F.DECK
-    const caption=$('mapCaption'),text=read(F.URBAN_KIND)>=0?(voyage?'Бой в городе':'Сменить район'):rescue.active?'Последняя смена':scrap.active?'Право на лом':shuttle.active?'Вывоз груза':transfer.active?'Выгрузка данных':state===1?'Скрытно':state===2?'Тревога':boarding?'Абордаж':
+    const caption=$('mapCaption'),text=controlPoint?(voyage?urbanAreas[read(F.URBAN_KIND)][1]:'Сменить район'):rescue.active?'Последняя смена':scrap.active?'Право на лом':shuttle.active?'Вывоз груза':transfer.active?(storyRead(F.STORY_STAGE)===F.STORY_STAGE_ECHO?'Лишний голос':'Выгрузка данных'):state===1?'Скрытно':state===2?'Тревога':boarding?'Абордаж':
       (voyage?'РЕЙС':'СМЕНИТЬ ПОЛЕ')+(wide&&!district?' · '+read(F.COLUMNS)+' × '+read(F.ROWS):'')
     if(caption.textContent!==text)caption.textContent=text
     caption.className=state===1?'unseen':state===2||boarding?'alerted':''

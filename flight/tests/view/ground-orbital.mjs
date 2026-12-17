@@ -1,10 +1,15 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import {hireCandidate} from './hire-helpers.mjs'
 import {loadPage,store} from './packed.mjs'
 import assert from 'node:assert/strict'
+// The original itinerary uses the saved 20-seat company and legacy economy.
+const oldStart=JSON.parse(gunzipSync(readFileSync('tests/core/start17-legacy.json.gz'))).start0
 // Accept an orbital bounty, defeat the pack with the same local id,
 // reload its unfinished encounter and collect the bounty back on land.
 for(const [w,h] of [[612,672],[1440,900]]){
   store.clear()
+  store.set('astera.stellar',oldStart)
   let page=loadPage(w,h,true)
   const {F}=page
   const job=(key,id=-1)=>page.game.readGame(F.JOB,id,key)
@@ -15,7 +20,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
     button.onclick()
     page.paint()
   }
-  page.click('firstPort');page.advance(45);page.click('dock');page.click('portOrders')
+  page.key('Digit1');page.advance(64);page.click('dock');page.click('portOrders')
   action('Перехват');action('Принять');page.click('portBack');page.click('portHire')
   for(let i=0;i<3;i++)hireCandidate(page.$,i)
   page.click('leavePort');page.click('descend')
@@ -45,8 +50,10 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.equal(page.read(F.WORLD_TICKS),time)
   assert.equal(page.read(F.MEDICINE),21)
   assert.equal(job(F.JOB_RETURNING),0)
+  assert.match(page.$('jobDestination').textContent,/К столице/)
+  page.click('jobRoute');page.advance(120)
   assert.match(page.$('jobDestination').textContent,/На орбиту/)
-  page.click('jobRoute');page.advance(90)
+  page.click('jobRoute');page.advance(180)
   assert.equal(page.read(F.GROUND_PLANET),-1)
   assert.match(page.$('pirateName').textContent,/Цель заказа/)
   page.click('jobRoute');page.advance(40)
@@ -55,28 +62,29 @@ for(const [w,h] of [[612,672],[1440,900]]){
   page.click('boardingStart');page.click('voyageAuto');page.click('confirmRetreat')
   assert.equal(page.read(F.OUTCOME),F.VICTORY)
   page.click('backToMap');page.click('jobRoute')
-  page.advance(110);page.click('descend')
+  page.advance(240);page.click('descend')
   assert.equal(page.read(F.GROUND_PLANET),0)
   assert.equal(job(F.JOB_ACTION),F.JOB_CLAIM)
   page.click('jobRoute');action('Сдать за 331')
   assert.equal(job(F.JOB_ID),-1)
-  assert.equal(page.read(F.CREDITS),2486)
+  assert.equal(page.read(F.CREDITS),2228)
   assert.ok(loadPage(w,h).snapshot().equals(page.snapshot()))
 
   // Take a local parcel through another system. Each leg of the return
   // route must resolve the town UID to the right star, planet and port.
   store.clear()
+  store.set('astera.stellar',oldStart)
   page=loadPage(w,h,true)
   const {key,advance,read,$,click}=page
-  click('firstPort');advance(45);click('descend')
+  key('Digit1');advance(64);click('descend')
   key('Digit2');advance(90)
   assert.equal(read(F.DOCKED),1)
   click('dock');click('portOrders')
-  action('Перевозка');action('Принять')
-  click('leavePort');click('ascend')
+  action('Доставить');action('Принять')
+  click('leavePort');click('ascend');advance(180);assert.equal(read(F.DOCKED),0);click('ascend')
   assert.equal(read(F.DOCKED),0)
-  key('KeyG');key('Digit2');key('Enter')
-  advance(90)
+  click('flightRate');click('flightRate');key('KeyG');key('Digit2');key('Enter')
+  advance(280)
   assert.equal(read(F.SYSTEM_ID),1)
   assert.equal(job(F.JOB_GOAL)&255,64)
   key('KeyJ')
@@ -85,15 +93,15 @@ for(const [w,h] of [[612,672],[1440,900]]){
   const leg=()=>{
     assert.ok(!$('jobRoute').hidden)
     click('jobRoute')
-    advance(110)
+    advance(280)
   }
   leg();assert.equal(read(F.SYSTEM_ID),0)
   leg();assert.equal(read(F.DOCKED),0)
   leg();assert.equal(read(F.GROUND_PLANET),0)
   assert.equal(read(F.DOCKED),4)
   assert.equal(job(F.JOB_ACTION),F.JOB_CLAIM)
-  click('jobRoute');action('Сдать за 266')
+  assert.equal(job(F.JOB_DUE),142);click('jobRoute');action('Сдать за 142')
   assert.equal(job(F.JOB_ID),-1)
-  assert.equal(read(F.CREDITS),2754)
+  assert.equal(read(F.CREDITS),2229)
 }
 console.log('Mixed route: saved surface battle, orbital bounty, capital and interstellar return to a town on both sizes OK')

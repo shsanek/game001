@@ -64,7 +64,7 @@ window.uiTest=(()=>{
     click('#originSettlers');click('#startWorld');click('#firstPort')
     while(ship(F.UNDERWAY))advance()
     click('#dock');click('#portOrders')
-    click('.jobChoice:first-child');click('.jobMain');click('.jobMain')
+    click('[data-job="'+F.JOB_HUNT+'"]');click('.jobMain');click('.jobMain')
     const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
     for(let i=0;i<40&&fleet(-1,F.FLEET_PENDING)<0;i++){
       if(fleet(1,F.FLEET_VISIBLE)===1&&fleet(-1,F.FLEET_TRACK)!==1)click('#jobRoute')

@@ -61,7 +61,9 @@ for(const [w,h] of [[612,672],[1240,760],[1440,900]]){
     if(read(F.GROUND_KIND)<0)stations.add(product)
     else climates.add(read(F.GROUND_KIND))
     if(seed===42&&id===0&&!town){
-      assert.match($('portOrders').innerHTML,/Заказы.*<b>8<\/b>.*Истории · 6/)
+      const offered=Array.from({length:F.STORY_COUNT},(_,i)=>game.readGame(F.STORY,i,F.STORY_OFFERED)).filter(v=>v===1).length
+      assert.ok($('portOrders').innerHTML.endsWith('<span>Заказы</span><b>'+(7+offered)+'</b>'))
+      assert.ok(!$('portUrban'))
       click('portCourses');click('portBack')
       click('leavePort');click('descend')
       assert.equal(read(F.GROUND_PLANET),id)

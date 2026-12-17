@@ -15,7 +15,20 @@ struct Story {
     }
     bool running() const {return phase>STORY_NEW && phase<STORY_END_A;}
 };
+struct Lead {
+    int source=0,day=0,result=0; // source==0 for pre-existing stories
+    template<class V> void fields(V v){v(source);v(day);v(result);}
+};
 struct Stories {
+    Lead lead[STORY_COUNT]{};
+    static constexpr int leadWords=3*STORY_COUNT;
+    template<class V> void leads(V v){for(auto& it:lead)it.fields(v);}
+    bool linked() const {
+        for(const auto& it:lead)if(it.source)return true;
+        return false;
+    }
+    void completed(const world::Clock&);
+    int stage(int id) const;
     Story row[STORY_COUNT]{};
     int band=-1; // local index in the issuing system, held until settlement
     int villageChange=0; // quarter points, after clipping at the local limit
@@ -23,7 +36,7 @@ struct Stories {
     static constexpr int words=classicCount*Story::words+1;
     static constexpr int expandedWords=STORY_COUNT*Story::words+2;
     bool expanded() const {
-        return row[STORY_WARDS].phase!=STORY_NEW || row[STORY_DEBT].phase!=STORY_NEW;
+        return linked() || row[STORY_WARDS].phase!=STORY_NEW || row[STORY_DEBT].phase!=STORY_NEW;
     }
     template<class V> void fields(V v,bool full){
         for(int i=0;i<classicCount;i++)row[i].fields(v);
@@ -39,6 +52,7 @@ struct Stories {
         return -1;
     }
     bool used() const {
+        if(linked())return true;
         for(const auto& story:row)if(story.phase!=STORY_NEW)return true;
         return false;
     }

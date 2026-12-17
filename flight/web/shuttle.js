@@ -13,6 +13,10 @@ function shuttlePanel(update){
   const panel=$('shuttlePanel'),markers=$('shuttleMarkers'),list=$('shuttleManifest')
   const board=$('crewAboard'),button=$('crateAction')
   $('shuttleGuide').hidden=panel.hidden=markers.hidden=!active
+  if(active){
+    $('shuttleCallRound').textContent=job(F.JOB_DURATION)-1
+    $('shuttleFinalRound').textContent=job(F.JOB_DURATION)
+  }
   if(list.open)list.close()
   function issue(action){
     if(active && action!==F.JOB_NONE && job(F.SHUTTLE_ACTION)===action &&
@@ -53,36 +57,21 @@ function shuttlePanel(update){
     $('shuttleTitle').textContent=(here?'На борту · ':'В зоне посадки · ')+count
     $('shuttleCrew').innerHTML=rows
     $('shuttleLoad').textContent='Мембраны для очистки воды · '+(loaded&&here?'1 контейнер на борту':
-      loaded?'у трапа':carrier>=0?'вне зоны':'на складе, подберите груз')
+      loaded?'у трапа':carrier>=0?'вне зоны':'подберите груз на месте')
     $('shuttleReason').textContent=late?'Вызвать челнок уже поздно.':go?'Отряд в сборе. Вылет разрешён до конца '+limit+'-го раунда.':
       waiting?'Верните в бирюзовую зону всех, кто ещё на поле.':carrier<0?'Заберите контейнер.':
       !called?'Вызовите челнок.':!here?phase:'Дождитесь своего хода.'
     $('liftOff').disabled=!go
-    $('crateLabel').textContent=carrier<0?'Контейнер':name(carrier)+' · груз'
-    $('bayLabel').textContent=here?'Челнок':called?'Трап · раунд '+(called+1):'Зона посадки'
+    const level=key=>read(F.URBAN_KIND)===7?' · '+(41+game.readGame(F.TILE,job(key),F.STOREY)):''
+    $('crateLabel').textContent=(carrier<0?'Контейнер':name(carrier)+' · груз')+level(F.SHUTTLE_CRATE)
+    $('bayLabel').textContent=(here?'Челнок':called?'Трап · раунд '+(called+1):'Зона посадки')+level(F.SHUTTLE_PAD)
   }
   function project(camera,entry,playback){
     if(!active||panel.hidden)return
     markers.hidden=!!entry
     if(entry)return
-    const [w,h]=camera.view
-    const floor=h-(w<=585?244:192),top=w<=585?166:w<=850?119:142
-    let x,y
-    for(const [label,key] of [[$('crateLabel'),F.SHUTTLE_CRATE],[$('bayLabel'),F.SHUTTLE_PAD]]){
-      const p=job(key),cargo=key===F.SHUTTLE_CRATE
-      label.hidden=!!(cargo&&playback&&job(F.SHUTTLE_CARRIER)>=0)
-      if(label.hidden)continue
-      const a=game.projectHex(p,F.X,...camera.view),b=game.projectHex(p,F.Y,...camera.view)
-      const u=Math.max(68,Math.min(w-76,a))
-      const avoid=w<=850&&!$('latest').hidden&&u+60>w*.44
-      const cap=top+(avoid?45:0)
-      let v=Math.min(floor,Math.max(cap,b-Math.min(128,camera.zoom*(cargo?1.67:2.00))-15))
-      if(!cargo&&Math.abs(u-x)<128&&Math.abs(v-y)<34)v=y+38<=floor?y+38:y-38
-      label.style.left=Math.round(u)+'px'
-      label.style.top=Math.round(v)+'px'
-      label.style.setProperty?.('--bearing',(Math.atan2(b-v,a-u)-Math.PI/2)+'rad')
-      x=u;y=v
-    }
+    $('crateLabel').hidden=!!(playback&&job(F.SHUTTLE_CARRIER)>=0)
+    jobMarkers(camera,[[$('crateLabel'),job(F.SHUTTLE_CRATE),1.67],[$('bayLabel'),job(F.SHUTTLE_PAD),2]])
   }
   return {active,refresh,project}
 }

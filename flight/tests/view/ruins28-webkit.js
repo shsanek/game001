@@ -89,22 +89,14 @@ window.uiTest=(()=>{
     click('#dock')
     click('#portOrders')
     check(!document.querySelector('[data-job="'+F.JOB_SHIFT+'"]'),'No workshop')
-    check(!$('portJobs').innerText.includes('Пустые койки'),'No hospital')
+    check(!document.querySelector('[data-story="'+F.STORY_WARDS+'"]'),'No hospital')
     check($('portJobs').innerText.includes('склады закрыты'),'Closure notice')
     if(district===1)yield 'closed'
-    click('.urbanLink')
-    check($('urbanDistrict').value==='1','First valid district on the board')
-    click('#portBack')
-    click('#portBack')
-    click('#portUrban')
-    check([...$('urbanDistrict').options].map(v=>v.value).join(',')==='1,2,3','Frontier districts')
-    check(!game.act(F.JOB_ORDER,F.JOB_ACCEPT,game.readGame(F.JOB,F.JOB_URBAN,F.JOB_ID),0),'No centre')
-    $('urbanDistrict').value=String(district)
-    $('urbanDistrict').onchange()
-    check($('urbanDistrict').value===String(district),'District')
-    yield name+'-offer'
+    check(!$('portUrban')&&!document.querySelector('#portJobs select'),'One board')
     const before=read(F.CREDITS)
-    click('.jobMain')
+    click('#portBack');click('#leavePort')
+    signedDistrict28(district,check,click)
+    yield name+'-offer'
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===district,'Campaign area')
@@ -151,6 +143,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareDistrict28(district)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

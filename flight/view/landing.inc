@@ -18,7 +18,9 @@ static void locate(){
         far=sites::max2(far,coord(c,Z));
     }
     sill={x-2.46f,(far+y)*.5f,.47f};
-    if(fieldView::precinct){
+    if(fieldView::towerFloor>=0){
+        sill={coord(int(readGame(UNIT,0,ENTRY_CELL)),X)-6.5f,0,.47f};
+    }else if(fieldView::precinct){
         if(!district18::town&&!district18::mine)sill={-34.31f,district18::precinct19::gateY,0};
         else sill.x=sites::min2(-33.2f,sill.x);
     }

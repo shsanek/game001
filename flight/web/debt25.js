@@ -4,16 +4,13 @@ const debtRead=k=>storyRead(k,F.STORY_DEBT)
 const debtHull=()=>['Веспер','Стриж','Аргос'][read(F.CAMPAIGN_ORIGIN)]
 const debtSold=()=>game.readGame(F.YARD,-1,F.YARD_SERIAL)>0
 function debtNotice(){
-  // Leave local voices at the other ports. The seller's letter can also
-  // be opened from their boards and follows the crew until they answer.
-  if(read(F.SYSTEM_ID)||read(F.DOCKED)||debtRead(F.STORY_PHASE)!==F.STORY_NEW||
-     storyRead(F.STORY_ACTIVE)>=0||game.readGame(F.JOB,-1,F.JOB_ID)>0)return ''
+  // A local note only at the counter where the seller left the letter.
+  if(debtRead(F.STORY_OFFERED)!==1)return ''
   return (debtSold()?'Рея оспаривает сделку':'Рея требует вернуть «'+debtHull()+'»')+'. Письмо в «Заказах».'
 }
 
 storyData[F.STORY_DEBT]={
   get title(){return 'Долг за «'+debtHull()+'»'},
-  tag:'Спор о продаже',
   get voice(){
     const p=debtRead(F.STORY_PHASE),here=debtRead(F.STORY_HERE)
     if(p===F.STORY_SCAN&&here||p===F.STORY_FORK&&!here)return 'Портовый архив'
@@ -62,7 +59,7 @@ function debtEnd(end,branch){
   if(branch)end.rumour=debtAccount()
   return end
 }
-function debtPanel({panel,add,button,act,controls,help,mode,route,change}){
+function debtPanel({panel,add,button,act,controls,help,mode,route,cancel,accept}){
   const {p,dest,story,here,task,branch,fork,line,get}=storyScene(F.STORY_DEBT)
   const intro=p===F.STORY_NEW,filing=p===F.STORY_SCAN
   const pay=get(F.STORY_PAY_A),loan=debtLoan()
@@ -80,28 +77,26 @@ function debtPanel({panel,add,button,act,controls,help,mode,route,change}){
     }
     help('Выплата в порту '+storyPlace(get(F.STORY_ISSUER))+'. '+terms)
   }else{
-    const risk=here?0:get(F.STORY_RISK)
-    const target=add(panel,'div','storyStep')
-    const caption=here&&filing?'Дело о продаже · «'+debtHull()+'»':here?'Разговор с Реей':task
-    add(target,'span','',caption+'<small>'+storyPlace(dest)+'</small>')
-    add(target,'b','',(branch?pay+loan:pay)+' кр.<small>'+(here?'Вы на месте':risk>0?'Риск пути '+'◆'.repeat(risk):'Сверьте маршрут')+'</small>')
+    add(panel,'div','storyStep','<span>'+(here&&filing?'Дело о продаже · «'+debtHull()+'»':here?'Разговор с Реей':'При сдаче')+'</span><b>'+(branch?pay+loan:pay)+' кр.</b>')
     if(intro){
       help((debtSold()?'Спор касается первого корабля. ':'Корабль остаётся у вас. ')+'Полёты и обмен на верфи разрешены. Рея обещает оплатить простой.')
-      button(controls(),'jobMain','Оспорить претензию',act(F.STORY_START))
+      accept()
       return
     }
     if(branch)help('Ссуда '+loan+' кр. входит в выплату. '+terms)
     else if(p===F.STORY_LEFT)help(debtContact())
-    if(here)button(controls(),'jobMain',filing?task:task+' · '+(branch?pay+loan:pay)+' кр.',act(F.STORY_CONTINUE))
+    const row=controls()
+    if(here)button(row,'jobMain',filing?task:'Сдать за '+(branch?pay+loan:pay)+' кр.',act(F.STORY_CONTINUE))
     else{
       if(ground.active&&!ground.local(dest))help(forecast(-1,F.CAN_ASCEND)?'Сначала поднимитесь на орбиту.':'Вернитесь в столицу для взлёта.')
       else if(ground.satellite(dest)&&!ground.local(dest))help('У планеты снова нажмите на золотой ромб для спуска.')
-      const row=controls()
       button(row,'jobMain','Вылететь к цели',()=>route(false))
       button(row,'','На карте',()=>route(true))
     }
+    cancel(row)
+    return
   }
-  button(panel,'storyAbandon','Отказаться от задания',()=>change('giveUp'))
+  cancel(controls())
 }
 function debtContract(delta){
   if(delta>0)return 'В выплату входит доплата Реи · +'+delta+' кр.'

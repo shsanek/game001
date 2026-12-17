@@ -37,7 +37,7 @@ window.uiTest=(()=>{
       click('#firstPort')
       for(let i=0;i<20&&ship(F.UNDERWAY);i++)advance()
       click('#dock');click('#portOrders')
-      click('.jobChoice:first-child')
+      click('[data-job="'+F.JOB_HUNT+'"]')
       click('.jobMain');click('.jobMain')
     }else{
       click('#overview')

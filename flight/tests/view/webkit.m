@@ -113,6 +113,21 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
     NSString *path = [NSString stringWithFormat:@"tests/view/%@.js", suite ?: @"webkit"];
     NSString *script = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error];
     check(script != nil, error);
+    if ([script containsString:@"signedDistrict28("]) {
+        NSString *saves = [NSString stringWithContentsOfFile:@"tests/view/urban28-saves.json"
+                                                  encoding:NSUTF8StringEncoding error:&error];
+        check(saves != nil, error);
+        NSString *reader = [NSString stringWithContentsOfFile:@"tests/view/signed28.js"
+                                                   encoding:NSUTF8StringEncoding error:&error];
+        check(reader != nil, error);
+        js(web, [NSString stringWithFormat:@"const saves28=%@;\n%@", saves, reader]);
+    }
+    if ([script containsString:@"storyPlay29("]) {
+        NSString *helper = [NSString stringWithContentsOfFile:@"tests/view/story-play29.js"
+                                                   encoding:NSUTF8StringEncoding error:&error];
+        check(helper != nil, error);
+        js(web, [helper stringByAppendingString:@"\nvoid 0"]);
+    }
     js(web, script);
     WKSnapshotConfiguration *shot = [WKSnapshotConfiguration new];
     // WKSnapshotConfiguration sizes are in points. Output one pixel per CSS pixel.
@@ -138,6 +153,8 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
     // the hidden command panel left behind by a concluded battle.
     if ([scenario isEqualToString:@"--wards"])
         battle=@"[read(F.DOCKED),read(F.ROSTER_COUNT),read(F.REWARDS),storyRead(F.STORY_PHASE,F.STORY_WARDS),storyRead(F.CLINIC_BEDS,F.STORY_WARDS)].join('|')";
+    if ([scenario isEqualToString:@"--board"])
+        battle=@"[read(F.DOCKED),read(F.ROSTER_COUNT),read(F.CREDITS),read(F.REWARDS),game.readGame(F.JOB,-1,F.JOB_ID)].join('|')";
     if ([scenario isEqualToString:@"--hull"])
         battle=@"[read(F.SELECTED),read(F.ROUND),hullStatus(F.HULL_HP),hullStatus(F.HULL_BILL),read(F.CREDITS)].join('|')";
     NSString *bytes = @"new Uint8Array(game.memory.buffer,game.savePtr(),game.saveSize()).join(',')";
@@ -161,7 +178,7 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
 
 int main(int argc, const char *argv[]) {
     NSString *scenario = argc == 2 ? @(argv[1]) : @"";
-    NSDictionary *suites = @{@"--tower": @"tower28-webkit", @"--transit": @"transit28-webkit", @"--urban": @"urban28-webkit", @"--vessels": @"vessels27-webkit", @"--shift": @"shift26-webkit", @"--wards": @"wards25-webkit", @"--debt": @"debt25-webkit", @"--salvage": @"salvage26-webkit", @"--shuttle": @"shuttle25-webkit",
+    NSDictionary *suites = @{@"--board": @"board29-webkit", @"--tower": @"tower28-webkit", @"--transit": @"transit28-webkit", @"--urban": @"urban28-webkit", @"--vessels": @"vessels27-webkit", @"--shift": @"shift26-webkit", @"--wards": @"wards25-webkit", @"--debt": @"debt25-webkit", @"--salvage": @"salvage26-webkit", @"--shuttle": @"shuttle25-webkit",
                          @"--tempo": @"tempo24-webkit", @"--levels": @"levels24-webkit", @"--irt": @"irt23-webkit", @"--hull": @"hull23-webkit", @"--boarding": @"boarding22-webkit", @"--fleet": @"fleet22-webkit", @"--colonies": @"colonies21-webkit", @"--market": @"market17", @"--stories": @"stories17-webkit",
                          @"--start": @"start17-webkit", @"--autoturn": @"autoturn17-webkit",
                          @"--watch": @"foes17-webkit",
@@ -175,9 +192,10 @@ int main(int argc, const char *argv[]) {
                          @"--mist": @"mist19-webkit", @"--graph": @"graph19-webkit",
                          @"--district": @"district18-webkit", @"--approach": @"approach18-webkit"};
     check(argc <= 2 && (!scenario.length || [scenario isEqualToString:@"--measure"] || suites[scenario]),
-          @"usage: webkit.sh [--tower|--transit|--urban|--vessels|--shift|--wards|--debt|--shuttle|--salvage|--measure|--tempo|--levels|--irt|--hull|--boarding|--fleet|--colonies|--market|--start|--stories|--watch|--nest|--flagship|--autoturn|--roles|--roleart|--pipes|--props|--download|--inhabitants|--pressure|--district|--approach|--cities|--formation|--packs|--mist|--graph]");
+          @"usage: webkit.sh [--board|--tower|--transit|--urban|--vessels|--shift|--wards|--debt|--shuttle|--salvage|--measure|--tempo|--levels|--irt|--hull|--boarding|--fleet|--colonies|--market|--start|--stories|--watch|--nest|--flagship|--autoturn|--roles|--roleart|--pipes|--props|--download|--inhabitants|--pressure|--district|--approach|--cities|--formation|--packs|--mist|--graph]");
     [NSApplication.sharedApplication setActivationPolicy:NSApplicationActivationPolicyProhibited];
     NSArray *trips = [scenario isEqualToString:@"--packs"] ? @[@"call", @"dome", @"pollen", @"twin"] : @[@""];
+    if ([scenario isEqualToString:@"--board"]) trips = @[@"copy", @"cargo", @"tower"];
     if ([scenario isEqualToString:@"--salvage"]) trips = @[@"pact", @"core"];
     if ([scenario isEqualToString:@"--shift"]) trips = @[@"master", @"workshop"];
     if ([scenario isEqualToString:@"--shuttle"]) trips = @[@"cargo", @"flight"];

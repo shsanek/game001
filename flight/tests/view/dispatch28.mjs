@@ -29,8 +29,17 @@ export function dispatchPort(g,F,seed,district,origin=F.START_FOUNDERS){
       for(let n=0;n<40&&!pending()&&ship(F.UNDERWAY);++n)tick()
       if(pending()||read(F.DOCKED)!==port)continue
       send(F.PORT,1)
-      if(g.readGame(F.JOB,F.JOB_URBAN,F.JOB_DISTRICTS)!==mask)throw Error('Port mask mismatch')
-      return {system,port,mask}
+      // Each client visits all viable districts in at most two service
+      // cycles. Camp in port using actual rations and payroll.
+      for(let day=0;day<16;day++){
+        for(const kind of [F.JOB_DOWNLOAD,F.JOB_SHUTTLE])if(g.readGame(F.JOB,kind,F.JOB_DISTRICT)===district)
+          return {system,port,mask,kind,day:read(F.WORLD_DAY)}
+        send(F.PORT)
+        send(F.CAMP)
+        while(read(F.CAMP_TICKS)&&!pending())tick()
+        if(pending())break
+        send(F.PORT,1)
+      }
     }
   }
   throw Error('Could not reach district '+district+' in world '+seed)

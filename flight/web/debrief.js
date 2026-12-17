@@ -54,7 +54,7 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
     teams[0][2]?'Часть отряда добралась до края поля.':'Весь отряд покинул поле.']
   const wildlife=read(F.GROUND_PLANET)>=0
   if(wildlife)reasons[F.VICTORY]=teams[1][1]?'Стая рассеялась.':'Стая побеждена.'
-  if(read(F.URBAN_KIND)>=0){
+  if(read(F.URBAN_KIND)>=0&&game.readGame(F.JOB,-1,F.DATA_CELL)<0&&game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)<0){
     labels[F.VICTORY]='Район под контролем'
     reasons[F.VICTORY]=urbanAreas[read(F.URBAN_KIND)][3]+(voyage?' В порту сдайте заказ за '+game.readGame(F.JOB,-1,F.JOB_DUE)+' кр.':'')
     if(outcome!==F.VICTORY)reasons[outcome]+=' Пульт остался у пиратов.'
@@ -79,6 +79,7 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
     if(outcome!==F.VICTORY)reasons[outcome]+=' Смену вывести не удалось.'
   }
   if(salvageRead(F.SALVAGE_PAD)>=0)salvageDebrief(outcome,labels,reasons)
+  storyAftermath(outcome,labels,reasons)
   hullReport()
   const wreck=defendingDeck()&&!hullStatus(F.HULL_AFTER)
   if(wreck)labels[outcome]='Корабль потерян'

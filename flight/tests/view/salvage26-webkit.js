@@ -28,9 +28,8 @@ window.uiTest=(()=>{
     }
     click('#dock')
     click('#portOrders')
-    click('.jobSpecial summary')
     click('[data-job="6"]')
-    check($('portJobs').innerText.includes('Право на лом'),'Posting')
+    check($('portJobs').innerText.includes('Снять детали с сухогруза'),'Posting')
   }
   function settle(){
     Object.defineProperty(document,'hidden',{value:false,configurable:true})

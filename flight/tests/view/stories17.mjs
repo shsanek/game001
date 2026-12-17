@@ -1,4 +1,7 @@
 import {loadPage,store} from './packed.mjs'
+import {runInNewContext} from 'node:vm'
+import {readFileSync as file} from 'node:fs'
+const play=runInNewContext(file('tests/view/story-play29.js','utf8')+';storyPlay29')
 import assert from 'node:assert/strict'
 
 // Actual packed handlers, journal and storage. All routes, including the
@@ -35,7 +38,13 @@ for(const size of [[612,672],[1440,900]]){
           }
           continue
         }
-        if(!ship(F.UNDERWAY)&&read(F.DESTINATION)<0)return
+        if(!ship(F.UNDERWAY)&&read(F.DESTINATION)<0){
+          if(id!==F.STORY_CONVOY||story(F.STORY_PHASE)!==F.STORY_RIGHT)return
+          // The patrol can be away from its base after the first hunt.
+          if(game.readGame(F.FLEET,story(F.STORY_GOAL)&255,F.FLEET_VISIBLE))click('jobRoute')
+          else if(ship(F.PAUSED))key('Space')
+          continue
+        }
         if(ship(F.PAUSED)){
           if($('jobDestination').textContent?.includes('Догнать'))click('jobRoute')
           else key('Space')
@@ -50,36 +59,55 @@ for(const size of [[612,672],[1440,900]]){
         assert.ok(!$('jobRoute').hidden)
         click('jobRoute')
       }
-      assert.equal(read(F.PORT_OPEN),1)
+      assert.equal(read(F.PORT_OPEN),1,[id,choice,story(F.STORY_PHASE),story(F.STORY_GOAL),read(F.DOCKED),read(F.WORLD_DAY),read(F.CREDITS),$('jobDestination').textContent].join(' . '))
       assert.equal(story(F.STORY_HERE),1)
     }
     click('titleNew');click(id===1?'originFounders':'originSettlers');click('startWorld')
     click('flightRate');click('flightRate')
     click('firstPort');fly();click('dock');click('portOrders')
-    assert.equal(rows('jobChoice').length,7)
-    assert.equal(rows('jobList')[0].children.length,5)
-    assert.equal(rows('jobSpecial').length,1)
-    const extras=nodes(rows('jobSpecial')[0]).filter(e=>e.className==='jobChoice')
+    const offers=()=>rows('jobChoice').filter(e=>e.getAttribute('data-story')!==undefined)
+    assert.equal(rows('jobList').length,1)
+    assert.equal(rows('jobList')[0].children.length,7)
+    assert.equal(rows('jobSpecial').length,0)
+    const extras=rows('jobChoice').filter(e=>[F.JOB_SHIFT,F.JOB_SALVAGE].includes(e.getAttribute('data-job')))
     assert.equal(extras.length,2)
-    assert.match(extras[0].innerHTML,/Последняя смена/)
-    assert.match(extras[1].innerHTML,/Право на лом/)
-    assert.equal(rows('storyCard').length,F.STORY_COUNT)
-    const title=rows('storyCard')[id].innerHTML.split('<span>')[1].split('<small>')[0]
+    assert.ok(extras.some(e=>e.innerHTML.includes('Вывести рабочих из цеха')))
+    assert.ok(extras.some(e=>e.innerHTML.includes('Снять детали с сухогруза')))
+    assert.equal(offers().length,0)
+    click('portBack')
+    const source=play(game,F,id),earned=read(F.REWARDS)
+    paint();click('portOrders')
+    assert.equal(offers().length,1)
+    assert.equal(story(F.STORY_SOURCE),source)
+    assert.equal(story(F.STORY_DAY),read(F.WORLD_DAY))
+    const title=['Ушли без огней','Соль для спящих','Лишний голос','Смена под землёй'][id]
     const before=snapshot()
-    press('storyCard',id)
-    assert.match(rows('jobHelp')[0].innerHTML,/зависит от выбора/)
+    press('jobChoice',rows('jobChoice').findIndex(e=>e.getAttribute('data-story')===id))
+    assert.ok(rows('jobPlace')[0].innerHTML.includes(title))
+    assert.match(rows('jobHelp')[0].innerHTML,id===F.STORY_ECHO?/терминал три раунда/:/зависит от выбора/)
     if(id===1)assert.match(rows('jobHelp')[0].innerHTML,/Криосоль стоит 435 кр.*45 кр. на жалованье/)
     assert.deepEqual(snapshot(),before)
     press('jobMain')
     assert.equal(story(F.STORY_ACTIVE),id)
-    assert.equal(snapshot()[4],41)
+    assert.equal(snapshot()[4],id===3?56:61)
     resume()
-    press('storyAbandon');click('portBack')
+    press('jobCancel');click('portBack')
     assert.equal(story(F.STORY_ACTIVE),id)
     toGoal()
     if(id===1){
       press('jobMain')
       assert.equal(read(F.TRADE_LOAD),1)
+    }
+    if(id===F.STORY_ECHO){
+      assert.equal(story(F.STORY_STAGE),F.STORY_STAGE_ECHO)
+      assert.equal(rows('storyOption').length,0)
+      press('jobMain')
+      assert.equal(read(F.SCENARIO),F.TACTICAL)
+      if(!$('skipLanding').hidden)click('skipLanding')
+      click('voyageAuto');click('confirmRetreat')
+      assert.equal(read(F.OUTCOME),F.VICTORY)
+      click('backToMap');paint();click('jobRoute')
+      assert.equal(story(F.STORY_RESULT),3)
     }
     assert.equal(rows('storyOption').length,2)
     assert.match(rows('storyOption')[0].innerHTML,/Известность.*Отношения/)
@@ -97,19 +125,19 @@ for(const size of [[612,672],[1440,900]]){
     }else press('jobMain')
     assert.equal(story(F.STORY_PHASE),[F.STORY_END_A,F.STORY_END_B,F.STORY_WRONG][choice])
     assert.equal(story(F.STORY_ACTIVE),-1)
-    assert.equal(read(F.REWARDS),story(F.STORY_PAY))
+    assert.equal(read(F.REWARDS),earned+story(F.STORY_PAY))
     assert.equal(read(F.TRADE_LOAD),0)
     if(id===1)assert.equal(read(F.TRADE_SALES),story(F.STORY_RESALE))
     resume()
     press('jobMain')
-    assert.equal(rows('storyCard').length,F.STORY_COUNT-1)
-    assert.ok(!rows('storyCard').some(e=>e.innerHTML.includes(title)))
+    assert.equal(offers().length,0)
+    assert.ok(!offers().some(e=>e.getAttribute('data-story')===id))
     click('portBack')
     assert.ok(nodes($('portType')).some(e=>e.className==='storyNews'))
     click('leavePort');paint()
     key('KeyJ')
     assert.ok($('records').innerHTML.includes(title))
-    assert.match($('records').innerHTML,/Завершённые истории/)
+    assert.match($('records').innerHTML,/Журнал заказов/)
     assert.ok($('jobRoute').hidden)
   }
 }

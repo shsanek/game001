@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync as file} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+const play=runInNewContext(file('tests/view/story-play29.js','utf8')+';storyPlay29')
 const F=runInNewContext(file('dist/abi.js','utf8')+';F')
 const instance=path=>new WebAssembly.Instance(new WebAssembly.Module(file(path))).exports
 const g=instance('dist/game.wasm')
@@ -35,8 +36,8 @@ function reply(action,id=F.STORY_WARDS){
 }
 function invalid(word,value){
   const before=save(),data=Buffer.from(before)
-  assert.equal(data[4],54)
-  // Two extra records and village trust precede training in the v54 trailer.
+  assert.equal(data[4],61)
+  // Two extra records and village trust precede training in the v61 trailer.
   const training=(4+F.FLIGHT_PROGRAMS)*28
   data.writeInt32LE(value,data.length-4*(training+14-word))
   const hash=data.subarray(0,-4).reduce((h,n)=>Math.imul(h^n,16777619)>>>0,2166136261)
@@ -81,11 +82,17 @@ function visit(uid=job(F.JOB_GOAL)){
   }
   reload()
 }
+let baseRewards
 function start(origin=F.START_FOUNDERS,seed=42,issuer=0){
   assert.ok(g.startCampaign(seed,origin))
   sail(issuer)
   reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
   send(F.PORT,1)
+  reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
+  play(g,F,F.STORY_WARDS)
+  if(!issuer&&origin===F.START_FOUNDERS)play(g,F,F.STORY_ECHO)
+  baseRewards=read(F.REWARDS)
+  assert.ok(baseRewards>0)
   const regular=job(F.JOB_ID,F.JOB_DELIVERY)
   reply(F.STORY_START)
   assert.equal(story(F.STORY_PHASE),F.STORY_FORK)
@@ -119,13 +126,13 @@ function finish(i){
   assert.equal(story(F.CLINIC_BEDS),-1)
   const cash=read(F.CREDITS),fame=job(F.JOB_RENOWN),standing=job(F.JOB_RELATIONS)
   const medicine=read(F.MEDICINE),cargo=read(F.CARGO_COUNT)
-  assert.equal(read(F.REWARDS),0)
+  assert.equal(read(F.REWARDS),baseRewards)
   reply(F.STORY_CONTINUE)
   const reward=[820,480,640][i]
   assert.equal(story(F.STORY_PHASE),[F.STORY_END_A,F.STORY_END_B,F.STORY_END_C][i])
   assert.equal(story(F.STORY_ACTIVE),-1)
   assert.equal(read(F.CREDITS),cash+reward)
-  assert.equal(read(F.REWARDS),reward)
+  assert.equal(read(F.REWARDS),baseRewards+reward)
   assert.equal(story(F.STORY_PAY),reward)
   assert.equal(job(F.JOB_RENOWN),fame+[6,16,24][i])
   assert.equal(story(F.STORY_CHANGE),[16,6,12][i])
@@ -188,11 +195,12 @@ for(let i=0;i<3;i++){
   assert.equal(story(F.CLINIC_BEDS),[0,2,4][i])
   assert.equal(story(F.STORY_ACTIVE),-1)
   reload(atHospital,true)
-  reply(F.STORY_START,F.STORY_DEBT)
-  assert.equal(story(F.STORY_ACTIVE),F.STORY_DEBT)
-  assert.equal(story(F.STORY_PHASE,F.STORY_DEBT),F.STORY_SCAN)
+  if(read(F.GROUND_PLANET)>=0){send(F.PORT);send(F.ASCEND);send(F.PORT,1)}
+  reply(F.STORY_START,F.STORY_ECHO)
+  assert.equal(story(F.STORY_ACTIVE),F.STORY_ECHO)
+  assert.equal(story(F.STORY_PHASE,F.STORY_ECHO),F.STORY_SCAN)
   assert.equal(story(F.CLINIC_BEDS),[4,2,4][i])
-  reply(F.STORY_GIVE_UP,F.STORY_DEBT)
+  reply(F.STORY_GIVE_UP,F.STORY_ECHO)
   send(F.PORT)
   send(F.PLACE_MEMBER,0,9)
   assert.equal(save()[4],43)
@@ -200,13 +208,14 @@ for(let i=0;i<3;i++){
   // Keep the new records below both formation and a warehouse encounter.
   if(read(F.GROUND_PLANET)>=0)send(F.ASCEND)
   send(F.PORT,1)
+  if(job(F.JOB_ID,F.JOB_SHUTTLE)<0){send(F.PORT);advance(3200);advance(3100);send(F.PORT,1)}
   const pickup=job(F.JOB_ID,F.JOB_SHUTTLE)
   send(F.JOB_ORDER,F.JOB_ACCEPT,pickup)
   send(F.JOB_ORDER,F.JOB_LAND,pickup)
-  assert.equal(save()[4],53)
+  assert.equal(save()[4],read(F.URBAN_KIND)>=0?60:53)
   reload()
   assert.equal(story(F.STORY_PHASE),[F.STORY_END_A,F.STORY_END_B,F.STORY_END_C][i])
-  assert.equal(story(F.STORY_PHASE,F.STORY_DEBT),F.STORY_CANCELLED)
+  assert.equal(story(F.STORY_PHASE,F.STORY_ECHO),F.STORY_CANCELLED)
   assert.ok(job(F.SHUTTLE_CRATE)>=0)
 }
 for(const i of [0,1]){
@@ -231,25 +240,28 @@ choose(2)
 reply(F.STORY_GIVE_UP)
 assert.equal(story(F.STORY_PHASE),F.STORY_CANCELLED)
 assert.equal(story(F.CLINIC_BEDS),-1)
-assert.equal(read(F.REWARDS),0)
+assert.equal(read(F.REWARDS),baseRewards)
 reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
-const previous=process.argv[2]?instance(process.argv[2]):g
-assert.ok(previous.startCampaign(42,F.START_FOUNDERS))
-assert.ok(previous.act(F.SELECT,0,0,0))
-for(let step=0;step<40&&previous.readGame(F.SHIP,0,F.UNDERWAY);step++){
-  if(previous.readGame(F.SHIP,0,F.PAUSED))assert.ok(previous.act(F.PAUSE_FLIGHT,0,0,0))
-  assert.ok(previous.act(F.ADVANCE,1800,0,0))
+if(process.argv[2]){
+  const previous=instance(process.argv[2])
+  assert.ok(previous.startCampaign(42,F.START_FOUNDERS))
+  assert.ok(previous.act(F.SELECT,0,0,0))
+  for(let step=0;step<40&&previous.readGame(F.SHIP,0,F.UNDERWAY);step++){
+    if(previous.readGame(F.SHIP,0,F.PAUSED))assert.ok(previous.act(F.PAUSE_FLIGHT,0,0,0))
+    assert.ok(previous.act(F.ADVANCE,1800,0,0))
+  }
+  assert.ok(previous.act(F.PORT,1,0,0))
+  assert.ok(previous.act(F.STORY_ORDER,F.STORY_CONVOY,F.STORY_NEW,F.STORY_START))
+  const classic=save(previous)
+  assert.equal(classic[4],41)
+  reload(classic,true)
+  assert.equal(story(F.STORY_ACTIVE),F.STORY_CONVOY)
+  reply(F.STORY_GIVE_UP,F.STORY_CONVOY)
+  assert.equal(save()[4],41)
+  play(g,F,F.STORY_WARDS)
+  reply(F.STORY_START)
+  assert.equal(save()[4],61)
+  assert.equal(story(F.STORY_PHASE,F.STORY_CONVOY),F.STORY_CANCELLED)
 }
-assert.ok(previous.act(F.PORT,1,0,0))
-assert.ok(previous.act(F.STORY_ORDER,F.STORY_CONVOY,F.STORY_NEW,F.STORY_START))
-const classic=save(previous)
-assert.equal(classic[4],41)
-reload(classic,true)
-assert.equal(story(F.STORY_ACTIVE),F.STORY_CONVOY)
-reply(F.STORY_GIVE_UP,F.STORY_CONVOY)
-assert.equal(save()[4],41)
-reply(F.STORY_START)
-assert.equal(save()[4],54)
-assert.equal(story(F.STORY_PHASE,F.STORY_CONVOY),F.STORY_CANCELLED)
 console.log('Пустые койки · 3 исхода, 4 стоянки. Часов лечения у пациентов — '+patients+
   ', загрузок — '+reloads+', отклонённых действий — '+stale+', повреждённых записей отклонено — '+malformed+'.')

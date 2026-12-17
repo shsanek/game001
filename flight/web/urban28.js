@@ -1,5 +1,9 @@
 // The same district names and control points appear in training, the
 // signed posting, the tactical chart and the return receipt.
+const urbanTasks=[
+  'Освободить диспетчерскую','Найти список эвакуированных','Вернуть питание доку','Открыть подачу воды',
+  'Запустить насос','Остановить кран','Восстановить сигнал Ирт','Запустить лифты'
+]
 const urbanAreas=[
   ['Деловой центр','Диспетчерская','Пираты заняли диспетчерскую. Пассажирские шаттлы заперты на посадочных площадках.','Диспетчеры дали разрешение на вылет.'],
   ['Военные руины','Лазарет','С войны с Ирт у лазарета лежит разбитый медмодуль. Найдите список эвакуированных.','Семьи получили списки эвакуированных.'],
@@ -10,19 +14,18 @@ const urbanAreas=[
   ['Район Ирт','Резонатор','Пираты заглушили старый ретранслятор Ирт. Верните сигнал, чтобы диспетчер увидел посадочные маяки.','Сигнал вернулся.'],
   ['Небоскрёб','Верхний пульт','Лифты встали между этажами. От шлюза на 41-м поднимитесь по жёлтым лестницам к пульту на 43-м.','Лифты снова в движении.']
 ]
-// The practice picker only checks installed maps. A campaign posting
-// additionally supplies the mask of districts at that particular port.
-function urbanChoices(mask=255){
-  return urbanAreas.map((_,i)=>i).filter(i=>(mask&(1<<i))&&game.readGame(F.GAME,i,F.URBAN_AVAILABLE)===1)
+// Practice always offers every installed map.
+function urbanChoices(){
+  return urbanAreas.map((_,i)=>i).filter(i=>game.readGame(F.GAME,i,F.URBAN_AVAILABLE)===1)
 }
-function urbanPanel(locate){
+function urbanPanel(locate,active){
   const button=$('urbanFocus'),pin=$('urbanPin')
   const tile=(id,k)=>game.readGame(F.TILE,id,k)
   button.onclick=()=>locate(read(F.URBAN_GOAL))
   function refresh(){
     const area=read(F.URBAN_KIND),target=read(F.URBAN_GOAL)
-    $('urbanGuide').hidden=area<0
-    button.hidden=pin.hidden=area<0||!!read(F.OUTCOME)||!!read(F.WITHDRAWING)
+    $('urbanGuide').hidden=!active
+    button.hidden=pin.hidden=!active||!!read(F.OUTCOME)||!!read(F.WITHDRAWING)
     if(button.hidden)return
     const owner=tile(target,F.OCCUPANT)
     const held=owner>=0&&owner<read(F.BATTLE_LIMIT)&&game.readGame(F.UNIT,owner,F.MORALE)!==F.FLEEING

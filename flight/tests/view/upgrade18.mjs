@@ -106,6 +106,6 @@ for(const origin of [old.START_FOUNDERS,old.START_COURIERS,old.START_SETTLERS]){
     assert.equal(r(F.DOCKED),0)
     assert.equal(r(F.CAMPAIGN_ORIGIN),origin)
     assert.equal(game.readGame(F.JOB,-1,F.JOB_ID),job(old.JOB_ID))
-    console.log(release+' → 28 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
+    console.log(release+' → 29 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
   }
 }

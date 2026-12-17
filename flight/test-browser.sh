@@ -7,6 +7,7 @@ node tests/core/packs18.mjs
 node tests/core/encounters20.mjs
 node tests/core/fleet22.mjs
 node tests/core/irt23.mjs
+node tests/core/storyflow29.mjs
 for suite in cities18 towns17 ground-mesh formation18 crew crew17 fauna graph19 \
              trade17 start17 stories17 foes17 pressure18 objectiveai20 \
              colonies21 inhabitants21 boarding22 download22 hull23 \
@@ -20,7 +21,7 @@ node tests/view/shift26.mjs
 node tests/view/salvage26.mjs
 node tests/view/vessels27.mjs
 node tests/view/fixtures27.mjs
-for suite in urban28 transit28 ruins28 outskirts28 tower28 war28 risks28 seams28; do
+for suite in urban28 transit28 ruins28 outskirts28 tower28 war28 risks28 seams28 venues29; do
     node "tests/view/$suite.mjs"
 done
 before=${1:-build/before18/dist}
@@ -44,11 +45,11 @@ node tests/view/layout19.mjs "$@"
 ./tests/view/webkit.sh
 for scene in cities packs formation graph mist pressure market start stories watch nest flagship \
              colonies inhabitants boarding fleet download hull irt \
-             levels pipes props tempo shuttle wards debt shift salvage vessels urban transit tower; do
+             levels pipes props tempo shuttle wards debt shift salvage vessels urban transit tower board; do
     ./build/webkit "--$scene"
 done
 
-for suite in ruins28 outskirts28 war28 risks28 seams28; do
+for suite in ruins28 outskirts28 war28 risks28 seams28 storyflow29; do
     "./tests/view/$suite-webkit.sh"
 done
 

@@ -39,10 +39,13 @@ window.uiTest=(()=>{
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click('#originFounders');click('#startWorld');click('#firstPort')
     fly();click('#dock')
+    storyPlay29(game,F,F.STORY_DEBT)
+    click('#leavePort');journey.save();update();paint();click('#dock')
     check($('portType').innerText.includes('Рея'),'Seller at berth')
+    const baseline=read(F.REWARDS)
     yield 'berth'
     click('#portOrders')
-    click('.storyCard:nth-child('+(F.STORY_DEBT+1)+')')
+    click('[data-story="'+F.STORY_DEBT+'"]')
     check(body().includes('Долг за «Веспер»'),'Wrong hull')
     yield 'claim'
     main();leg()
@@ -57,20 +60,20 @@ window.uiTest=(()=>{
     yield 'clerk'
     click('.storyOption:first-child')
     leg();main()
-    check(get(F.STORY_PHASE)===F.STORY_END_A&&read(F.REWARDS)===80,'Port contact')
+    check(get(F.STORY_PHASE)===F.STORY_END_A&&read(F.REWARDS)===baseline+80,'Port contact')
     yield 'contact'
     main()
-    click('.jobChoice:nth-child(2)')
+    click('[data-job="'+F.JOB_DELIVERY+'"]')
     check(body().includes('доплата Реи'),'Repeat offer')
     yield 'bonus'
     click('#portBack');click('#portBack');click('#leavePort')
-    check(journey.loadManual()&&get(F.STORY_PHASE)===F.STORY_FORK&&read(F.REWARDS)===0,'Manual load')
+    check(journey.loadManual()&&get(F.STORY_PHASE)===F.STORY_FORK&&read(F.REWARDS)===baseline+0,'Manual load')
     paint();click('#jobRoute')
     click('.storyOption:last-child')
     leg();main()
-    check(get(F.DEBT_BALANCE)===240&&read(F.REWARDS)===320,'New loan')
+    check(get(F.DEBT_BALANCE)===240&&read(F.REWARDS)===baseline+320,'New loan')
     yield 'loan'
-    main();click('.jobChoice:nth-child(2)');main()
+    main();click('[data-job="'+F.JOB_DELIVERY+'"]');main()
     check(job(F.JOB_KIND)===F.JOB_DELIVERY&&get(F.DEBT_BALANCE)===240,'Loan touched at signing')
     leg()
     const due=job(F.JOB_DUE),before=read(F.REWARDS)

@@ -4,7 +4,7 @@ const storyRead=(key,id=-1)=>game.readGame(F.STORY,id,key)
 const storyIds=Array.from({length:F.STORY_COUNT},(_,i)=>i)
 const storyData=[
   {
-    title:'Ушли без огней',tag:'Спуск или погоня',voice:'Мара · диспетчер',
+    title:'Ушли без огней',voice:'Мара · диспетчер',
     seal:'M3 23l8-6 7 3 11-8m-23 2 6-5 5 2m4 0 6-7m0 0v5m0-5h-5M4 27l8-5 6 3 10-7',
     open:'«Конвой шёл на посадку с фильтрами для купола. Разом погасли все четыре судна. На башне осталась запись последних секунд».',
     ask:'Запросить запись у башни',
@@ -19,7 +19,7 @@ const storyData=[
       'Под куполом снова можно дышать. В зале прилёта висят девять портретов. На каждом жёлтая лента.'],
     rumours:['Башня зажгла огонь для спасённых','Фильтры работают. Девять семей ждут вестей']
   },{
-    title:'Соль для спящих',tag:'Рынок и дефицит',voice:'Лея · врач',
+    title:'Соль для спящих',voice:'Лея · врач',
     seal:'M16 3v26M5 10l22 12M5 22l22-12M10 6l6 5 6-5M10 26l6-5 6 5M3 16l7-1-2-7m21 8-7 1 2 7M8 24l2-7-7-1m26 0-7-1 2-7',
     open:'«У нас двадцать коек, а холода осталось на шесть. Купите партию криосоли на ледниках. Я попробую собрать деньги».',
     ask:'Встретить врача на ледниках',
@@ -32,7 +32,7 @@ const storyData=[
       'Хранитель прислал под стеклом первую веточку груши. Лея больше не отвечает. В эфире клиники читают имена.'],
     rumours:['Клиника сняла аварийный режим','В холодном саду распустились почки']
   },{
-    title:'Лишний голос',tag:'Разведка и эфир',voice:'Сев · звукорежиссёр',
+    title:'Лишний голос',voice:'Сев · звукорежиссёр',
     seal:'M3 15v2m4-8v14m4-17v20m5-15v10m5-18v26m4-21v16m4-12v8',
     open:'«В первой экспедиции было сорок человек. Я насчитал сорок один голос. Найдите старый зонд „Эхо“. Сверим дорожки».',
     ask:'Отнести запись в студию',
@@ -45,7 +45,7 @@ const storyData=[
       'Секретарь стирает дорожку при вас. В новом издании летописи снова сорок голосов. Сев уходит со станции.'],
     rumours:['У антенны ищут родных по снимкам','Управа закрыла архив переселенцев']
   },{
-    title:'Смена под землёй',tag:'Сигналы и шифр',voice:'Ника · горный мастер',
+    title:'Смена под землёй',voice:'Ника · горный мастер',
     seal:'M4 7h24M8 7l4 19h8l4-19M12 12l8 3-7 3 6 3-5 3M5 11l-2 6m24-6 2 6',
     open:'«Шахту закрыли лет восемь назад. Сегодня кто-то позвонил снизу. Поезжайте на пост. Там чудом уцелела лента».',
     ask:'Прослушать ленту на посту',
@@ -58,7 +58,7 @@ const storyData=[
       'В столице списали подъёмник. Ника оставляет рацию на посту. По ночам там всё ещё слышно три звука.'],
     rumours:['Старый мастер требует плату за восемь лет','Пост закрыт по решению хозяина']
   },{
-    title:'Пустые койки',tag:'Две больницы',voice:'Ива · дежурный врач',
+    title:'Пустые койки',voice:'Ива · дежурный врач',
     seal:'M3 9v19m26 0V15l-4-2H15v8m-12 3h26M3 20h26M7 16h5v4H7zM18 2v8m-4-4h8',
     open:'«Мы застелили койки, а больных отправляем домой. Ночью украли оба ящика лекарств. Маяк под крышкой ещё работает. Вернёте их?»',
     ask:'Найти ящики по сигналу маяка',
@@ -90,7 +90,9 @@ function storyScene(id){
   const branch=Number([F.STORY_RIGHT,F.STORY_HOME_B,F.STORY_END_B].includes(p))
   const salt=id===F.STORY_SALT,missing=salt&&get(F.STORY_SALT_LOT)<0,here=get(F.STORY_HERE)===1
   const price=get(F.STORY_PAY),a=get(F.STORY_PAY_A),b=get(F.STORY_PAY_B)
-  const pay=(price||Math.min(a,b)+'–'+Math.max(a,b))+' кр.'
+  const fees=id===F.STORY_WARDS?[a,b,get(F.STORY_PAY_C)]:[a,b]
+  const low=Math.min(...fees),high=Math.max(...fees)
+  const pay=(price||low+'–'+high)+' кр.'
   const scan=(dest>>8&255)===F.SIGNAL,home=p===F.STORY_HOME_A||p===F.STORY_HOME_B
   const intro=p<=F.STORY_FORK,fork=p===F.STORY_FORK&&here&&!missing
   const task=missing?'Купить 1 партию криосоли':scan?'Обследовать зонд':fork?'Выбрать, кому помочь':intro?story.ask:
@@ -98,7 +100,7 @@ function storyScene(id){
   const line=fork?story.fork:home&&story.finals?story.finals[branch]:intro?(id===F.STORY_ECHO&&!scan&&p!==F.STORY_NEW?
     '«Нашёл дорожку. Увеличьте громкость. Между двумя ударами сердца кто-то произносит моё имя».':story.open):story.lines[branch]
   const stage=p===F.STORY_NEW?'Предложение':scan?'Поиск':missing?'Снабжение':fork?'Решение':home?'Возвращение':here?'На месте':intro?'На связи':'В пути'
-  const scene={get,story,p,dest,branch,salt,missing,here,pay,task,line,stage,fork}
+  const scene={get,story,p,dest,branch,low,salt,missing,here,pay,task,line,stage,fork}
   if(id===F.STORY_WARDS){
     if(fork)scene.task='Решить, кому отдать лекарства'
     if(home)scene.branch=2
@@ -112,6 +114,11 @@ function storyScene(id){
       scene.line=here?'Кладовщица отодвигает решётку. «Врач уже звонила. За доставку вам заплатят в больнице».':story.lines[2]
     }
   }
+  if(id===F.STORY_ECHO&&get(F.STORY_STAGE)===F.STORY_STAGE_ECHO){
+    scene.task='Скопировать оригинал записи'
+    scene.line='Сев ждёт в студии. Займите терминал и удерживайте точку три раунда.'
+    scene.fork=false
+  }
   if(id===F.STORY_DEBT)return debtScene(scene)
   return scene
 }
@@ -119,9 +126,11 @@ function storyEnd(id){
   const get=key=>storyRead(key,id),p=get(F.STORY_PHASE),branch=p===F.STORY_END_C?2:Number(p===F.STORY_END_B)
   const s=storyData[id],fee=get(F.STORY_PAY),sale=get(F.STORY_RESALE),delta=get(F.STORY_CHANGE),fame=get(F.STORY_RENOWN)
   const wrong=p===F.STORY_WRONG,failed=p===F.STORY_LOST,closed=p===F.STORY_CANCELLED
-  const headline=wrong?'Последний пуск':failed?'Связь потеряна':closed?'Отказ от задания':s.branches[branch]
-  const text=wrong?'Тормоз застывает на первом обороте. Из шахты доносится один короткий звонок. Больше на вызовы никто не отвечает.':
-    failed?'Рейс сорван. На частоте заказчика остался только шум.':closed?'Вы закрыли канал. Второй раз это задание не появится.':s.ends[branch]
+  const headline=wrong?'Последний пуск':failed?'Связь потеряна':closed?'Отмена заказа':s.branches[branch]
+  const captured=id===F.STORY_ECHO&&failed?get(F.STORY_RESULT):0
+  const text=captured<0?'В студии удалось скопировать '+Math.floor(100*(-1-captured)/3)+'% записи. Севу не хватило данных, чтобы восстановить дорожку.':
+    wrong?'Тормоз застывает на первом обороте. Из шахты доносится один короткий звонок. Больше на вызовы никто не отвечает.':
+    failed?'Рейс сорван. На частоте заказчика остался только шум.':closed?'Заказ отменён. Объявление снято навсегда.':s.ends[branch]
   const rumour=wrong?'Подъёмник замер между этажами':closed||failed?'':s.rumours[branch]
   const bill=(fee?'+'+fee+' кр.':'Без выплаты')+(id===F.STORY_SALT&&sale>0?' · Продажа +'+sale+' кр.':'')+
     (delta?' · Отношения '+storySigned(delta):'')+(fame?' · Известность '+storySigned(fame):'')
@@ -137,15 +146,12 @@ function storyEnd(id){
   if(id===F.STORY_DEBT&&!closed&&!failed)return debtEnd({headline,text,rumour,bill},branch)
   return {headline,text,rumour,bill}
 }
-function storyArchive(){
-  const ended=storyIds.filter(i=>storyRead(F.STORY_FINISHED,i)>0)
-  if(!ended.length)return ''
-  return '<details class="jobHistory"><summary>Завершённые истории · '+ended.length+'</summary>'+
-    ended.sort((a,b)=>storyRead(F.STORY_FINISHED,b)-storyRead(F.STORY_FINISHED,a)).map(i=>{
-      const end=storyEnd(i),uid=storyRead(F.STORY_GOAL,i)
-      return '<p>День '+storyRead(F.STORY_FINISHED,i)+' · <b>'+storyData[i].title+'</b> · '+end.headline+
-        (uid>=0?' · '+storyPlace(uid):'')+'<br>'+end.text+'<br>'+end.bill+'</p>'
-    }).join('')+'</details>'
+function storyReceipts(){
+  return storyIds.filter(i=>storyRead(F.STORY_FINISHED,i)>0).map(i=>{
+    const end=storyEnd(i),uid=storyRead(F.STORY_GOAL,i)
+    return {day:storyRead(F.STORY_FINISHED,i),text:'<b>'+storyData[i].title+'</b> · '+end.headline+
+      (uid>=0?' · '+storyPlace(uid):'')+'<br>'+end.text+'<br>'+end.bill}
+  })
 }
 const clinicPlaces=beds=>beds?beds+' койки':'нет мест'
 function clinicNote(){
@@ -173,45 +179,43 @@ function storyPortNews(){
   }
   return ended.length?storyEnd(ended[0]).rumour:''
 }
+function storyAction(id){
+  const scene=storyScene(id)
+  if(!scene.here)return 'Мой заказ'
+  if(scene.get(F.STORY_STAGE)===F.STORY_STAGE_ECHO)return 'Высадиться'
+  if(scene.missing)return 'Купить криосоль'
+  if(scene.fork||scene.p===F.STORY_SCAN||id===F.STORY_WARDS&&scene.p===F.STORY_HOME_A||
+     id===F.STORY_CONVOY&&scene.p===F.STORY_LEFT||id===F.STORY_SHAFT&&scene.p===F.STORY_LEFT)return 'К заказу'
+  return 'Сдать заказ'
+}
+function storyOffer(id){
+  const {get,dest,low,pay,task,missing}=storyScene(id)
+  const terms=[
+    'пропал конвой',missing?'за свой счёт · выкуп в порту':'соль на борту · выкуп в порту',
+    'защита терминала · 3 раунда','вызов из шахты','два ящика лекарств','спор о продаже «'+debtHull()+'»'
+  ]
+  return {icon:storySeal(id),task,place:storyPlace(dest),terms:terms[id],risk:get(F.STORY_RISK),amount:low,pay}
+}
 function storyJournal(id){
-  const {story,line,task,dest,here,pay,salt}=storyScene(id)
-  return '<strong>'+story.title+'</strong><p>'+task+' · '+storyPlace(dest)+'</p><p>'+line+'</p>'+
-    '<p>Награда '+pay+(salt?' и цена партии':'')+'</p>'+
+  const {get,line,task,dest,here,pay,salt}=storyScene(id)
+  return '<strong>Заказ · '+task+'</strong><p>'+storyPlace(dest)+' · К выплате '+pay+(salt?' и цена партии':'')+'</p>'+
+    '<p>'+line+'</p>'+(here?'':'<p>'+jobRiskLabel(get(F.STORY_RISK))+'</p>')+
     (atlas.flying||journey.pending()?'':'<section><button data-chart="jobGoal">На карте</button>'+
       '<button data-chart="jobRoute">'+(here?'В порт':'Вылететь')+'</button></section>')
 }
-function storyBoard(root,add,button,select){
-  const available=storyIds.filter(i=>storyRead(F.STORY_OFFERED,i)===1)
-  if(available.length){
-    add(root,'h4','storyTitle','Истории <small>Выбор меняет исход</small>')
-    const list=add(root,'nav','storyList')
-    list.setAttribute('aria-label','Истории')
-    for(const i of available){
-      const s=storyData[i]
-      button(list,'storyCard',storySeal(i)+'<span>'+s.title+'<small>'+s.tag+' · до '+
-        (i===F.STORY_DEBT?storyRead(F.STORY_PAY_A,i):Math.max(storyRead(F.STORY_PAY_A,i),storyRead(F.STORY_PAY_B,i)))+' кр.</small></span>',()=>select(i))
-    }
-    const local=game.readGame(F.JOB,-1,F.JOB_GRADE)>=0&&ground.active&&read(F.DOCKED)>0
-    add(root,'h4','storyTitle','Контракты <small>'+(local?'Местные заявки до поставки':'Обновление на рассвете')+'</small>')
-  }
-}
-
 function storyPanel(id,{root,add,button,commit,route,mode,change,select}){
   const {get,story,p,dest,branch,salt,missing,here,pay,task,line,stage,fork}=storyScene(id)
   const intro=p===F.STORY_NEW,ended=p>=F.STORY_END_A
-  const panel=add(root,'article','jobSheet storyPanel')
-  $('portBack').textContent=mode?'← Назад':intro||ended?'← К заказам':'← В порт'
-  $('portService').textContent=ended?'Итог':'История'
-  const heading=add(panel,'div','storyHeading')
-  add(heading,'div','storyBadge',storySeal(id))
-  const title=add(heading,'div','')
+  const panel=add(root,'article','jobSheet')
+  $('portBack').textContent=mode?'← К условиям':intro||ended?'← К заказам':'← В порт'
+  $('portService').textContent=ended?'Итог':intro?'Условия':'Мой заказ'
   const clinic=id===F.STORY_WARDS
   const voice=clinic&&fork?'Рута · фельдшер посёлка':
     clinic&&p===F.STORY_HOME_A&&here?'Склад резерва':
     id===F.STORY_CONVOY&&p===F.STORY_LEFT?'Радист конвоя':
     salt&&p===F.STORY_RIGHT?'Хранитель семян':story.voice
-  add(title,'small','',ended?'День '+get(F.STORY_FINISHED):stage+' · '+voice)
-  add(title,'h3','jobHeading',story.title)
+  if(ended)add(panel,'h3','jobHeading',story.title)
+  else jobHeader(panel,add,storySeal(id),voice,get(F.STORY_RISK),task,storyPlace(dest)+' · '+story.title)
   const controls=()=>add(panel,'div','jobControls')
   const help=text=>add(panel,'p','jobHelp',text)
   if(ended){
@@ -222,14 +226,23 @@ function storyPanel(id,{root,add,button,commit,route,mode,change,select}){
     return
   }
   const act=action=>()=>{if(!commit(F.STORY_ORDER,id,p,action))change('error')}
-  if(mode==='giveUp'){
-    help('Канал закроется навсегда. Выплаты не будет.')
+  if(mode==='giveUp'||mode==='decline'){
+    help('Объявление снимут навсегда. Выплаты не будет.')
     const row=controls()
-    button(row,'jobMain','Остаться на связи',()=>change(''))
-    button(row,'','Закрыть канал',act(F.STORY_GIVE_UP))
+    button(row,'jobMain','Назад',()=>change(''))
+    button(row,'',intro?'Отклонить':'Отменить заказ',act(F.STORY_GIVE_UP))
     return
   }
-  if(id===F.STORY_DEBT)return debtPanel({panel,add,button,act,controls,help,mode,route,change})
+  const cancel=row=>button(row,'jobCancel','Отменить заказ',()=>change('giveUp'))
+  const accept=()=>{
+    const row=controls()
+    button(row,'jobMain','Принять заказ',act(F.STORY_START))
+    button(row,'','Отказаться',()=>change('decline'))
+  }
+  const cause=intro&&storyReason(id)
+  if(cause)add(panel,'p','jobSituation',cause)
+  if(id===F.STORY_DEBT)return debtPanel({panel,add,button,act,controls,help,mode,route,cancel,accept})
+  if(storyLand(id,{panel,add,button,act,controls,help,cancel,commit}))return
   add(panel,'p','jobBody',line)
   if(mode==='error')help('Действие недоступно. Проверьте груз и текущую цель.')
   if(fork&&clinic){
@@ -268,28 +281,27 @@ function storyPanel(id,{root,add,button,commit,route,mode,change,select}){
     if(id===F.STORY_SALT)help('При сдаче через «Заказы» получатель выкупит одну партию по местной цене.')
     if(id===F.STORY_ECHO)help('Для передачи записи управе нужен межзвёздный перелёт. Запаситесь провизией.')
   }else{
-    const risk=here?0:get(F.STORY_RISK),hunt=(dest>>8&255)===F.FLEET
-    const legend=risk>0?(hunt?'Сила группы ':ground.satellite(dest)&&!ground.active?'Риск подлёта ':'Риск пути ')+'◆'.repeat(risk):here?'Вы на месте':'Сверьте маршрут'
-    const target=add(panel,'div','storyStep')
-    add(target,'span','',task+'<small>'+storyPlace(dest)+'</small>')
-    add(target,'b','',pay+(salt?' + продажа':'')+'<small>'+legend+'</small>')
+    const hunt=(dest>>8&255)===F.FLEET
+    add(panel,'div','storyStep','<span>'+(intro?'При сдаче':stage)+'</span><b>'+pay+(salt?' + продажа':'')+'</b>')
     if(intro){
       const price=missing&&!ground.active?tradeQuote(dest&255,F.BUY_PRICE,F.CRYOSALT):-1
       const wages=price>0?game.readGame(F.FORECAST,dest&255,F.PAYROLL):0
       const bill=price>0?' Криосоль стоит '+price+' кр.'+(wages?' Отложите ещё '+wages+' кр. на жалованье до покупки.':''):
         missing?' Покупка за свой счёт.':salt?' В трюме уже есть криосоль.':''
-      if(clinic)help('Клиника платит за лекарства. От вашего решения зависит, где экипаж сможет лечиться на стоянке.')
-      else help('Награда в конце истории зависит от выбора.'+bill)
-      button(controls(),'jobMain','Взяться за дело',act(F.STORY_START))
+      if(id===F.STORY_ECHO)help('В студии придётся удерживать терминал три раунда. Оплата зависит от выбора после боя.')
+      else if(clinic)help('Клиника платит за лекарства. От вашего решения зависит, где экипаж сможет лечиться на стоянке.')
+      else help('Оплата при сдаче зависит от выбора.'+bill)
+      accept()
       return
     }
+    const row=document.createElement('div')
+    row.className='jobControls'
     if(!here){
       if(clinic&&ground.active&&!ground.local(dest)&&!forecast(-1,F.CAN_ASCEND))help('Сначала вернитесь в столицу. Там снова нажмите на золотой ромб для взлёта.')
       if(hunt)help('Группа уходит от базы в патруль. При отступлении задание сорвётся.')
       if(ground.satellite(dest)&&!ground.local(dest))help(read(F.DOCKED)===ground.planetOf(dest)&&!ground.active&&read(F.SYSTEM_ID)===dest>>16?
         'Курс пройдёт по поверхности. По пути могут встретиться стаи.':'У планеты снова нажмите на золотой ромб для спуска.')
       if(salt&&!missing)help('Сдайте одну партию через «Заказы». Продажа на рынке не завершит задание.')
-      const row=controls()
       button(row,'jobMain','Вылететь к цели',()=>route(false))
       button(row,'','На карте',()=>route(true))
     }else if(missing){
@@ -298,11 +310,10 @@ function storyPanel(id,{root,add,button,commit,route,mode,change,select}){
       if(!stock)help('Склад пуст. Пополнение через '+quote(F.STOCK_REFRESH)+' сут.')
       else if(amount>read(F.CREDITS))help('Не хватает '+(amount-read(F.CREDITS))+' кр. Можно продать вещи на рынке или вернуться позже.')
       else if(!quote(F.CAN_BUY))help('Проверьте свободное место в трюме.')
-      const row=controls()
       button(row,'jobMain','Купить за '+amount+' кр.',()=>commit(F.BUY_CARGO,offer,amount,stock)).disabled=!quote(F.CAN_BUY)
       button(row,'','На рынок',()=>$('portMarket').onclick())
     }else if(clinic&&p===F.STORY_HOME_A){
-      button(controls(),'jobMain','Забрать резерв по заявке Ивы',act(F.STORY_CONTINUE))
+      button(row,'jobMain','Забрать резерв по заявке Ивы',act(F.STORY_CONTINUE))
     }else if(id===F.STORY_SHAFT&&!branch){
       const tones=['Гул · Звон · Свист','Звон · Свист · Гул','Свист · Гул · Звон']
       const tape=tones[get(F.STORY_AUDIO)].split(' · ').reverse().join(' · ')
@@ -313,11 +324,14 @@ function storyPanel(id,{root,add,button,commit,route,mode,change,select}){
     }else if(salt){
       const quote=get(F.STORY_RESALE)
       if(quote<=0)help('Порт больше не покупает криосоль. Спрос обновится на рассвете.')
-      else button(controls(),'jobMain','Сдать партию · '+pay+' + '+quote+' кр.',act(F.STORY_CONTINUE))
+      else button(row,'jobMain','Сдать партию · '+pay+' + '+quote+' кр.',act(F.STORY_CONTINUE))
     }else{
       const pickup=id===F.STORY_CONVOY&&p===F.STORY_LEFT
-      button(controls(),'jobMain',pickup?'Забрать девятерых':task+' · '+pay,act(F.STORY_CONTINUE))
+      button(row,'jobMain',pickup?'Забрать девятерых':'Сдать за '+pay,act(F.STORY_CONTINUE))
     }
+    cancel(row)
+    panel.append(row)
+    return
   }
-  button(panel,'storyAbandon','Отказаться от задания',()=>change('giveUp'))
+  cancel(controls())
 }

@@ -24,10 +24,16 @@ inline world::Meeting meeting(const world::Clock& clock){
 
 struct Sortie {
     int crate=-1,carrier=-1;
-    unsigned called=0;
+    unsigned called=0,deadline=0;
+    // The local client reserves the actual two ranks for the return
+    // shuttle. Some old street maps marked just the kerb as a dock.
+    void layout(field::Board& b,const jobs::Order& job){
+        deadline=ShuttleTerms(job).rounds;
+        if(job.district()>=0)for(int i=0;i<field::crew;i++)b.tiles[b.entry[i]].part=LOT_DOCK;
+    }
     bool active() const {return crate>=0;}
     bool arrived(unsigned round) const {return called && round>called;}
-    bool expired(unsigned round) const {return round>ShuttleTerms::rounds;}
+    bool expired(unsigned round) const {return round>deadline;}
     // The landing bay includes both ranks and the spare lane on either
     // side. This leaves free berths even with twelve deployed people.
     static bool pad(const field::Board& b,int p){
@@ -77,7 +83,7 @@ struct Sortie {
         int actor=s.active();
         if(unsigned(actor)>=field::crew || b.spirit[actor]==FLEEING || s.people[actor].stunned)return JOB_NONE;
         if(carrier<0)return b.positions[actor]==crate ? JOB_PICKUP : JOB_NONE;
-        if(!called && s.round<ShuttleTerms::rounds)return JOB_CALL;
+        if(!called && s.round<deadline)return JOB_CALL;
         return readyToLaunch(b,s.round) ? JOB_LIFTOFF : JOB_NONE;
     }
     void drop(const field::Board& b,int id){
@@ -99,9 +105,9 @@ struct Sortie {
     }
     bool valid(const field::Board& b,const turns::Schedule& s,bool retreating,bool flew) const {
         if(!b.validCell(crate) || b.tiles[crate].cover!=OPEN || called>s.round ||
-           called>=ShuttleTerms::rounds || carrier< -1 || carrier>=field::crew)return false;
+           called>=deadline || carrier< -1 || carrier>=field::crew)return false;
         if(carrier>=0 && (b.positions[carrier]!=crate || retreating || b.spirit[carrier]==FLEEING))return false;
-        if(!retreating && s.round>ShuttleTerms::rounds+1)return false;
+        if(!retreating && s.round>deadline+1)return false;
         return !flew || (!retreating && readyToLaunch(b,s.round));
     }
     // A runner retrieves the crate. Everyone else defends the bay. Ignore

@@ -10,7 +10,8 @@ const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('dist/game.
 const read=k=>g.readGame(F.GAME,0,k),active=()=>read(F.ACTIVE)
 const unit=(i,k)=>g.readGame(F.UNIT,i,k),tile=(i,k)=>g.readGame(F.TILE,i,k)
 const job=(k,i=-1)=>g.readGame(F.JOB,i,k)
-const offer=()=>job(F.JOB_ID,F.JOB_URBAN)
+const city=()=>job(F.JOB_DISTRICT,F.JOB_DOWNLOAD)>=0?F.JOB_DOWNLOAD:F.JOB_SHUTTLE
+const offer=()=>job(F.JOB_DISTRICT,city())<0?-1:job(F.JOB_ID,city())
 const act=(...args)=>assert.equal(g.act(...args),1,'command '+args)
 const data=()=>Buffer.from(new Uint8Array(g.memory.buffer,g.savePtr(),g.saveSize()))
 const rejected=(...args)=>{
@@ -45,12 +46,12 @@ function dock(seed,port=0){
   assert.equal(read(F.DOCKED),port)
   act(F.PORT,1)
 }
-function launch(kind=0){
-  const id=offer(),count=job(F.JOB_SIZE,F.JOB_URBAN)
+function launch(kind=job(F.JOB_DISTRICT,city())){
+  const id=offer(),count=job(F.JOB_SIZE,city())
   assert.ok(id>0&&count>0)
-  const before=read(F.CREDITS),reward=job(F.JOB_TOTAL,F.JOB_URBAN)
+  const before=read(F.CREDITS),reward=job(F.JOB_TOTAL,city())
   rejected(F.JOB_ORDER,F.JOB_ACCEPT,id,8)
-  act(F.JOB_ORDER,F.JOB_ACCEPT,id,kind)
+  act(F.JOB_ORDER,F.JOB_ACCEPT,id)
   assert.equal(job(F.JOB_DISTRICT),kind)
   assert.equal(job(F.JOB_TOTAL),reward)
   assert.equal(read(F.CREDITS),before+job(F.JOB_ADVANCE))
@@ -69,16 +70,20 @@ function finish({id,before,reward}){
   assert.equal(g.voyageAuto(),1)
   const success=read(F.OUTCOME)===F.VICTORY
   reload()
+  const transfer=job(F.JOB_KIND)===F.JOB_DOWNLOAD
   if(success){
-    const who=tile(read(F.URBAN_GOAL),F.OCCUPANT)
-    assert.ok(who>=0&&who<read(F.BATTLE_LIMIT)&&unit(who,F.MORALE)!==F.FLEEING)
+    if(transfer)assert.equal(job(F.DATA_PROGRESS),job(F.JOB_DURATION))
+    else{
+      assert.ok(job(F.SHUTTLE_CARRIER)>=0)
+      assert.equal(job(F.SHUTTLE_INSIDE),job(F.SHUTTLE_PRESENT))
+    }
   }
   act(F.RETURN_CREW)
   assert.equal(read(F.URBAN_KIND),-1)
   reload()
   if(success){
     act(F.PORT,1)
-    assert.equal(job(F.JOB_EVENT,0),F.JOB_REOPENED)
+    assert.equal(job(F.JOB_EVENT,0),transfer?F.JOB_COPIED:F.JOB_EXTRACTED)
     assert.equal(job(F.JOB_ACTION),F.JOB_CLAIM)
     act(F.JOB_ORDER,F.JOB_CLAIM,id)
     assert.equal(read(F.CREDITS),before+reward)
@@ -199,9 +204,10 @@ assert.notEqual(first.id,again.id)
 assert.notEqual(read(F.SEED),mapSeed)
 console.log('second battle',finish(again)?'won':'lost')
 dock(2)
-const other=job(F.JOB_ID,F.JOB_DOWNLOAD)
+const second=city()===F.JOB_DOWNLOAD?F.JOB_SHUTTLE:F.JOB_DOWNLOAD
+const other=job(F.JOB_ID,second)
 act(F.JOB_ORDER,F.JOB_DECLINE,offer())
-assert.ok(other>0&&job(F.JOB_ID,F.JOB_DOWNLOAD)===other)
+assert.ok(other>0&&job(F.JOB_ID,second)===other)
 dock(3)
 launch()
 for(let n=0;read(F.AUTOMATIC)&&n<15;n++)act(F.AUTO_STEP,active())

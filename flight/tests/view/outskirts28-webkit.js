@@ -63,13 +63,12 @@ window.uiTest=(()=>{
       journey.checkpoint();atlas.sync();update();paint()
     }
     click('#dock')
-    click('#portUrban')
-    $('urbanDistrict').value=String(kind)
-    $('urbanDistrict').dispatchEvent(new Event('change'))
-    check(+$('urbanDistrict').value===kind,'District')
-    yield 'order'
+    click('#portOrders')
+    check(!$('portUrban')&&!document.querySelector('#portJobs select'),'One board')
     const before=read(F.CREDITS)
-    click('.jobMain')
+    click('#portBack');click('#leavePort')
+    signedDistrict28(kind,check,click)
+    yield 'order'
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===kind,'District')
@@ -161,6 +160,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareDistrict28(kind)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

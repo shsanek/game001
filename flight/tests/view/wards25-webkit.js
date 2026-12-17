@@ -24,7 +24,7 @@ window.uiTest=(()=>{
     check(false,'Цель недоступна')
   }
   function arrive(){
-    click('.storyPanel .jobMain')
+    click('.jobSheet .jobMain')
     for(let i=0;i<10&&!read(F.PORT_OPEN);i++){
       travel()
       click('#jobRoute')
@@ -37,12 +37,14 @@ window.uiTest=(()=>{
     $('worldSeed').value='42'
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click(branch===1?'#originSettlers':'#originFounders');click('#startWorld');click('#firstPort');travel()
-    click('#dock');click('#portOrders')
+    click('#dock')
+    storyPlay29(game,F,F.STORY_WARDS)
+    click('#leavePort');journey.save();update();paint();click('#dock');click('#portOrders')
     if(!branch)yield 'board'
-    const pos=[...document.querySelectorAll('.storyCard')].findIndex(x=>x.innerText.includes('Пустые койки'))
-    click('.storyCard:nth-child('+(pos+1)+')')
+    click('[data-story="'+F.STORY_WARDS+'"]')
+    check($('portJobs').innerText.includes('Пустые койки'),'Открыта заявка больницы')
     if(!branch)yield 'offer'
-    click('.storyPanel .jobMain')
+    click('.jobSheet .jobMain')
     check(get(F.STORY_PHASE)===F.STORY_FORK,'Приём заказа')
     arrive()
     check(document.querySelectorAll('.clinicFork .storyOption').length===3,'Три варианта')
@@ -54,19 +56,19 @@ window.uiTest=(()=>{
       yield 'detour'
       arrive()
       yield 'depot'
-      click('.storyPanel .jobMain')
+      click('.jobSheet .jobMain')
       check(get(F.STORY_PHASE)===F.STORY_HOME_B,'Резерв')
       yield 'dispatch'
     }
     check(get(F.STORY_GOAL)===get(F.STORY_ISSUER),'Цель больницы')
     arrive()
     check(read(F.REWARDS)===total,'Ранняя выплата')
-    click('.storyPanel .jobMain')
+    click('.jobSheet .jobMain')
     check(get(F.STORY_PHASE)===[F.STORY_END_A,F.STORY_END_B,F.STORY_END_C][branch],'Итог')
     check(read(F.REWARDS)===total+get(F.STORY_PAY),'Начисление')
     check(document.querySelector('.jobReceipt').innerText.split('доверие').length===3,'Доверие в портах')
     yield trip
-    click('.storyPanel .jobMain')
+    click('.jobSheet .jobMain')
     click('#portBack')
     check(document.querySelector('.storyNews')?.innerText.includes('койки'),'Новость')
     if(!branch)yield 'news'
@@ -129,6 +131,7 @@ window.uiTest=(()=>{
     if($('portPanel').open){
       const scroll=$('portScroll')
       check(scroll.scrollWidth<=scroll.clientWidth+1,'Ширина '+name)
+      if(name==='board')check(document.querySelector('.jobList [data-story="'+F.STORY_WARDS+'"]'),'Список заказов')
       check(scroll.scrollHeight<=scroll.clientHeight+1,'Высота '+name+' '+scroll.scrollHeight+' / '+scroll.clientHeight)
     }
     return {name,portraits:[]}

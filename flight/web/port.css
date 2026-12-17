@@ -82,6 +82,7 @@
   box-shadow:0 16px 70px #000a,inset 0 0 0 4px #10151c,inset 0 0 0 5px #dcba8038;
   background:radial-gradient(ellipse at 22% 0%,#2c343b,#192128 53%,#10161d);font-size:15px}
 .quay #portDesk:has(#portJobs:not([hidden])),.quay #portDesk:has(.portCamp){max-width:634px}
+.quay #portDesk:has(#portJobs:not([hidden]) .jobList){max-width:762px;padding-block:16px}
 #portHeading{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid var(--rule);
   gap:8px;padding-bottom:14px}
 #portHeading h3{margin:0;font:normal clamp(24px,2.4vw,32px)/1.16 Georgia,serif;color:#ffebc5}

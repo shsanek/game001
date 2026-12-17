@@ -3,7 +3,7 @@ const salvageRead=(key,id=-1)=>game.readGame(F.JOB,id,key)
 const salvageList=mask=>salvageParts.filter((_,i)=>mask&(1<<i)).join(', ')
 function salvageChoice(get){
   const trust=get(F.SALVAGE_RELATION)
-  return 'Брошенное судно · '+(trust>0?'«Скат» доверяет вам':trust<0?'«Скат» откроет огонь':'«Скат» уже на борту')
+  return (trust>0?'«Скат» доверяет вам':trust<0?'«Скат» откроет огонь':'«Скат» уже на борту')
 }
 function salvageBudget(get){
   return 'Вылет до конца '+get(F.JOB_DURATION)+'-го раунда. Снимите хотя бы одну деталь, погрузите в свой челнок и верните отряд к трапу.'

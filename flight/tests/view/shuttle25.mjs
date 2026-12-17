@@ -54,7 +54,7 @@ function launch(id){
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.SCENARIO),F.TACTICAL)
   assert.equal(read(F.OUTCOME),0)
-  assert.equal(data()[4],53)
+  assert.equal(data()[4],job(F.JOB_DISTRICT)<0?53:60)
   assert.equal(job(F.DATA_CELL),-1)
   assert.equal(job(F.SHUTTLE_INSIDE),(1<<read(F.CREW_COUNT))-1)
 }
@@ -233,13 +233,20 @@ act(F.RETURN_CREW)
 assert.equal(job(F.JOB_EVENT,0),F.JOB_FAILED)
 reload()
 
-// A v54 story receipt under pinned ranks, an opened v52 door and a
+// A v61 story receipt under pinned ranks, an opened v52 door and a
 // planned step remain readable inside the v53 warehouse envelope.
 if(F.STORY_DEBT!==undefined){
   dock(4,F.START_SETTLERS)
-  act(F.STORY_ORDER,F.STORY_DEBT,F.STORY_NEW,F.STORY_START)
-  act(F.STORY_ORDER,F.STORY_DEBT,F.STORY_SCAN,F.STORY_GIVE_UP)
-  assert.equal(data()[4],54)
+  const origin=job(F.JOB_ID,F.JOB_DOWNLOAD)
+  act(F.JOB_ORDER,F.JOB_ACCEPT,origin)
+  act(F.JOB_ORDER,F.JOB_LAND,origin)
+  assert.ok(game.voyageAuto())
+  assert.equal(read(F.OUTCOME),F.VICTORY)
+  act(F.RETURN_CREW)
+  act(F.PORT,1)
+  act(F.JOB_ORDER,F.JOB_CLAIM,origin)
+  act(F.STORY_ORDER,F.STORY_ECHO,F.STORY_NEW,F.STORY_GIVE_UP)
+  assert.equal(data()[4],61)
   act(F.ARRANGE_ROLES)
   launch(sign())
   reload()
@@ -250,7 +257,7 @@ if(F.STORY_DEBT!==undefined){
   assert.equal(data().readUInt32LE(data().length-20),52)
   reload()
   assert.equal(read(F.PLANNED_COMMAND),F.MOVE)
-  assert.equal(game.readGame(F.STORY,F.STORY_DEBT,F.STORY_PHASE),F.STORY_CANCELLED)
+  assert.equal(game.readGame(F.STORY,F.STORY_ECHO,F.STORY_PHASE),F.STORY_CANCELLED)
   assert.ok(game.voyageAuto())
   reload()
   act(F.RETURN_CREW)

@@ -32,14 +32,8 @@ bool scanned(const Clock& clock,int system){
     return (clock.cluster.here==system ? clock.inspected : clock.cluster.local[system].inspected)&1u;
 }
 #include "debt25.inc"
-// A clinic needs an operating ward and a second settlement. The ship
-// claim travels by radio, independent of the current port's buildings.
-static bool offered(const Clock& clock,int id,int issuer){
-    if(issuer<0)return false;
-    if(id!=STORY_WARDS || !clock.bank.pressure)return true;
-    const auto& map=clock.cluster.atlas[systemOf(issuer)].map;
-    return war28::port(map,issuer).state<WAR_DEVASTATED;
-}
+#include "storyflow29.inc"
+#include "story_echo29.inc"
 struct Route {
     const Clock& clock;
     int id,issuer,system;
@@ -143,6 +137,19 @@ static void release(Clock& clock,Stories& stories){
 }
 }
 
+void Stories::completed(const Clock& clock){
+    const int id=narrative::followup::candidate(clock);
+    if(id<0)return;
+    const auto& job=clock.jobs.active;
+    row[id].issuer=job.goal();
+    lead[id]={job.id,today(clock)+1};
+}
+
+int Stories::stage(int id) const {
+    if(id==STORY_ECHO && narrative::echo::required(row[id],lead[id]))return STORY_STAGE_ECHO;
+    return STORY_NO_STAGE;
+}
+
 int Stories::clinicBeds(const Clock& clock) const {
     // -1 outside the two affected ports. Zero is the closed dispensary.
     const auto& job=row[STORY_WARDS];
@@ -179,8 +186,13 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
     const int dock=clock.dockUID(),date=today(clock)+1;
     if(dock<0)return 0;
     auto& scene=row[id];
-    if(action==STORY_START){
-        if(active()>=0 || phase!=STORY_NEW || !offered(clock,id,dock))return 0;
+    if(phase==STORY_NEW){
+        if(!followup::offered(clock,id))return 0;
+        if(action==STORY_GIVE_UP){
+            scene={STORY_CANCELLED,dock,date,date};
+            return 1;
+        }
+        if(action!=STORY_START)return 0;
         const bool search=id==STORY_DEBT || (id==STORY_ECHO && !scanned(clock,systemOf(dock)));
         scene={search ? STORY_SCAN : STORY_FORK,dock,date};
         return 1;
@@ -193,7 +205,7 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
         return 1;
     }
     const Route path(clock,id,scene.issuer);
-    if(dock!=path.destination(phase,band,cargo))return 0;
+    if(stage(id) || dock!=path.destination(phase,band,cargo))return 0;
     const int lot=id==STORY_SALT ? saltLot(cargo) : -1;
     if(id==STORY_SALT && lot<0)return 0;
     if(id==STORY_DEBT && phase==STORY_SCAN){
@@ -260,12 +272,19 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
 double Stories::read(const Clock& clock,const debrief::Cargo& cargo,int id,int key) const {
     using namespace narrative;
     if(key==STORY_ACTIVE)return active();
+    if(key==STORY_TRACE)return followup::candidate(clock);
     if(id==-1)id=active();
     if(unsigned(id)>=STORY_COUNT)return -1;
     const auto& scene=row[id];
     const int p=scene.phase;
     switch(key){
-        case STORY_OFFERED:return p==STORY_NEW && offered(clock,id,clock.dockUID());
+        case STORY_OFFERED:return followup::offered(clock,id);
+        case STORY_STAGE:return stage(id);
+        case STORY_RESULT:return lead[id].result;
+        case STORY_SOURCE:return lead[id].source;
+        case STORY_KIND:return lead[id].source ? category(lead[id].source) : -1;
+        case STORY_DAY:return lead[id].day;
+        case STORY_CLIENT:return lead[id].source ? ground::identity(source(lead[id].source)) : -1;
         case STORY_PHASE:return p;
         case STORY_STARTED:return scene.started;
         case STORY_FINISHED:return scene.finished;
@@ -295,7 +314,7 @@ double Stories::read(const Clock& clock,const debrief::Cargo& cargo,int id,int k
         if(key>=CLINIC_REMOTE_A && key<=CLINIC_REMOTE_C)return clinics[key-CLINIC_REMOTE_A].village;
         if(key>=CLINIC_TRUST_A && key<=CLINIC_TRUST_C)return clinics[key-CLINIC_TRUST_A].trust;
     }
-    const int issuer=p==STORY_NEW ? clock.dockUID() : scene.issuer;
+    const int issuer=scene.issuer;
     if(issuer<0)return -1;
     if(id==STORY_DEBT && key>=DEBT_BALANCE)return debt::read(clock,scene,issuer,key);
     const Route path(clock,id,issuer);
@@ -356,8 +375,9 @@ bool Stories::valid(const Clock& clock) const {
     for(int i=0;i<STORY_COUNT;i++){
         const auto& s=row[i];
         const int p=s.phase;
+        if(!followup::valid(clock,i) || (i==STORY_ECHO ? !echo::valid(s,lead[i]) : lead[i].result!=0))return false;
         if(p==STORY_NEW){
-            if(s.issuer!=-1 || s.started || s.finished || s.change || s.sale)return false;
+            if((lead[i].source ? !reached(s.issuer) : s.issuer!=-1) || s.started || s.finished || s.change || s.sale)return false;
             continue;
         }
         if((unsigned(p)>STORY_CANCELLED && !(i==STORY_WARDS && p==STORY_END_C)) || !reached(s.issuer) || s.started<1 || s.started>today(clock)+1 ||

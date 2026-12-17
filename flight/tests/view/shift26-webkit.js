@@ -60,11 +60,10 @@ window.uiTest=(()=>{
     }
     click('#dock')
     click('#portOrders')
-    click('.jobSpecial summary')
-    document.querySelector('.jobSpecial').scrollIntoView({block:'nearest'})
+    document.querySelector('[data-job="'+F.JOB_SHIFT+'"]').scrollIntoView({block:'nearest'})
     if(master)yield 'board'
     click('[data-job="5"]')
-    check($('portJobs').innerText.includes('Последняя смена'),'Posting')
+    check($('portJobs').innerText.includes('Вывести рабочих из цеха'),'Posting')
     if(master)yield 'posting'
     const before=read(F.CREDITS)
     click('.jobMain')

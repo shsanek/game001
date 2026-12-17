@@ -72,7 +72,7 @@ window.uiTest=(()=>{
     click('#firstPort')
     while(ship(F.UNDERWAY))advance()
     click('#dock');click('#portOrders')
-    click('.jobChoice:first-child')
+    click('[data-job="'+F.JOB_HUNT+'"]')
     check($('portJobs').innerText.includes('скрытно'),'Bounty terms')
 
     click('.jobMain');click('.jobMain')

@@ -2,7 +2,7 @@
 // and the operator stays visible. Fog clipping follows ordinary ground.
 struct DataPost {
     int street=int(readGame(GAME,0,URBAN_GOAL));
-    int cell=street>=0 ? street : int(readGame(JOB,-1,DATA_CELL));
+    int cell=street>=0 && readGame(JOB,-1,SHUTTLE_CRATE)<0 ? street : int(readGame(JOB,-1,DATA_CELL));
     int a=cell<0 ? -1 : int(readGame(JOB,-1,DATA_GATE_A));
     int b=cell<0 ? -1 : int(readGame(JOB,-1,DATA_GATE_B));
     int next=cell<0 ? -1 : int(readGame(JOB,-1,DATA_NEXT_GATE));

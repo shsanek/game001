@@ -31,8 +31,9 @@ function neighbors(p){
 }
 for(const kind of [F.JOB_SHUTTLE,F.JOB_DOWNLOAD]){
   let hall=0,wired=0
-  for(let seed=0;seed<160;seed++){
+  for(let seed=0;seed<800&&hall+wired<160;seed++){
     launch(g,seed,kind)
+    if(g.readGame(F.GAME,0,F.URBAN_KIND)>=0)continue
     const key=kind===F.JOB_SHUTTLE?F.SHUTTLE_CRATE:F.DATA_CELL
     const post=g.readGame(F.JOB,-1,key)
     const anchors=[F.LOT_WALL,F.LOT_MACHINE,F.LOT_CRATE]

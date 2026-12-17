@@ -32,9 +32,10 @@ struct Raid {
     // The generator reserves a post reachable with twelve occupied berths.
     // Flood the real terrain to select two existing doors or perimeter exits.
     // This uses immutable entry cells, never current occupancy or visibility.
-    void layout(const field::Board& b){
+    void layout(const field::Board& b,int districtGoal=-1){
         terminal=b.entry[field::crew];
-        if(b.planned && b.site()==SURFACE)terminal=field::fixtures27::terminal(b);
+        if(districtGoal>=0)terminal=districtGoal;
+        else if(b.planned && b.site()==SURFACE)terminal=field::fixtures27::terminal(b);
         else if(b.tiles[terminal].part==LOT_GATE){
             for(int d=0;d<6;++d){
                 const int v=b.adjacent(terminal,d);
@@ -48,7 +49,7 @@ struct Raid {
         depth[terminal]=1;
         while(head<tail){
             const int p=queue[head++];
-            for(int d=0;d<6;d++){
+            for(int d=0;d<(districtGoal<0 ? 6 : b.edges());d++){
                 const int v=b.adjacent(p,d);
                 if(v<0 || depth[v] || b.tiles[v].cover!=OPEN || !b.inContact(p,v))continue;
                 depth[v]=depth[p]+1;
@@ -80,23 +81,21 @@ struct Raid {
         const int slots=arrived ? 32-__builtin_clz(arrived) : 0;
         return risk==1 ? slots : (slots+1)/2;
     }
-    int due(const jobs::Order& job,unsigned round) const {
-        const jobs::DownloadTerms terms(job);
+    int due(const jobs::DownloadTerms& terms,unsigned round) const {
         if(next()>=terms.count)return -1;
         const int delay=terms.after(next());
         return !linked ? 0 : round-linked>=unsigned(delay) ? 0 : delay-int(round-linked);
     }
-    gear::Patrol patrol(const jobs::Order& job,unsigned seed) const {
-        const jobs::DownloadTerms terms(job);
+    gear::Patrol patrol(const jobs::DownloadTerms& terms,unsigned seed) const {
         gear::Patrol p{seed,terms.count,true,true};
         p.assign(terms.site,(1u<<p.count)-1);
+        if(terms.specialist!=RAIDER_NONE && p.berth>=0)p.local=terms.specialist;
         return p;
     }
     // Reinforcements join at the back of this pass. A blocked door delays
     // entry. Nobody is displaced and no existing actor gets fresh AP.
-    void reinforce(field::Board& b,turns::Schedule& s,const jobs::Order& job,unsigned seed){
-        const auto group=patrol(job,seed);
-        const jobs::DownloadTerms terms(job);
+    void reinforce(field::Board& b,turns::Schedule& s,const jobs::DownloadTerms& terms,unsigned seed){
+        const auto group=patrol(terms,seed);
         for(int i=0;i<group.count;++i){
             if(s.round-linked<unsigned(terms.after(i)))break;
             const int cell=gate[i%2];
@@ -120,18 +119,17 @@ struct Raid {
             ++s.length;
         }
     }
-    void advance(field::Board& b,turns::Schedule& s,const jobs::Order& job,unsigned seed,bool retreating){
+    void advance(field::Board& b,turns::Schedule& s,const jobs::DownloadTerms& terms,unsigned seed,bool retreating){
         if(!linked || s.ended() || retreating)return;
-        if(holder(b,false)>=0 && ++progress==jobs::DownloadTerms(job).rounds){
+        if(holder(b,false)>=0 && ++progress==terms.rounds){
             s.objectiveWon=true;
             s.cursor=s.length;
             for(auto& p:s.people)p.ap=0;
             return;
         }
-        reinforce(b,s,job,seed);
+        reinforce(b,s,terms,seed);
     }
-    bool valid(const field::Board& b,const turns::Schedule& s,const jobs::Order& job,bool retreating) const {
-        const jobs::DownloadTerms terms(job);
+    bool valid(const field::Board& b,const turns::Schedule& s,const jobs::DownloadTerms& terms,bool retreating) const {
         if((arrived>>2)&~arrived)return false;
         if(!linked)return !progress && !arrived;
         if(linked>s.round || unsigned(progress)>unsigned(terms.rounds) || unsigned(progress)>s.round-linked ||

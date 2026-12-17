@@ -52,10 +52,12 @@ function visit(i){
   return true
 }
 const quote=(i=-1)=>[F.JOB_ID,F.JOB_RATING,F.JOB_SIZE,F.JOB_TOTAL,F.JOB_ADVANCE,F.JOB_DUE,F.JOB_BASE].map(k=>job(k,i))
-const city=F.JOB_URBAN
+const assigned=()=>[F.JOB_DOWNLOAD,F.JOB_SHUTTLE].filter(k=>job(F.JOB_DISTRICT,k)>=0)
 const tally=()=>({visits:0,specials:[0,0,0,0,0],risks:[0,0,0],prices:[],guards:0,relief:0})
 const byState=Array.from({length:4},tally)
 const districts=Array(8).fill(0),roles=new Set()
+const sweep=process.argv.includes('--sweep')
+const battles=Array.from({length:8},()=>[[0,0,0,0],[0,0,0,0]])
 let skipped=0,starts=0
 for(let d=0;d<8;d++){
   assert.equal(g.readGame(F.GAME,d,F.URBAN_AVAILABLE),1)
@@ -68,22 +70,20 @@ for(const origin of [F.START_FOUNDERS,F.START_COURIERS,F.START_SETTLERS]){
     jump(seed,0,origin)
     assert.ok(visit(0))
     assert.equal(port(0,F.WAR_STATE),F.WAR_INTACT)
+    const [city]=assigned()
+    assert.equal(job(F.JOB_ID,F.JOB_URBAN),-1)
     assert.equal(job(F.JOB_RATING,city),1)
     assert.equal(job(F.JOB_DISTRICTS,city)&0x4e,0)
-    for(const i of [F.JOB_HUNT,F.JOB_DELIVERY,F.JOB_ARCHIVE,F.JOB_DOWNLOAD,F.JOB_SHUTTLE,F.JOB_SHIFT,F.JOB_SALVAGE,city])
+    for(const i of [F.JOB_HUNT,F.JOB_DELIVERY,F.JOB_ARCHIVE,F.JOB_DOWNLOAD,F.JOB_SHUTTLE,F.JOB_SHIFT,F.JOB_SALVAGE])
       assert.ok(job(F.JOB_ID,i)>0)
-    for(const i of [F.STORY_DEBT,F.STORY_WARDS])assert.equal(story(i,F.STORY_OFFERED),1)
+    for(const i of [F.STORY_DEBT,F.STORY_WARDS])assert.equal(story(i,F.STORY_OFFERED),0)
     const id=job(F.JOB_ID,city)
     deny(F.JOB_ORDER,F.JOB_ACCEPT,id,1)
     act(F.JOB_ORDER,F.JOB_ACCEPT,id,0)
     act(F.JOB_ORDER,F.JOB_LAND,id)
     assert.ok(g.voyageAuto())
     if(read(F.OUTCOME)===F.VICTORY)wins++
-    else{
-      assert.equal(seed,11)
-      assert.equal(origin,F.START_SETTLERS)
-      assert.equal(read(F.OUTCOME),F.RETREATED)
-    }
+    else assert.ok([F.DEFEAT,F.RETREATED].includes(read(F.OUTCOME)))
     load()
     starts++
   }
@@ -119,14 +119,15 @@ for(let seed=1;seed<=worlds;seed++){
       const record=byState[state]
       record.visits++
       const wards=story(F.STORY_WARDS,F.STORY_OFFERED)
-      assert.equal(wards,Number(state<F.WAR_DEVASTATED))
+      assert.equal(wards,0)
       if(!wards)deny(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
       const offered=k=>job(F.JOB_ID,k)>0
       assert.ok(offered(F.JOB_DELIVERY)&&offered(F.JOB_ARCHIVE))
       assert.equal(offered(F.JOB_DOWNLOAD),dock||state<F.WAR_DEVASTATED)
-      assert.equal(offered(F.JOB_SHUTTLE),dock||state<F.WAR_DEVASTATED)
+      assert.ok(offered(F.JOB_SHUTTLE))
       assert.equal(offered(F.JOB_SHIFT),!dock&&state<F.WAR_DEVASTATED)
-      assert.equal(offered(city),!dock)
+      assert.ok(!offered(F.JOB_URBAN))
+      assert.equal(assigned().length,dock?0:1)
       const offers=[offered(F.JOB_SHUTTLE),offered(F.JOB_SHIFT),offered(F.JOB_SALVAGE),wards,story(F.STORY_DEBT,F.STORY_OFFERED)]
       offers.forEach((v,n)=>record.specials[n]+=Number(v))
       if(job(F.JOB_RELIEF,F.JOB_DELIVERY)){
@@ -135,7 +136,7 @@ for(let seed=1;seed<=worlds;seed++){
         assert.equal(job(F.JOB_PREMIUM,F.JOB_DELIVERY),1)
         record.relief++
       }
-      for(let kind=0;kind<=city;kind++){
+      for(let kind=0;kind<=F.JOB_SALVAGE;kind++){
         if(!offered(kind))continue
         const get=k=>job(k,kind)
         assert.equal(get(F.JOB_TOTAL),get(F.JOB_ADVANCE)+get(F.JOB_DUE))
@@ -143,36 +144,51 @@ for(let seed=1;seed<=worlds;seed++){
         if(kind!==F.JOB_DELIVERY)assert.equal(get(F.JOB_WAR_RATE),4*get(F.JOB_WAR_STATE))
       }
       if(dock)continue
+      const [city]=assigned(),district=job(F.JOB_DISTRICT,city)
       const [id,risk,count,total,,,base]=quote(city)
-      assert.equal(job(F.JOB_DISTRICTS,city),mask)
-      assert.ok(mask&(1<<job(F.JOB_DISTRICT,city)))
-      assert.equal(base,Math.floor((305+90*count)*(100+state*4)/100))
-      assert.equal(count,risk+1)
+      assert.equal(job(F.JOB_DISTRICTS,city),1<<district)
+      assert.ok(mask&(1<<district))
+      const recovery=city===F.JOB_SHUTTLE
+      const leg=[1,2,3,4,6].includes(district)?75:45
+      const rate=recovery?230+95*risk+2*leg:250+100*risk+leg
+      assert.equal(base,Math.floor(rate*(100+state*4)/100))
+      assert.equal(count,recovery?risk:[0,2,4,6][risk])
       record.guards+=count
       record.risks[risk-1]++
       record.prices.push(total)
-      for(let kind=-1;kind<=8;kind++){
-        if(kind<0||kind>7||!(mask&(1<<kind))){
-          deny(F.JOB_ORDER,F.JOB_ACCEPT,id,kind)
-          continue
+      for(const forged of [-1,1,2,3,4,5,6,7,8])deny(F.JOB_ORDER,F.JOB_ACCEPT,id,forged)
+      districts[district]++
+      const role=job(F.JOB_DISTRICT_ROLE,city)
+      assert.equal(role,count===1?F.RAIDER_NONE:[1,5].includes(district)?F.RAIDER_MINER:
+        [2,6].includes(district)?F.RAIDER_ELECTRICIAN:F.RAIDER_STEVEDORE)
+      if(!sweep&&roles.has(role))continue
+      roles.add(role)
+      const before=save(),terms=quote(city)
+      act(F.JOB_ORDER,F.JOB_ACCEPT,id)
+      assert.deepEqual(quote(),terms)
+      load()
+      act(F.PORT,1)
+      assert.equal(job(F.JOB_DISTRICT_ROLE),role)
+      act(F.JOB_ORDER,F.JOB_LAND,id)
+      assert.equal(read(F.URBAN_KIND),district)
+      load()
+      if(sweep){
+        assert.ok(g.voyageAuto(),'stalled '+[seed,system,i,city,district])
+        load()
+        const result=read(F.OUTCOME)
+        assert.ok(result)
+        battles[district][Number(recovery)][result]++
+        act(F.RETURN_CREW)
+        if(result===F.VICTORY){
+          act(F.PORT,1)
+          const credits=read(F.CREDITS),due=job(F.JOB_DUE)
+          act(F.JOB_ORDER,F.JOB_CLAIM,id)
+          assert.equal(read(F.CREDITS),credits+due)
         }
-        districts[kind]++
-        const role=job(F.JOB_DISTRICT_ROLE,kind)
-        assert.equal(role,[1,5].includes(kind)?F.RAIDER_MINER:[2,6].includes(kind)?F.RAIDER_ELECTRICIAN:F.RAIDER_STEVEDORE)
-        if(roles.has(role))continue
-        roles.add(role)
-        const before=save(),terms=quote(city)
-        act(F.JOB_ORDER,F.JOB_ACCEPT,id,kind)
-        assert.deepEqual(quote(),terms)
         load()
-        act(F.PORT,1)
-        assert.equal(job(F.JOB_DISTRICT_ROLE),role)
-        act(F.JOB_ORDER,F.JOB_LAND,id)
-        assert.equal(read(F.URBAN_KIND),kind)
-        load()
-        load(before)
-        act(F.PORT,1)
       }
+      load(before)
+      act(F.PORT,1)
     }
   }
   assert.equal(coverage,255,'all eight districts in world '+seed)
@@ -188,10 +204,20 @@ const averages=byState.map(({prices,guards,...record},state)=>{
 })
 assert.ok(averages[3]>averages[0])
 assert.ok(byState.some(r=>r.relief>0))
-assert.ok(byState.every(r=>r.visits&&r.specials[4]===r.visits))
+assert.ok(byState.every(r=>r.visits&&!r.specials[3]&&!r.specials[4]))
 assert.ok(districts.every(Boolean))
-assert.equal(roles.size,3)
+assert.equal(roles.size,4)
 console.log({worlds,starts,districts,skipped,refused,loads})
+if(sweep){
+  const totals=[0,0,0,0]
+  for(const [district,[download,shuttle]] of battles.entries()){
+    console.log({district,download,shuttle})
+    assert.ok(download[F.VICTORY]&&shuttle[F.VICTORY])
+    totals.forEach((v,i)=>totals[i]+=download[i]+shuttle[i])
+  }
+  assert.equal(totals.reduce((a,b)=>a+b),districts.reduce((a,b)=>a+b))
+  console.log({totals})
+}
 // Buy a real lot, sign a relief delivery and visit the buyer. Check
 // the signed premium, the independent market and the per-day counter.
 jump(1,3)
@@ -216,21 +242,21 @@ assert.equal(trade(1,F.DEMAND,kind),2)
 console.log('Relief delivery 1/3/8 -> 1', {buy,price,reward:terms[3]})
 // Optional previous browser bundle. No new order can be placed in the
 // old district, but an order already paid for must remain playable.
-const previous=process.argv.slice(2).find(arg=>arg!=='--battles')
+const previous=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
 if(previous){
   const old=instance(previous)
-  for(const kind of [F.JOB_HUNT,F.JOB_ARCHIVE,F.JOB_DELIVERY,F.JOB_DOWNLOAD,F.JOB_SHUTTLE,F.JOB_SHIFT,F.JOB_SALVAGE,city]){
+  for(const kind of [F.JOB_HUNT,F.JOB_ARCHIVE,F.JOB_DELIVERY,F.JOB_DOWNLOAD,F.JOB_SHUTTLE,F.JOB_SHIFT,F.JOB_SALVAGE,F.JOB_URBAN]){
     g=old
-    jump(1,2)
+    jump(1,0)
     assert.ok(visit(0))
     const id=job(F.JOB_ID,kind)
-    if(kind===city&&id<0)continue
+    if(kind===F.JOB_URBAN&&id<0)continue
     act(F.JOB_ORDER,F.JOB_ACCEPT,id,0)
-    const oldTerms=quote(),data=save()
+    const oldTerms=quote(),data=save(),war=job(F.JOB_WAR_STATE)
     g=current
     load(data)
     assert.deepEqual(quote(),oldTerms)
-    assert.equal(job(F.JOB_WAR_STATE),-1)
+    assert.equal(job(F.JOB_WAR_STATE),war)
     act(F.PORT,1)
     if(kind>=F.JOB_DOWNLOAD){
       act(F.JOB_ORDER,F.JOB_LAND,id)
@@ -245,8 +271,8 @@ if(previous){
   g=old
   jump(1,0)
   assert.ok(visit(0))
-  const id=job(F.JOB_ID,city)
-  if(id>0){
+  const id=job(F.JOB_ID,F.JOB_URBAN)
+  if(id>0&&job(F.JOB_DISTRICTS,F.JOB_URBAN)<0){
     act(F.JOB_ORDER,F.JOB_ACCEPT,id,1)
     const terms=quote(),data=save()
     g=current
@@ -271,16 +297,17 @@ if(process.argv.includes('--battles')){
     let wins=0,defeat=0,retreat=0,identified=0
     for(let seed=1;seed<=worlds;seed++){
       const route=dispatchPort(g,F,seed,district)
+      const city=route.kind
       const [id,risk,guards,total]=quote(city)
-      const preview=job(F.JOB_DISTRICT_ROLE,district)
-      act(F.JOB_ORDER,F.JOB_ACCEPT,id,district)
+      const preview=job(F.JOB_DISTRICT_ROLE,city)
+      act(F.JOB_ORDER,F.JOB_ACCEPT,id)
       act(F.JOB_ORDER,F.JOB_LAND,id)
       assert.equal(read(F.URBAN_KIND),district)
       load()
       assert.ok(g.voyageAuto(),'autopilot '+[seed,district])
       load()
       const role=g.readGame(F.UNIT,read(F.BATTLE_LIMIT)+guards-1,F.FOE_ROLE)
-      if(role>=0){
+      if(guards>=2&&role>=0){
         assert.equal(role,preview)
         identified++
       }

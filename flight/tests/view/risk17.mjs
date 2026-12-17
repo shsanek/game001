@@ -27,7 +27,7 @@ for (const [w,h] of [[612,672],[1440,900]]) {
   until(()=>read(F.DOCKED)===0)
   click('dock')
   click('portOrders')
-  order('Перевозка')
+  order('Доставить')
   assert.match(contents(),/Риск ◆◆◆/)
   assert.match(contents(),/перехват пиратами/)
   assert.match(contents(),/точку в стороне/)

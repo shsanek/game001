@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {gunzipSync} from 'node:zlib'
+const legacy=JSON.parse(readFileSync(new URL('./urban28-saves.json',import.meta.url)))
 const F=runInNewContext(readFileSync('dist/abi.js','utf8')+';F')
 const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('dist/game.wasm'))).exports
 const read=k=>g.readGame(F.GAME,0,k),active=()=>read(F.ACTIVE)
@@ -32,6 +34,15 @@ function reject(change){
   assert.equal(load(bad,false),0)
   assert.deepEqual(data(),before)
 }
+function launchSigned(seed){
+  const original=gunzipSync(Buffer.from(legacy[seed===1?7:8],'base64'))
+  assert.equal(load(original,true),original[4])
+  assert.deepEqual(data(),original)
+  act(F.PORT,1)
+  assert.equal(job(F.JOB_KIND),F.JOB_URBAN)
+  act(F.JOB_ORDER,F.JOB_LAND,job(F.JOB_ID))
+  assert.equal(read(F.URBAN_KIND),7)
+}
 function launch(seed){
   assert.ok(g.startCampaign(seed,F.START_FOUNDERS))
   act(F.SELECT,0)
@@ -39,8 +50,10 @@ function launch(seed){
   assert.equal(read(F.DOCKED),0)
   if(F.WAR_DISTRICTS!==undefined && !(tile(0,F.WAR_DISTRICTS)&(1<<7)))return -1
   act(F.PORT,1)
-  const id=job(F.JOB_ID,F.JOB_URBAN)
-  act(F.JOB_ORDER,F.JOB_ACCEPT,id,7)
+  const kind=[F.JOB_DOWNLOAD,F.JOB_SHUTTLE].find(i=>job(F.JOB_DISTRICT,i)===7)
+  if(kind===undefined)return -1
+  const id=job(F.JOB_ID,kind)
+  act(F.JOB_ORDER,F.JOB_ACCEPT,id)
   assert.equal(job(F.JOB_DISTRICT),7)
   act(F.JOB_ORDER,F.JOB_LAND,id)
   assert.equal(read(F.URBAN_KIND),7)
@@ -193,7 +206,7 @@ console.log('landings, costs, shooting through open stairwell, rejected forged s
 // Two withdrawal cases: enemy blocks the short way to the top pad on
 // world 1, but on world 3 the same mercenary evacuates through the roof.
 for(const [seed,route] of [[1,[93,474,477,858]],[3,[93,97,477,915]]]){
-  assert.ok(launch(seed)>0)
+  launchSigned(seed)
   for(const id of route){
     turn(2)
     walk(id)
@@ -221,7 +234,7 @@ for(const [seed,route] of [[1,[93,474,477,858]],[3,[93,97,477,915]]]){
   console.log('evacuation',seed,Array.from(via),exit)
 }
 let wins=0,sorties=0
-for(let seed=1;seed<=256&&sorties<36;++seed){
+for(let seed=1;seed<=1024&&sorties<36;++seed){
   const id=launch(seed)
   if(id<0)continue
   ++sorties
@@ -229,8 +242,13 @@ for(let seed=1;seed<=256&&sorties<36;++seed){
   reload(true)
   if(read(F.OUTCOME)===F.VICTORY){
     wins++
-    const actor=tile(read(F.URBAN_GOAL),F.OCCUPANT)
-    assert.ok(actor>=0&&actor<12&&floor(cell(actor))===2)
+    if(job(F.JOB_KIND)===F.JOB_DOWNLOAD){
+      const actor=job(F.DATA_HOLDER)
+      assert.ok(actor>=0&&actor<12&&floor(cell(actor))===2)
+    }else{
+      assert.ok(job(F.SHUTTLE_CARRIER)>=0)
+      assert.equal(floor(cell(job(F.SHUTTLE_CARRIER))),0)
+    }
     act(F.RETURN_CREW)
     act(F.PORT,1)
     act(F.JOB_ORDER,F.JOB_CLAIM,id)
@@ -273,7 +291,7 @@ for(const old of process.argv.slice(2)){
   console.log('40 v60 centre saves imported from',old)
 }
 const {loadPage}=await import('./packed.mjs')
-launch(1)
+launchSigned(1)
 for(let i=0;read(F.AUTOMATIC)&&i<16;i++)act(F.AUTO_STEP,active())
 for(const [w,h] of [[612,672],[1440,900]]){
   const storage=new Map([['astera.stellar',data().toString('base64')]])

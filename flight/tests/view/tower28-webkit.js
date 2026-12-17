@@ -112,18 +112,11 @@ window.uiTest=(()=>{
     yield 'port'
     click('#portOrders')
     yield 'board'
-    click('.urbanLink')
-    check($('urbanDistrict').value==='0','Urban offer from the board')
-    click('#portBack')
-    click('#portBack')
-    click('#portUrban')
-    check($('urbanDistrict').value==='0','District')
-
-    $('urbanDistrict').value='7'
-    $('urbanDistrict').dispatchEvent(new Event('change',{bubbles:true}))
-    yield 'order'
+    check(!$('portUrban')&&!document.querySelector('#portJobs select'),'One board')
     const before=read(F.CREDITS)
-    click('.jobMain')
+    click('#portBack');click('#leavePort')
+    signedDistrict28(7,check,click)
+    yield 'order'
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&read(F.URBAN_KIND)===7,'Tower mission')
@@ -181,6 +174,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareDistrict28(7)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

@@ -74,7 +74,7 @@ window.uiTest=(()=>{
     click('#hullInstall')
     click('#shipClose')
     click('#portOrders')
-    click('.jobChoice:first-child')
+    click('[data-job="'+F.JOB_HUNT+'"]')
     click('.jobMain')
     click('.jobMain')
     fly()

@@ -280,3 +280,20 @@ body.training:before{background:linear-gradient(#020509d4,transparent 19%,transp
     top:calc(var(--pad) + var(--top)*2 + 8px);left:calc(var(--pad) + 178px)}
   .training:has(#floorControls:not([hidden]) #catwalk:not([hidden])) #urbanFocus small{display:none}
 }
+
+/* A terminal or a shuttle can share the screen with a floor selector. */
+.training:has(#floorControls:not([hidden])) :is(#transferPanel,#shuttlePanel){
+  left:calc(var(--pad) + 211px);max-width:calc(100vw - var(--pad)*2 - 211px)}
+.training:has(#towerLow:not([hidden])) :is(#transferPanel,#shuttlePanel){
+  left:calc(var(--pad) + 152px);max-width:calc(100vw - var(--pad)*2 - 152px)}
+@media(max-width:720px){
+  .training:has(#floorControls:not([hidden])) :is(#transferPanel,#shuttlePanel){
+    left:var(--pad);top:calc(var(--pad) + var(--top) + 70px);max-width:calc(100vw - var(--pad)*2)}
+  .training:has(#floorControls:not([hidden])):has(:is(#transferPanel,#shuttlePanel):not([hidden])) #latest{
+    top:calc(var(--pad) + var(--top) + 8px);max-width:calc(100vw - 245px)}
+}
+@media(max-width:585px){
+  .training:has(#floorControls:not([hidden])) :is(#transferPanel,#shuttlePanel){top:calc(var(--pad) + var(--top)*2 + 70px)}
+  .training:has(#floorControls:not([hidden])):has(:is(#transferPanel,#shuttlePanel):not([hidden])) #latest{
+    top:calc(var(--pad) + var(--top)*2 + 8px);max-width:calc(100vw - 199px)}
+}

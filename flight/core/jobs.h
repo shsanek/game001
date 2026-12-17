@@ -104,25 +104,35 @@ struct Order {
     int risk=0;
     // Store the size of the signed commission and the observed patrol,
     // independent of subsequent injuries, resignations, or the battle.
-    // For city jobs the same unsigned field records the selected district.
+    // Urban v28 orders use the old district number here. For a terminal
+    // or cargo job with an assigned venue, zero means outside the city,
+    // 1..8 the district plus one. The assignment flag distinguishes orders
+    // already signed for a non-urban map in earlier versions.
     int grade=0,raiders=0;
     // Keep signed pre-ceasefire prices, patrols and locations exactly as
     // recorded. Bit 9 follows the four-bit berth count (0..12).
-    bool assessed=false;
+    bool assessed=false,assigned=false;
+    int district() const {return assigned ? raiders-1 : kind()==JOB_URBAN ? raiders : -1;}
+    bool farDistrict() const {
+        const int area=district();
+        return area==1 || area==2 || area==3 || area==4 || area==6;
+    }
     int urbanCount() const {return risk+(score>=60 ? 2 : score>=30 ? 1 : 0);}
     int specialist() const {
-        if(urbanCount()<2)return RAIDER_NONE;
+        const int area=district();
+        if(area<0 || (kind()==JOB_SHUTTLE && risk<2) ||
+           (kind()==JOB_URBAN && urbanCount()<2))return RAIDER_NONE;
         if(!assessed)return RAIDER_STEVEDORE;
-        if(raiders==1 || raiders==5)return RAIDER_MINER;
-        if(raiders==2 || raiders==6)return RAIDER_ELECTRICIAN;
+        if(area==1 || area==5)return RAIDER_MINER;
+        if(area==2 || area==6)return RAIDER_ELECTRICIAN;
         return RAIDER_STEVEDORE;
     }
     static constexpr int words=6;
     template<class V> void fields(V v){
-        unsigned flags=unsigned(returning)|(unsigned(risk)<<1)|(unsigned(grade)<<3)|(unsigned(raiders)<<5)|(unsigned(assessed)<<9);
+        unsigned flags=unsigned(returning)|(unsigned(risk)<<1)|(unsigned(grade)<<3)|(unsigned(raiders)<<5)|(unsigned(assessed)<<9)|(unsigned(assigned)<<10);
         v(id);v(target);v(score);v(fame);v(talks);v(flags);
-        returning=flags&1;risk=int(flags>>1)&3;grade=int(flags>>3)&3;raiders=int((flags&~512u)>>5);
-        assessed=bool(flags&512u);
+        returning=flags&1;risk=int(flags>>1)&3;grade=int(flags>>3)&3;raiders=int((flags&~1536u)>>5);
+        assessed=bool(flags&512u);assigned=bool(flags&1024u);
     }
     int kind() const {return category(id);}
     int client() const {
@@ -137,17 +147,19 @@ struct Order {
 };
 constexpr unsigned salvageRounds=12;
 struct ShuttleTerms {
-    static constexpr int rounds=12;
-    int count,site;
-    ShuttleTerms(const Order& o):count(o.risk),site(chart::station(localOf(o.client())) ? DECK : SURFACE){}
+    int count,site,rounds;
+    ShuttleTerms(const Order& o):count(o.risk),site(chart::station(localOf(o.client())) ? DECK : SURFACE),
+        rounds(o.district()<0 ? 12 : o.farDistrict() ? 32 : 24){}
 };
 struct DownloadTerms {
-    int site,rounds,waves,interval,perWave,count;
-    DownloadTerms(const Order& o):
-        site(chart::station(localOf(o.client())) ? DECK : SURFACE),
-        rounds(2+o.risk),waves(o.risk==3 ? 3 : 2),
-        interval(site==DECK ? 1 : o.risk==2 ? 3 : 2),
-        perWave(o.risk==1 ? 1 : 2),count(waves*perWave){}
+    int site,risk,rounds,waves,interval,perWave,count,specialist=RAIDER_NONE;
+    DownloadTerms(int area,int level):site(area),risk(level),
+        rounds(2+risk),waves(risk==3 ? 3 : 2),
+        interval(site==DECK ? 1 : risk==2 ? 3 : 2),
+        perWave(risk==1 ? 1 : 2),count(waves*perWave){}
+    DownloadTerms(const Order& o):DownloadTerms(chart::station(localOf(o.client())) ? DECK : SURFACE,o.risk){
+        specialist=o.specialist();
+    }
     int after(int berth) const {return interval*(berth/perWave);}
 };
 struct Entry {
