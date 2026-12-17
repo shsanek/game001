@@ -1,0 +1,282 @@
+body:not(.training) .field,body.training .orbit{display:none!important}
+.role-badge{display:inline-flex;gap:.28em;align-items:center;font-weight:600;white-space:nowrap;vertical-align:middle}
+svg.role-icon{width:1.24em;height:1.24em;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#training,#resume{color:var(--amber)}
+#training svg{stroke-width:1.55}
+body.training{
+  --pad:clamp(7px,1.3vw,16px);--amber:#eac082;--aqua:#a7e4f1;--rust:#ffab8b;
+  --line:#ccb58b50;--glass:#10181ef2;--brass:linear-gradient(180deg,#f6d79d,#d6a669 70%,#e0b778);
+  --steel:linear-gradient(#333d44,#1f282e 56%,#252d33);
+  --panel:repeating-linear-gradient(124deg,#ffffff03 0 1px,transparent 1px 5px),
+    linear-gradient(110deg,#202a30fa,#11171cfb 64%,#21282dfb);
+  --rivet:inset 0 1px #fff2,0 1px 4px #03060799;
+  --inlay:inset 0 0 0 2px #111518,inset 0 0 0 3px #b395674d,0 6px 20px #0008;
+  --top:38px;--face:38px;--rail:60px;--gap:6px;--dock-height:calc(var(--face) + var(--rail) + var(--gap) + 18px)
+}
+body.training:before{background:linear-gradient(#020509d4,transparent 19%,transparent 79%,#04060aaf)}
+.training header{top:var(--pad);height:var(--top);gap:10px}
+.training .logo,.training #homeText{display:none}
+.training #chooseMap{height:var(--top);border-radius:3px;margin:0;padding:0 3px}
+.training #chooseMap strong{font:normal clamp(16px,1.6vw,22px)/1.08 Georgia,serif;color:#ffedcf;letter-spacing:0}
+.training #mapCaption{font-size:10px;letter-spacing:1.35px}
+.training .utility{gap:5px}
+.training :where(.utility,header,.controls,#commandDeck,.conclusion,#fightGuide) button:not(:where(#chooseMap)){
+  min-width:0;border-radius:3px;box-shadow:var(--rivet);background:var(--steel);
+  border:1px solid #afbec247;color:#dfebec;gap:6px;transition:border-color .12s,filter .12s
+}
+.training :is(.utility,header,.controls,#commandDeck,.conclusion,#fightGuide) button:not(:disabled):hover,
+.training :is(.utility,#commandDeck) button[aria-expanded=true]{filter:brightness(1.22);border-color:#e5c082}
+.training :is(.utility,header,#commandDeck,.controls,#fightGuide) button:focus-visible{
+  outline:2px solid #fff4b9;outline-offset:0;z-index:2
+}
+.training button:disabled{cursor:default}
+.training .utility>button,.training header #resume{
+  pointer-events:auto;height:var(--top);width:var(--top);padding:0
+}
+.training header #resume,.training .utility #fightOptions{color:var(--amber)}
+.training .utility #results{width:auto;padding-inline:12px}
+.training .utility #fightHelp{font:700 19px Georgia,serif}
+.training .utility #autoSpeed{font-size:15px;color:var(--aqua)}
+#sides{
+  position:fixed;z-index:2;left:50%;top:var(--pad);transform:translateX(-50%);height:var(--top);
+  pointer-events:none;display:flex;align-items:center;font-variant-numeric:tabular-nums;
+  background:var(--panel);border-block:1px solid #ccaf776b;box-shadow:0 5px 13px #0007;
+  clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%)
+}
+#sides span{height:100%;display:flex;align-items:center;gap:7px;background:#35778233;padding:0 12px 0 21px;color:#a6e2eb}
+#sides span:before{content:"";width:8px;height:8px;border:2px solid currentColor;border-radius:50%}
+#sides span:last-child{flex-direction:row-reverse;color:#ffad98;background:#984c4438;padding:0 21px 0 12px}
+#sides span:last-child:before{border-radius:1px;transform:rotate(45deg);width:7px;height:7px}
+#round{padding:0 14px;font:normal 19px Georgia,serif;color:#f6d598;white-space:nowrap}
+#fightMenu{
+  position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:6px;width:210px;
+  padding:11px;border:1px solid #ac9062;background:var(--panel);box-shadow:var(--inlay)
+}
+.training:has(#fightMenu:not([hidden])) .utility{z-index:5}
+.training #fightMenu>button{height:36px;font-size:14px}
+.training #fightMenu #retreat{color:var(--rust)}
+.training #fightMenu #retreat:disabled{opacity:.5}
+#selection{display:grid;gap:4px;padding-bottom:8px;font-size:12px;color:#bdc9cb;border-bottom:1px solid var(--line);text-align:center}
+#squad{display:flex;gap:3px;margin-bottom:3px}
+#squad button{height:32px;padding:0 5px}
+.training #squad #focusUnit{flex:1;color:var(--aqua)}
+.training footer{pointer-events:none;inset:auto var(--pad) calc(var(--pad) + var(--dock-height) + 8px)}
+.training .camera{position:fixed;right:var(--pad);top:44%;transform:translateY(-50%)}
+.training .controls{display:flex;flex-direction:column;gap:3px;padding:0;margin:0;background:none;border:0}
+.training .controls button:not(#chooseMap){
+  width:32px;height:32px;padding:0;box-shadow:none;background:#10171ecc;color:#c3d1d6
+}
+.training .controls #home{color:var(--amber)}
+.training .controls svg{width:17px}
+#followTurn{
+  position:fixed;z-index:2;transform:translate(-50%,-50%);height:34px;
+  color:var(--amber);font-size:13px;border-color:#ffc68288;gap:6px;max-width:126px;border-radius:3px
+}
+#turnArrow{width:17px}
+.training #message:not(:empty){
+  position:fixed;top:calc(var(--pad) + var(--top) + 7px);bottom:auto;left:50%;width:max-content;
+  max-width:min(95%,520px);border-radius:3px;padding:8px 12px;transform:translateX(-50%);text-align:center
+}
+.training #message.logged{display:none}
+.training footer:has(#message:not(:empty):not(.logged)){z-index:3}
+#skipLanding{position:fixed;right:var(--pad);bottom:var(--pad);z-index:2;border-radius:3px}
+.training.landing :is(#commandDeck,#sides,.utility,.camera,#latest){display:none}
+.training.concluded :is(#commandDeck,#skipLanding,#followTurn){display:none}
+.conclusion,#fightGuide{
+  width:min(440px,100% - var(--pad)*2);max-height:calc(100dvh - 2*var(--pad));overflow:auto;
+  padding:24px 26px;background:var(--panel);color:#e4edf0;border:1px solid #bca27b;border-radius:4px;
+  box-shadow:var(--inlay)
+}
+.conclusion::backdrop,#fightGuide::backdrop{background:#03080c97}
+.conclusion h2,#fightGuide h2{color:#ffdcaa;font:normal 26px Georgia,serif;margin:3px 0}
+.conclusion p,#fightGuide p{font-size:15px;line-height:1.45;color:#d4e5e8;margin:12px auto 20px}
+.conclusion>div{display:flex;gap:12px;justify-content:center}
+.conclusion button{flex:1}
+.training .conclusion #confirmRetreat{background:var(--brass);color:#251c16}
+#fightGuide{width:min(565px,100% - var(--pad)*2)}
+#fightGuide dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin-bottom:0}
+#fightGuide dt{color:var(--amber);font-weight:600}
+#fightGuide dd{margin:0;color:#d2ddde}
+#roleGuide{font-size:14px;line-height:1.35;color:#cedbe4;padding-block:12px;border-block:1px solid var(--line)}
+#roleGuide b{color:#f6d598}
+#roleGuide>div{display:grid;grid-template-columns:128px 1fr;align-items:start;gap:7px;margin-top:8px}
+#closeGuide{float:right;width:30px;height:30px;font-size:20px}
+
+/* Portraits and orders share a single console. On narrow fields the queue
+   receives its own row and keeps the same turn direction. */
+#commandDeck{
+  position:fixed;bottom:var(--pad);left:50%;transform:translateX(-50%);z-index:2;
+  width:min(1210px,100% - 2*var(--pad));display:grid;align-items:stretch;
+  grid-template-columns:278px minmax(0,1fr) 135px;grid-template-rows:var(--face) var(--rail);gap:var(--gap) 10px;
+  padding:8px 10px;background:var(--panel);border:1px solid #bca27b;box-shadow:var(--inlay);
+  border-radius:4px;font-variant-numeric:tabular-nums
+}
+#turn{display:contents}
+#turnOrder{grid-column:2;grid-row:1;min-width:0}
+#queue{display:flex;align-items:stretch;height:100%;gap:3px;min-width:0}
+.training #queue button{
+  position:relative;flex:0 1 var(--face);height:100%;padding:0;min-width:0;
+  border:1px solid #72b4c0;background:#192934;box-shadow:none;color:var(--aqua)
+}
+#queue [data-actor]{position:absolute;inset:0;background-position:center top;background-repeat:no-repeat}
+#queue .role-icon{
+  position:absolute;left:0;top:0;width:16px;height:16px;padding:1px;
+  background:#101923f5;border-radius:0 0 4px;stroke-width:2.7
+}
+#queue .deferred .role-icon{left:auto;right:0;border-radius:0 0 0 4px}
+@media(max-width:740px){#queue .role-icon{width:13px;height:13px;padding:0}}
+#queue b{
+  position:absolute;right:-1px;bottom:-1px;font-size:11px;line-height:1.18;color:inherit;
+  padding-inline:2px;background:#0b141cec;border-radius:3px 0 0 0;font-weight:650
+}
+.training #queue .enemy{border-color:#db7e65;color:var(--rust);background:#462b2c}
+.training #queue .enemy b{background:#331c18f5}
+.training #queue .unseen{border-style:dashed;font:18px Georgia,serif;background:#2c2424;color:#d39f93}
+.training #queue .deferred:before{
+  content:"W";position:absolute;top:-2px;left:-2px;background:#523b23;
+  font:700 10px/13px sans-serif;color:#ffd9a1;padding-inline:2px;z-index:1
+}
+.training #queue button[aria-current]{border-color:#ffe19e;box-shadow:0 0 0 1px #e6ac50;z-index:1}
+#queue button[aria-current]:after{
+  content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+  border:5px solid transparent;border-top:6px solid #fbd48b
+}
+.training #queue button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 1px #fff}
+#queue button[class*="morale"] b{color:var(--mark);border-bottom:2px solid}
+.morale1{--mark:#91f6b8}
+.morale2{--mark:#ffe176}
+.morale3{--mark:#ff9657}
+.morale4{--mark:#ff7277}
+#pilotPlate{grid-row:1/3;grid-column:1;display:grid;grid-template-columns:102px minmax(0,1fr);align-items:stretch;gap:6px}
+.training #pilotPlate #acting{
+  display:block;height:100%;position:relative;padding:0;border-color:#cca269;background:#181d20;overflow:hidden
+}
+#turnFace{display:block;position:absolute;inset:0;margin:auto;aspect-ratio:1;width:100%}
+#turnName{position:absolute;bottom:0;left:0;right:0;background:#101417df;color:#ffe0a6;font:normal 18px/1.35 Georgia,serif}
+.training #pilotPlate #intel{
+  height:100%;display:grid;align-content:space-evenly;justify-content:stretch;gap:0;line-height:1.18;
+  text-align:left;padding:0 5px;background:transparent;box-shadow:none;border-color:transparent;white-space:nowrap
+}
+.training #pilotPlate #intel:hover,.training #pilotPlate #intel[aria-expanded=true]{border-color:var(--line)}
+#resources{display:grid;gap:7px}
+.reserve,#apTrack,#vitals,.shield,.protection{display:flex;align-items:center}
+.reserve{gap:9px;color:#a3eaf0}
+#apTrack{gap:2px;flex:auto}
+#apTrack i{flex:1;height:10px;border-radius:1px;background:linear-gradient(#aeefef,#65bbcc)}
+#apTrack .spent{background:#73909b50}
+#turnHint{font-size:12px;color:var(--amber);overflow:hidden;text-overflow:ellipsis}
+.training #actionBar #inHand.suggested{border-color:var(--amber);background:#493b28}
+#vitals,.protection{justify-content:space-between;font-size:13px;font-weight:600;color:#c5d3d9}
+.shield{gap:3px}
+.shield:first-child{color:#9fe0bb}
+.shield svg{width:15px;height:15px;fill:#9ac8de3d;stroke:currentColor;stroke-width:1.4}
+.shield:first-child svg{fill:#4e845f}
+#fatigue{
+  display:block;padding-bottom:4px;font-size:13px;color:#d0d5d9;font-weight:500;
+  background:linear-gradient(90deg,#ebaa6c var(--used,0%),#7186934a var(--used,0%)) 0 bottom/100% 3px no-repeat
+}
+#conditions{color:var(--mark,#e0c296);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+#conditions:before{content:"ⓘ";float:right;margin-left:4px;color:#c9b494}
+#turnButtons{grid-row:1/3;grid-column:3;display:grid;gap:var(--gap);grid-template-rows:var(--face) minmax(0,1fr)}
+#turnButtons button{height:100%;padding:0 3px}
+#wait:disabled{opacity:.48}
+.training #turnButtons #wait{color:#c8d7dc}
+.training #turnButtons #endTurn{background:var(--brass);border-color:#ffdfaf;color:#251f15;font-size:15px}
+#turnButtons svg{width:18px}
+@media(max-width:1130px){
+  body.training{--face:34px;--gap:5px}
+  #commandDeck{grid-template-columns:246px minmax(0,1fr) 118px;column-gap:7px}
+  #pilotPlate{grid-template-columns:90px minmax(0,1fr);gap:3px}
+  .training #turnButtons #endTurn{font-size:14px}
+  #queue{gap:2px}
+}
+@media(max-width:975px){
+  body.training{--top:35px;--face:clamp(29px,4.9vw,36px);--rail:72px;--gap:5px}
+  #commandDeck{grid-template-columns:225px minmax(0,1fr) 104px;column-gap:5px;padding-inline:8px}
+  #turnOrder{grid-column:1/-1}
+  #pilotPlate{grid-row:2;grid-template-columns:70px minmax(0,1fr);gap:4px}
+  #turnName{font-size:15px}
+  #turnButtons{grid-row:2;grid-template-rows:1fr 1.15fr}
+  .training #turnButtons #endTurn,.training #turnButtons #wait{font-size:13px}
+  #turnButtons svg{width:15px}
+  #resources{gap:2px}
+  #vitals,#conditions,#fatigue{font-size:12px}
+  .reserve{font-size:13px}
+  .training .utility #results{padding:0;width:var(--top)}
+  #results span{display:none}
+}
+@media(max-width:740px){
+  body.training{--pad:6px;--top:33px}
+  .training #chooseMap strong{font-size:15px;max-width:136px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .training #mapCaption{font-size:9px;letter-spacing:.7px}
+  .training #chooseMap svg{width:14px}
+  .training header{gap:4px}
+  #round{padding-inline:8px;font-size:16px}
+  #sides span,#sides span:last-child{padding-inline:10px;gap:5px;font-size:13px}
+  #sides span:before,#sides span:last-child:before{width:6px;height:6px}
+  #commandDeck{grid-template-columns:194px minmax(0,1fr) 82px}
+  #pilotPlate{grid-template-columns:61px minmax(0,1fr)}
+  .training #pilotPlate #intel{padding:0}
+  #turnButtons svg{display:none}
+  .training #turnButtons #endTurn,.training #turnButtons #wait{font-size:12px}
+  #turnName{font:600 12px/1.4 sans-serif}
+  #vitals,#conditions,#fatigue,#turnHint{font-size:11.5px}
+  .shield{gap:2px}
+  .shield svg{width:13px;height:13px}
+  #queue b{font-size:10px}
+  .training .controls button:not(#chooseMap){width:28px;height:28px}
+}
+@media(max-width:580px){
+  body.training{--top:30px;--rail:64px;--face:30px;--dock-height:180px}
+  .training header #chooseMap{display:flex;gap:2px}
+  .training #chooseMap strong{max-width:104px;font-size:13px}
+  .training #mapCaption{display:none}
+  #round{font-size:14px}
+  #sides{top:calc(var(--pad) + var(--top) + 4px)}
+  #commandDeck{grid-template-columns:minmax(0,1fr) 90px;grid-template-rows:var(--face) var(--rail) 56px}
+  #pilotPlate{grid-column:1;grid-template-columns:63px minmax(0,158px)}
+  #turnButtons{grid-column:2}
+  #queue{overflow-x:auto;scrollbar-width:none}
+  .training #queue button{min-width:27px}
+  #fightGuide{padding:14px}
+  #fightGuide dl{font-size:12px;gap:6px 10px}
+}
+#floorControls{
+  position:fixed;top:calc(var(--pad) + var(--top) + 7px);left:var(--pad);z-index:2;
+  display:grid;grid-template-columns:1fr 1.1fr;background:#0d141bea;box-shadow:var(--rivet);
+  border:1px solid #68828780;border-radius:4px;overflow:hidden
+}
+#floorControls button{height:30px;border-radius:0;padding:0 9px;gap:6px;border-color:transparent;font-size:13px;background:transparent}
+#floorControls button:hover{background:#32434c}
+#floorControls button:focus-visible{outline-offset:-2px}
+#floorControls button[aria-pressed=true]{color:#10242a;background:linear-gradient(#bcebea,#81cbd2)}
+#floorControls svg{width:16px;height:16px}
+#floorHint{grid-column:1/-1;font-size:12px;padding:4px 5px;text-align:center;color:#ffda96}
+.training.landing #floorControls{display:none}
+.training:has(#floorControls:not([hidden])) #latest{max-width:calc(100% - var(--pad)*2 - 230px)}
+@media(max-width:580px){
+  #floorControls{top:calc(var(--pad) + var(--top)*2 + 8px)}
+  #floorControls button{font-size:12px;padding:0 6px}
+  #floorHint{font-size:11px}
+  .training:has(#floorControls:not([hidden])) #latest{max-width:calc(100% - var(--pad)*2 - 185px)}
+}
+#floorControls:has(#towerLow:not([hidden])){grid-template-columns:repeat(3,1fr);width:144px}
+#floorControls #towerStair{grid-column:1/-1;color:#ffda96;height:24px;padding:0}
+.training:has(#towerLow:not([hidden])) #urbanFocus{left:calc(var(--pad) + 152px)}
+.training:has(#towerLow:not([hidden])) #latest{max-width:calc(100% - 450px)}
+@media(max-width:800px){
+  .training:has(#towerLow:not([hidden])) #latest{top:calc(var(--pad) + var(--top)*2 + 65px);max-width:72%}
+}
+@media(max-width:585px){
+  #floorControls:has(#towerLow:not([hidden])){top:calc(var(--pad) + var(--top)*2 + 8px);width:117px}
+  .training:has(#towerLow:not([hidden])) #urbanFocus{left:calc(var(--pad) + 123px)}
+  .training:has(#towerLow:not([hidden])) #urbanFocus small{font-size:10px}
+  .training:has(#towerLow:not([hidden])) #urbanFocus:before{display:none}
+  .training:has(#towerLow:not([hidden])) #urbanFocus{grid-template-columns:1fr}
+}
+.training:has(#floorControls:not([hidden]) #catwalk:not([hidden])) #urbanFocus{left:calc(var(--pad) + 211px)}
+@media(max-width:585px){
+  .training:has(#floorControls:not([hidden]) #catwalk:not([hidden])) #urbanFocus{
+    top:calc(var(--pad) + var(--top)*2 + 8px);left:calc(var(--pad) + 178px)}
+  .training:has(#floorControls:not([hidden]) #catwalk:not([hidden])) #urbanFocus small{display:none}
+}

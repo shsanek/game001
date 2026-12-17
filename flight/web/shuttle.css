@@ -1,0 +1,45 @@
+#shuttlePanel{position:fixed;z-index:2;top:calc(var(--pad) + var(--top) + 6px);left:var(--pad);
+  display:flex;align-items:center;gap:8px;max-width:calc(100vw - 2*var(--pad));border:1px solid #6faea8a6;
+  border-left:3px solid #77ebda;background:var(--panel);box-shadow:var(--rivet);padding:6px 9px;
+  color:#d5e5e9;font:13px/1.35 -apple-system,sans-serif;border-radius:3px}
+#crateHint{display:block;color:#ffcf82;font-size:15px}
+#shuttlePanel.late{border-color:var(--rust)}
+#shuttlePanel.late #shuttleTime{color:var(--rust)}
+#shuttlePanel button,#shuttleManifest button{height:36px;border-radius:3px;box-shadow:var(--rivet);white-space:nowrap}
+#shuttlePanel button{padding-inline:9px;color:#95edde}
+#shuttlePanel #crateAction,#liftOff:enabled{background:var(--brass);color:#211910;border-color:#efc575}
+#shuttleManifest button:hover,#shuttlePanel button:hover{filter:brightness(1.15)}
+#shuttleMarkers{position:fixed;z-index:1;inset:0;pointer-events:none}
+#shuttleMarkers span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+  font:650 12px/1.4 -apple-system,sans-serif;box-shadow:0 2px 6px #000a;border:1px solid currentColor;
+  border-radius:3px;padding:2px 6px}
+#crateLabel{color:#ffd077;background:#352211ed}
+#bayLabel{color:#95ffee;background:#092d2bf0}
+#shuttleMarkers span:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
+  transform:rotate(var(--bearing)) translateY(17px);border-inline:5px solid transparent;
+  border-top:6px solid currentColor;filter:drop-shadow(0 1px 2px #060807)}
+#shuttleManifest{background:var(--panel);color:#eaf1f3;border:1px solid #ad9369;box-shadow:var(--inlay);
+  padding:21px 24px;width:min(420px,95vw);max-height:92vh}
+#shuttleManifest::backdrop{background:#01081073}
+#shuttleManifest h3{margin:0;color:#ffdfaa;font:normal 25px Georgia,serif}
+#shuttleLoad{color:#ffcf82}
+#shuttleCrew{list-style:none;padding:0}
+#shuttleCrew li,#shuttleManifest>div{display:flex;align-items:center;justify-content:space-between}
+#shuttleCrew li{padding:5px 0;border-bottom:1px solid var(--line)}
+#shuttleCrew .inside span{color:#8ce5d2}
+#shuttleCrew .out{color:#a7abaf}
+#shuttleCrew .away span{color:var(--rust)}
+#shuttleReason{color:#c3d1db}
+.training.landing :is(#shuttlePanel,#shuttleMarkers){display:none}
+.training:has(#shuttlePanel:not([hidden])) #latest{max-width:calc(100% - 535px)}
+@media(max-width:940px){
+  .training:has(#shuttlePanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top) + 64px);max-width:54%}
+  #shuttlePanel{font-size:12px}
+  #crateHint{font-size:14px}
+}
+@media(max-width:585px){
+  #shuttlePanel{top:calc(var(--pad) + var(--top)*2 + 9px);gap:4px;padding:4px;font-size:11px}
+  #crateHint{font-size:12px}
+  #shuttlePanel button{padding-inline:5px}
+  .training:has(#shuttlePanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top)*2 + 75px)}
+}

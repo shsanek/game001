@@ -1,0 +1,175 @@
+#ongoing{pointer-events:auto;color:#f5c990;border-color:#c49966}
+#voyageWarning:not(:empty){
+  position:fixed;bottom:2px;left:50%;transform:translateX(-50%);background:#241c19;
+  color:#e7be9a;font-size:12px;padding:3px 9px;z-index:5;pointer-events:none
+}
+#chooseMap:disabled{opacity:1;cursor:default;pointer-events:none}
+#chooseMap:disabled svg{display:none}
+#crewOperations{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px}
+#crewOperations button{height:34px;padding-inline:9px}
+#crewCargo{color:var(--amber)}
+#medStock{color:#d5b79f;margin-left:auto}
+#memberInjuries{max-height:88px;overflow:auto;padding-right:4px}
+#memberInjuries div{color:#c3b9b2;border-left:2px solid #aa7766;padding-left:7px;margin-bottom:6px;font-size:13px}
+#memberInjuries strong{color:#ecad96}
+#cargoView{
+  width:min(580px,94vw);max-height:85dvh;border:1px solid #987956;color:inherit;
+  background:linear-gradient(120deg,#20242b,#111316);padding:24px
+}
+#cargoView::backdrop{background:#07080ac9;backdrop-filter:blur(7px)}
+#cargoView button{margin-left:auto;background:#292829;border-radius:4px}
+#cargoHeading{font:26px Georgia,serif;color:#f2c99a;margin:0}
+#cargoItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(182px,1fr));gap:22px}
+#cargoItems div{padding:7px 0;border-top:1px solid #efe8d128;display:flex;justify-content:space-between}
+#cargoItems h3{margin:8px 0 12px;color:#dcb992;font-size:15px}
+#cargoItems b{font-variant-numeric:tabular-nums;color:#bccace}
+@media(max-width:715px),(max-height:760px){
+  #crewOperations{font-size:12px;gap:4px}
+  #crewOperations button{height:30px;padding-inline:6px}
+  #memberInjuries{max-height:60px}
+  #memberInjuries div{font-size:12px}
+}
+
+.training.concluded :is(header,.utility,footer,#sides){display:none}
+#battleResult{
+  --brass:#e1b581;--stroke:#ad977c59;--slate:#afb9bf;--green:#accab9;--rust:#efaa90;
+  position:fixed;inset:0;display:grid;place-items:center;z-index:3;
+  background:radial-gradient(ellipse at 50% 30%,#100e0b50,#060709d9 95%);
+  backdrop-filter:blur(5px);font-variant-numeric:tabular-nums
+}
+.reportPanel{
+  width:min(1030px,100% - 44px);max-height:calc(100dvh - 42px);padding:24px 28px;
+  overflow:auto;display:flex;flex-direction:column;gap:16px;
+  border:1px solid #bca27b;outline:1px solid #ae815548;outline-offset:-5px;
+  background:radial-gradient(ellipse at top left,#44383077,transparent 58%),var(--panel);
+  box-shadow:0 12px 90px #000b;color:#f4eee4
+}
+.reportPanel button{background:#24272b;border-color:var(--stroke);border-radius:4px;gap:8px;padding-inline:15px}
+.reportPanel button:hover,.reportPanel button[aria-expanded=true]{background:#42382c;border-color:var(--brass)}
+.reportPanel :focus-visible{outline:2px solid #f6d69d;outline-offset:-2px}
+.reportHeading,.reportSummary,.reportEnd,.reportTabs{display:flex;align-items:center;gap:20px;flex-shrink:0}
+.reportCrest{height:70px;color:var(--brass);stroke:currentColor;fill:none;stroke-width:1.55;flex:none}
+.reportHeading small{letter-spacing:1.5px;font-weight:650;font-size:12px;text-transform:uppercase;color:#c5b194}
+.reportHeading h2{margin:3px 0 0;color:#ffdcaa;font:normal 44px/1.1 Georgia,serif}
+.defeat .reportCrest,.defeat h2{color:#edaf96}
+#reportJournal{margin-left:auto}
+.reportSummary{justify-content:space-between;gap:16px;border-block:1px solid var(--stroke);padding-block:10px}
+.reportSummary p{font-size:16px;margin:0 0 5px}
+#outcomeTotals{font-size:14px;color:#d2bb9c;font-weight:500}
+.reportSummary table{border-collapse:collapse;flex:none;text-align:right}
+#outcomeForces{flex:none}
+#outcomeForces summary{cursor:pointer;color:#deb984}
+#outcomeForces summary:hover{color:#ffe0ae}
+#outcomeForces table{margin-top:5px}
+.reportSummary th,.reportSummary td{padding:2px 12px;font-size:14px}
+.reportSummary thead th{color:var(--slate);font-weight:500;font-size:12px}
+.reportSummary th:first-child{text-align:left}
+.reportSummary tbody tr:first-child th{color:#a7c7cf}
+.reportSummary tbody tr:last-child th{color:var(--rust)}
+.reportTabs{gap:10px}
+.reportPanel .reportTabs button{
+  background:transparent;height:36px;border:0;border-bottom:2px solid transparent;
+  color:#bec8ce;border-radius:0
+}
+.reportPanel .reportTabs button:hover{background:#ecd3ac0f}
+.reportPanel .reportTabs button[aria-pressed=true]{border-bottom-color:currentColor;color:var(--brass);background:#ecd3ac0e}
+.reportBody{display:grid;min-height:110px;grid-template-rows:minmax(0,1fr)}
+#participants,#lootRows{
+  min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;
+  grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;align-items:start;
+  scrollbar-color:#80705e #111318;scrollbar-width:thin
+}
+.reportPerson{border:1px solid #a798833d;background:#50535524}
+.reportPerson summary{
+  list-style:none;display:flex;align-items:center;cursor:pointer;gap:12px;
+  font-size:14px;line-height:1.35;color:#bac2ca
+}
+.reportPerson summary::-webkit-details-marker{display:none}
+.reportPerson:hover,.reportPerson[open]{border-color:#c29a6f;background:#a4865a24}
+.reportPerson summary:after{content:'';margin-right:12px;width:6px;height:6px;border:solid #c5b39a;border-width:0 1px 1px 0;transform:rotate(45deg);flex:none}
+.reportPerson[open] summary:after{transform:rotate(225deg)}
+.reportPerson .crewPortrait{height:clamp(68px,9dvh,92px);border-right:1px solid #d5b79144;flex:none}
+.reportIdentity{flex:1;min-width:0;display:grid;gap:1px}
+.reportIdentity b{color:#eeeae2;font-size:17px}
+.reportIdentity em{font-style:normal;color:var(--green)}
+.reportIdentity span,.reportIdentity em{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hurt .reportIdentity em,.fallen .reportIdentity em{color:var(--rust)}
+.fallen .crewPortrait{filter:grayscale(.9);opacity:.7}
+.reportXP{text-align:right;font-size:17px;font-weight:650;color:var(--brass)}
+.reportXP small{display:block;color:var(--slate);font-size:12px;font-weight:400}
+.reportPerson>div{border-top:1px solid var(--stroke);font-size:13px;padding:10px 12px;color:#d4d7da;line-height:1.55}
+.reportPerson strong{color:#ecad96}
+.reportEnd{border-top:1px solid var(--stroke);padding-top:16px;gap:10px}
+#reportNotice{margin-right:auto;max-width:45%;color:var(--slate)}
+#toCrew{background:var(--brass);color:#251c16;font-weight:650}
+#toCrew:hover{filter:brightness(1.12)}
+#lootRows p{grid-column:1/-1;color:var(--slate);margin:2px 0 6px}
+#lootRows div{border-top:1px solid var(--stroke);padding:8px 12px;background:#d6c6ab0a}
+#lootRows b{color:#e0bb90;display:block;margin-bottom:5px}
+#lootRows span{color:#dbe0e3;display:flex;justify-content:space-between;line-height:1.7}
+#lootRows em{font-style:normal;color:#bcc7ce}
+.training.concluded #battleLog{top:calc(50% - min(42dvh,310px) + 60px);max-height:min(67dvh,510px);background:#15171b;border-radius:4px;border-color:#b6986d}
+@media(max-width:1020px){
+  #participants,#lootRows{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:810px),(max-height:830px){
+  .reportPanel{padding:16px;width:min(1000px,100% - 20px);gap:10px;max-height:calc(100dvh - 20px)}
+  .reportHeading,.reportSummary{gap:12px}
+  .reportCrest{height:52px}
+  .reportHeading h2{font-size:33px;margin-top:2px}
+  .reportHeading small{font-size:11px;letter-spacing:1px}
+  .reportSummary{padding-block:6px}
+  .reportSummary p{font-size:14px;margin-bottom:3px}
+  #outcomeTotals{font-size:13px}
+  .reportSummary th,.reportSummary td{font-size:13px;padding:1px 7px}
+  .reportSummary thead th{font-size:12px}
+  .reportPerson summary{gap:8px;font-size:13px;line-height:1.26}
+  .reportIdentity b,.reportXP{font-size:15px}
+  .reportPerson .crewPortrait{height:clamp(57px,8.85dvh,72px)}
+  #participants,#lootRows{gap:6px}
+  .reportEnd{padding-top:10px;gap:8px}
+  #reportNotice{font-size:12px;max-width:38%}
+  .reportPanel button{font-size:13px;height:36px;padding-inline:10px}
+  .reportPanel .reportTabs button{height:31px}
+  .reportTabs{gap:5px}
+}
+@media(max-width:665px){
+  .reportPanel{padding:13px;gap:8px}
+  .reportCrest{height:47px}
+  .reportHeading h2{font-size:29px}
+  .reportHeading small{font-size:10px;letter-spacing:.8px}
+  .reportSummary p{font-size:13px}
+  #outcomeTotals{font-size:12px}
+  .reportSummary th,.reportSummary td{font-size:12px;padding:1px 5px}
+  .reportSummary thead th{font-size:11px}
+  .reportPerson summary{gap:6px;font-size:12px;line-height:1.22}
+  .reportIdentity b,.reportXP{font-size:14px}
+  .reportXP small{font-size:11px}
+  .reportPerson .crewPortrait{height:clamp(52px,8.55dvh,62px)}
+  .reportPerson summary:after{margin-right:9px}
+  .reportPanel button{font-size:12px;gap:5px;padding-inline:8px}
+  .reportEnd{gap:6px}
+  .reportEnd button{white-space:nowrap}
+  #reportNotice{max-width:36%}
+}
+@media(max-width:550px){
+  #participants,#lootRows{grid-template-columns:minmax(0,1fr)}
+  .reportSummary,.reportEnd{flex-wrap:wrap}
+  .reportSummary table,#outcomeForces{width:100%}
+  #reportNotice{max-width:none;width:100%}
+  .reportHeading svg:not(.reportCrest){display:none}
+  .reportTabs button{padding-inline:4px}
+  .reportCrest{height:38px}
+  .reportEnd button{flex:1}
+}
+#voyageAuto{color:#dfc7a8}
+@media(max-width:670px){
+  #voyageAuto{font-size:13px;padding:0 7px}
+}
+@media(max-width:520px){
+  #chooseMap:disabled strong{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+#battleLog [data-dismiss]{
+  float:right;position:sticky;top:0;width:30px;min-width:30px;height:30px;
+  font-size:19px;border-radius:4px;background:#282c31
+}

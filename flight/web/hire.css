@@ -1,0 +1,87 @@
+/* Each portrait is rendered once from the offer's actual equipment. */
+.quay #portDesk:has(.candidatePanel){width:min(975px,100% - 24px)}
+#portDesk:has(.candidatePanel) #portNotice{display:block;min-height:30px;text-align:center;border:0}
+.candidatePanel{display:grid;grid-template-columns:29% minmax(0,1fr);gap:clamp(16px,2.1vw,30px);line-height:1.32}
+.candidateList{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:3px}
+.candidateRow{position:relative;min-width:0;height:100%;min-height:70px;text-align:left;justify-content:flex-start;
+  background:linear-gradient(100deg,#11181f,#151c23a0);border:1px solid transparent;
+  border-bottom-color:var(--rule);border-radius:3px;padding:5px 10px 5px 7px;gap:12px}
+.candidateRow:hover{background:#37332e;border-color:#a88b62}
+.candidateRow[aria-pressed=true]{color:#ffe5b2;background:linear-gradient(100deg,#4b3b2b,#252425);
+  border-color:#c49c64;box-shadow:inset 3px 0 #f0c088}
+.candidateCheck{position:absolute;top:3px;right:5px;color:#a6e6c6;font-style:normal;font-weight:600}
+.candidateFace{display:block;aspect-ratio:1;background:#141e27 center/cover no-repeat;
+  border:1px solid #9a805a99;box-shadow:inset 0 0 0 3px #15181c85}
+.candidateRow .candidateFace{flex:none;position:relative;width:clamp(50px,5.7vw,62px)}
+.candidateFace .role-icon{position:absolute;bottom:0;left:0;width:18px;height:18px;padding:1px;background:#0e151dee;border-radius:0 3px 0 0}
+.candidateRole{font-size:14px;color:#d4e6eb;line-height:1.35}
+.candidateRole>div{color:#c3d0db}
+.candidateRow.signed .candidateFace{filter:saturate(.45)}
+.candidateLabel{min-width:0;display:grid;gap:3px;line-height:1.25}
+.candidateLabel b{font-size:17px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candidateLabel span{font-size:14px;color:#d0d6db;font-weight:450;white-space:nowrap}
+.signed .candidateLabel span{color:#91d6bb}
+.candidateFile,.candidateFoot,.candidateTraits{display:flex;flex-direction:column;min-width:0}
+.candidateFile{gap:13px;font-size:16px;justify-content:space-between}
+.candidateHead{display:grid;grid-template-columns:min(39%,230px) minmax(0,1fr);gap:clamp(12px,1.9vw,22px);align-items:center}
+.candidateHead .candidateFace{width:100%;box-shadow:inset 0 0 0 4px #0f141aad,inset 0 0 0 5px #ddb57266,0 6px 12px #080f1666}
+.candidateRank{color:#e8c996;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+.candidateName{font:normal clamp(23px,2.25vw,32px)/1.16 Georgia,serif;color:#ffebc5;margin:3px 0}
+.candidateBio b,.candidateKit b{font-weight:550}
+.candidateBio .candidateStory{margin:11px 0;color:#ccdae1;line-height:1.4}
+.candidateRate,.candidateKit b,.candidateStars,.candidateTotal b{color:#f3ce96}
+.candidateKit{display:flex;align-items:center;gap:6px;padding:8px 0;border-block:1px solid var(--rule)}
+.candidateKit>span{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--rule);background:#101820}
+.candidateKit .itemIcon{height:28px;width:28px;margin:0}
+.candidateKit b{margin-left:auto;font-size:14px;text-align:right;display:grid;gap:1px}
+.candidateKit small{font-size:13px;font-weight:450;color:#c5d3dc}
+.candidateTraits{min-height:72px;justify-content:center;padding:11px 15px;gap:5px;
+  background:#0f151c99;border-left:2px solid #a68a62;color:#c5d3dc}
+.candidateTraits>b{color:var(--paper);font-weight:550}
+.candidateTraits>div,.candidateTotal{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.candidateTraits>div span{text-align:right}
+.traitDown{color:#ffac94}
+.traitUp{color:#9ce3c6}
+.candidateFoot{gap:9px;font-size:15px}
+.candidateSecret,.candidateFees{color:#c3d0db}
+.candidateActions{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;color:#c8d6dc}
+.candidateActions button,.hiredOpen{width:100%;font-size:16px;border-radius:4px;margin-bottom:4px}
+.candidateActions .tryHire{border-color:#b59260;color:#f9deb5;background:#2c2a28}
+.candidateActions .tryHire:hover{background:#493f33}
+.candidateActions .extraBerth{height:auto;min-height:18px;margin:0;padding:0;
+  color:#e7ca96;background:none;border:0;font:inherit;text-decoration:underline}
+@media(max-width:850px),(max-height:765px){
+  .candidatePanel{gap:14px}
+  .candidateRow{gap:7px;min-height:56px;padding:4px 6px}
+  .candidateRow .candidateFace{width:43px}
+  .candidateLabel b{font-size:15px}
+  .candidateLabel span{font-size:13px}
+  .candidateFile{gap:6px;font-size:14px}
+  .candidateRole{font-size:12px}
+  .candidateFace .role-icon{width:15px;height:15px}
+  .candidateHead{grid-template-columns:min(38%,174px) minmax(0,1fr);gap:11px}
+  .candidateName{font-size:21px;margin:2px 0}
+  .candidateRank{font-size:11px}
+  .candidateBio .candidateStory{font-size:13px;line-height:1.3;margin:6px 0}
+  .candidateKit{padding:5px 0;gap:4px}
+  .candidateKit>span{width:28px;height:28px}
+  .candidateKit .itemIcon{width:23px;height:23px}
+  .candidateKit b{font-size:13px}
+  .candidateTraits{padding:7px 10px;min-height:66px;gap:3px}
+  .candidateFoot{font-size:13px;gap:7px}
+  .candidateActions{gap:7px}
+  .candidateActions button,.hiredOpen{font-size:14px;height:37px;padding-inline:5px}
+}
+@media(max-width:710px){
+  .candidatePanel{grid-template-columns:30% minmax(0,1fr);gap:12px}
+  .candidateRow .candidateFace{width:39px}
+  .candidateLabel span,.candidateCheck{font-size:12px}
+  .candidateTraits{font-size:13px}
+  .candidateKit>span{width:26px;height:26px}
+  .candidateKit b,.candidateKit small{font-size:12px}
+}
+@media(max-width:560px){
+  .candidatePanel{grid-template-columns:minmax(0,1fr)}
+  .candidateList{display:flex;overflow-x:auto;scrollbar-width:thin}
+  .candidateRow{flex:none;min-width:146px}
+}

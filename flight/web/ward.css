@@ -1,0 +1,57 @@
+.wardChart{grid-template-rows:auto auto auto minmax(85px,1fr) auto auto}
+.wardChart b{font-weight:550;color:#f9e3bf}
+#wardPeople b{padding-right:54px}
+#wardPeople .wardHurt em,#wardGrid .wardLow{color:#ffb194}
+#wardPeople .wardPatient em,#wardGrid .wardGood{color:var(--mint)}
+#wardPeople .wardFill{background:#7db599;height:2px}
+#wardPeople .wardHurt .wardFill{background:#f19d7f}
+#shipDesk #wardMember{color:var(--gold)}
+#wardHealth{color:#f3efdf;font-size:17px}
+.wardMeter{height:7px;border-radius:1px;overflow:hidden;margin-top:8px;background:#455058}
+#wardBar{background:linear-gradient(90deg,#65b0ab,#a3dfc5);height:100%}
+.wardTreatment{border-top:1px solid var(--rail);padding-top:var(--gap)}
+#wardRule:not(:empty),#wardHint:not(:empty){margin-top:6px;font-size:14px;color:#b9c9d2}
+#wardWounds{
+  background:radial-gradient(ellipse at 10% 0,#22303b,#131a21);border-block:1px solid #485259;
+  padding-inline:15px;box-shadow:inset 0 0 18px #090e1666
+}
+#wardWounds:focus-visible{outline:2px solid #fff4b9;outline-offset:-3px}
+#wardWounds .wardClear{display:flex;align-items:center;height:100%;justify-content:center;text-align:center;padding:8px}
+.wardClear::before{
+  content:'';width:23px;height:23px;background:#9bd8c2;
+  clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);
+  margin-right:12px;flex:none
+}
+.wardWound{padding:12px 0}
+.wardWound+.wardWound{border-top:1px solid #bbc3cf33}
+.wardWound .shipLine{flex-wrap:wrap;gap:2px 6px;margin-bottom:4px}
+.wardWound .shipLine span{white-space:nowrap}
+#wardPlaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:8px}
+#wardPlaces button{
+  height:88px;padding:6px 9px;gap:12px;text-align:left;background:#121b21;
+  border-color:#627884
+}
+#wardPlaces button span{min-width:0}
+#wardPlaces :is(em,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wardPlaces b{margin-top:3px;font-size:17px}
+#wardPlaces .crewPortrait,#wardPlaces svg{width:54px;height:54px;flex-shrink:0;stroke-width:1.1;border-radius:3px}
+#wardPlaces svg path+path{fill:currentColor;stroke:none}
+#wardPlaces .wardTaken{color:#9edfd1;background:#172b2d;border-color:#6f9892}
+#wardPlaces .wardMine{color:#f1c48b;border-color:#e4be8b;background:linear-gradient(120deg,#473827,#2f2922)}
+#wardPlaces .wardFree:not(:disabled){color:var(--gold);border-color:#b3946c}
+#wardPlaces .wardFree:disabled{border-style:dashed;color:#8098a6}
+#wardPlaces .wardFree:disabled b{color:#c1ced5}
+#shipDesk #wardUpgrade{color:#ffd793;border-color:#e8c5909e}
+@media(max-width:850px),(max-height:765px){
+  #wardHealth{font-size:14px}
+  #wardRule:not(:empty),#wardHint:not(:empty){margin-top:5px;font-size:13px}
+  #wardWounds{padding-inline:9px}
+  .wardWound{padding:7px 0}
+  #wardPlaces button{height:64px;gap:7px}
+  #wardPlaces b{font-size:14px}
+  #wardPlaces .crewPortrait,#wardPlaces svg{width:37px;height:37px}
+}
+@media(max-width:560px){
+  #wardRate{text-align:right}
+  #wardPlaces .crewPortrait,#wardPlaces svg{width:30px;height:30px}
+}

@@ -1,0 +1,44 @@
+<section id="battleResult" class="field" aria-labelledby="outcomeName" hidden>
+  <div class="reportPanel">
+    <div class="reportHeading">
+      <svg viewBox="0 0 84 80" class="reportCrest" aria-hidden="true">
+        <path d="M37 20 24 11 2 7l12 15 16 7m0 4L9 24l9 13 13 5m1 4-15-6 10 12 7 3M47 20l13-9 22-4-12 15-16 7m0 4 21-9-9 13-13 5m-1 4 15-6-10 12-7 3"/>
+        <path d="M42 3 55 31 42 76 29 31ZM42 15v50M29 31h26"/>
+        <path d="M42 23 48 32 42 49 36 32Z" fill="currentColor"/>
+      </svg>
+      <div>
+        <small id="outcomeRound"></small>
+        <h2 id="outcomeName" aria-live="polite"></h2>
+      </div>
+      <button id="reportJournal" aria-controls="battleLog" aria-expanded="false" title="Журнал боя (J)">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h8"/></svg>
+        Журнал
+      </button>
+    </div>
+    <div class="reportSummary">
+      <div><p id="outcomeSummary"></p><b id="outcomeTotals"></b></div>
+      <details id="outcomeForces">
+        <summary>Потери сторон</summary>
+        <table aria-label="Итоги сражения">
+          <thead><tr><th></th><th>На поле</th><th>Ушли</th><th>Выбыли</th></tr></thead>
+          <tbody id="outcomeRows"></tbody>
+        </table>
+      </details>
+    </div>
+    <div id="reportHull" hidden></div>
+    <div class="reportTabs" role="group" aria-label="Итоги боя">
+      <button id="showParticipants" aria-controls="participants">Отряд</button>
+      <button id="lootSummary" aria-controls="lootRows"></button>
+    </div>
+    <div class="reportBody">
+      <div id="participants"></div>
+      <section id="lootRows" hidden tabindex="0" aria-label="Вещи отряда и трофеи"></section>
+    </div>
+    <div class="reportEnd">
+      <span id="reportNotice"></span>
+      <button id="playAgain">Сыграть ещё</button>
+      <button id="backToMap" title="К карте (Esc)">К карте</button>
+      <button id="toCrew" title="К команде (C)">К команде <svg viewBox="0 0 24 24"><path d="M5 12h15m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,178 @@
+<dialog id="crewScreen" aria-labelledby="crewTitle">
+  <div class="crewTop">
+    <button id="crewBack" title="Назад (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h15m-9-7-7 7 7 7"/></svg>
+      <span id="crewReturn">К карте</span>
+    </button>
+    <div class="crewTabs" id="crewTabs" role="group" aria-label="Команда">
+      <button id="crewEquipment" aria-controls="personalKit crewKit" title="Снаряжение и склад (I)">Снаряжение</button>
+      <button id="crewAttributes" aria-controls="crewStats memberProfile" title="Характеристики, травмы, опыт и повышения">Личное дело</button>
+      <button id="crewStudyTab" aria-controls="crewStudies" title="Подготовка к боям и постоянные навыки в полёте">Обучение</button>
+      <button id="crewPerkTab" aria-controls="crewPerks">Перки</button>
+    </div>
+    <button id="crewLaunch"><span id="crewLaunchLabel">В тактику</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h15m-7-7 7 7-7 7"/></svg>
+    </button>
+    <details id="crewModes">
+      <summary title="Состав и учения" aria-label="Состав и учения">
+        <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 5h22M2 10h22M2 15h22"/></svg>
+      </summary>
+      <div class="crewOptions" role="group" aria-label="Состав">
+        <button id="crewVoyage" title="Отдельный состав с потерями и трофеями">Рейс</button>
+        <button id="crewTraining" title="Полный учебный состав">Учения</button>
+        <button id="crewFounders">Старт втроём</button>
+        <div id="crewNotice"></div>
+      </div>
+    </details>
+    <button id="crewClose" title="К карте (Esc)" aria-label="Вернуться к карте">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+    </button>
+  </div>
+  <section id="crewDossier" aria-labelledby="memberName">
+    <div class="crewBio">
+      <div class="crewNameplate">
+        <h3 id="memberName"></h3>
+        <span id="memberBio"></span>
+        <span id="memberPlace"></span>
+      </div>
+      <div class="crewGauges">
+        <button id="memberHealth" title="Здоровье и травмы"></button>
+        <div class="crewProgress"><div id="xpBar"></div><span id="memberLevel"></span></div>
+      </div>
+      <div id="memberLoad"></div>
+    </div>
+    <div id="memberProfile">
+      <div id="profileHeading"><h3>Характеристики</h3><span>За уровень</span></div>
+      <div id="memberAttributes"></div>
+      <p id="attributeNote">★ Талант · Стрелка показывает, как нагрузка меняет показатель.</p>
+      <div id="crewAdvance" hidden>
+        <div class="raiseHeading"><b id="raiseRank"></b><span id="raiseCount" aria-live="polite"></span></div>
+        <div id="raiseChoices" role="group" aria-label="Выберите три характеристики"></div>
+        <button id="raiseConfirm" disabled>Улучшить</button>
+      </div>
+      <button id="memberCondition" aria-controls="crewStats"></button>
+    </div>
+    <section id="personalKit" aria-label="Личное снаряжение">
+      <div class="personalSlots">
+        <div class="kitMounts">
+          <button id="crewModule" class="gearSlot"></button>
+          <button id="crewBattery" class="gearSlot"></button>
+        </div>
+        <div class="crewFigure">
+          <div class="crewSocket">
+            <div class="crewDial" aria-hidden="true"></div>
+            <div id="crewFace" class="crewPortrait"></div>
+            <span id="kitPreview" hidden></span>
+          </div>
+          <div id="crewSkills"></div>
+          <div id="crewHint" role="status"></div>
+        </div>
+        <div class="kitMounts">
+          <button id="crewHelmet" class="gearSlot"></button>
+          <button id="crewSuit" class="gearSlot"></button>
+        </div>
+      </div>
+      <div id="kitBag" role="group" aria-label="В сумке">
+        <div class="bagTitle">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5V3h8v2M5 20H3V9l3-4h12l3 4v11h-2M6 9h12v12H6zM6 14h12M9 12v4m6-4v4"/></svg>
+          <b>Сумка</b>
+        </div>
+        <div class="kitPocket"><button id="crewBackup" class="gearSlot"></button><button id="prepareModule"></button></div>
+        <div class="kitPocket"><button id="crewSpare" class="gearSlot"></button><button id="prepareBattery"></button></div>
+      </div>
+    </section>
+    <section id="crewKit" hidden aria-labelledby="holdName">
+      <div id="kitHold">
+        <div class="holdTop">
+          <b id="holdName"></b>
+          <select id="kitFilter" class="stockFilter" aria-label="Фильтр общего склада"></select>
+        </div>
+        <div class="holdGrid">
+          <div id="kitList" role="group" aria-labelledby="holdName"></div>
+          <div id="holdNote" class="stockEmpty"></div>
+        </div>
+        <div id="kitResources"></div>
+      </div>
+      <section id="kitCompare" hidden aria-label="Сведения о вещи">
+        <div id="kitInfo" aria-live="polite" tabindex="0"></div>
+        <div id="kitButtons">
+          <button id="kitApply"></button>
+          <button id="kitAlternate"></button>
+          <button id="kitRepair"></button>
+          <button id="kitCancel">Отмена</button>
+        </div>
+      </section>
+    </section>
+    <div id="crewStats" tabindex="0" hidden>
+      <div id="crewService">
+        <h3 id="xpGoal"></h3>
+        <div class="serviceStats">
+          <div>Боёв<b id="battlesPlayed"></b></div>
+          <div>Побед<b id="battlesWon"></b></div>
+          <div title="Противники, которых вывел из боя этот боец">Побеждено<b id="personalWins"></b></div>
+        </div>
+        <p id="lastBattle"></p>
+        <p id="trainingHistory" hidden></p>
+        <button id="growthPerk" hidden></button>
+        <button id="autoTraining" title="Учебный бой для всех в строю. Состав и снаряжение сохранятся.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M3 17l9-8 9 8m-9-2 3 3-3 3-3-3Z"/></svg>
+          Учебный автобой
+        </button>
+        <div id="memberInjuries" hidden></div>
+        <div id="memberTraits"></div>
+        <div id="memberPowers"></div>
+        <p id="experienceRules"></p>
+      </div>
+    </div>
+    <div id="crewStudies" hidden><!--studies--></div>
+    <div id="crewPerks" hidden><!--perks--></div>
+  </section>
+  <div class="crewBoard" id="crewBoard">
+    <div id="crewPlanBar" hidden>
+      <div>
+        <h2>Расстановка <span id="planCount"></span></h2>
+        <p id="planPrompt" role="status"></p>
+      </div>
+      <button id="crewAuto" title="Поставить защитников и бойцов ближнего боя впереди, вторую линию и стрелков сзади. Резерв останется на борту.">По ролям</button>
+      <button id="crewDone">Готово</button>
+    </div>
+    <div class="crewRail">
+      <h2 id="crewTitle">Команда <span id="headCount"></span></h2>
+      <span id="injuries"></span>
+      <div id="crewOperations" hidden>
+        <button id="crewCargo" aria-controls="crewKit"></button>
+        <button id="crewRest" title="Сутки в лагере. До +48 здоровья каждому. На каждую временную травму в сутки уходит единица медицинских припасов.">День отдыха</button>
+        <span id="medStock" title="Медицинские припасы"></span>
+      </div>
+    </div>
+    <div class="crewRanks">
+      <div class="rankHeading">
+        <h3 id="formationTitle">Строй <span id="lineCount"></span></h3>
+        <button id="crewMove" title="Изменить обе линии и резерв перед высадкой">Расстановка</button>
+      </div>
+      <div class="formation">
+        <div id="planDirection">На поле пары идут сверху вниз</div>
+        <div id="planAxis" hidden aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+        <div class="rankNames"><span>Перед</span><span>Тыл</span></div>
+        <div id="crewHoles" role="group" aria-label="Свободные места"></div>
+        <div id="crewLine" class="crewGrid" role="group" aria-labelledby="formationTitle"></div>
+      </div>
+    </div>
+    <div id="reserveBay">
+      <div class="rankHeading">
+        <h3 id="reserveTitle">Резерв <span id="reserveCount"></span></h3>
+        <span id="planReserve" hidden>Остаются на корабле</span>
+        <button id="crewExchange"></button>
+      </div>
+      <div id="crewReserve" class="crewGrid" role="group" aria-labelledby="reserveTitle"></div>
+      <p id="emptyReserve" hidden></p>
+    </div>
+    <div id="planDetail" hidden></div>
+  </div>
+</dialog>
+
+<dialog id="cargoView" aria-labelledby="cargoHeading">
+  <div class="crewHeading"><h2 id="cargoHeading">Склад</h2><button id="closeCargo">К команде</button></div>
+  <p id="cargoCount"></p>
+  <div id="cargoItems"></div>
+</dialog>

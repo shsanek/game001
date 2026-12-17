@@ -1,0 +1,99 @@
+#marks .shipTag,#marks .campTag{font-size:12px;letter-spacing:.1px;color:#ffab8b}
+#marks .campTag{color:#eab187}
+#pirateContact{
+  position:fixed;top:max(86px,calc(var(--pad) + 60px));z-index:2;
+  left:50%;transform:translateX(-50%);pointer-events:none;
+  display:flex;align-items:center;gap:14px;padding:9px 13px;
+  max-width:94vw;width:max-content;background:linear-gradient(90deg,#30191af2,#121925f2);
+  border:1px solid #e67c5780;border-radius:4px;
+  box-shadow:0 6px 21px #03050966,inset 3px 0 #f38761
+}
+#pirateContact strong{font-size:14px;color:#ffbd9a}
+#pirateContact small{display:block;color:#ecd5c7;font-size:12px;margin-top:3px}
+#pirateTrack{pointer-events:auto;font-size:13px;border:1px solid #db926e90;background:#422830;height:37px}
+#pirateTrack:hover{background:#83402f}
+#boardingNotice{
+  width:min(394px,93vw);max-height:92vh;padding:23px 24px;
+  color:#fff1de;text-align:center;background:radial-gradient(ellipse at 50% 0%,#442426,transparent 58%),#0e1420;
+  border:1px solid #b7845c;border-radius:6px;box-shadow:0 16px 70px #000b,inset 0 0 0 4px #120f14;
+}
+#boardingNotice::backdrop{background:#0407119c}
+#boardingNotice svg{display:block;width:48px;margin:0 auto 6px}
+#boardingNotice small{letter-spacing:3px;color:#ffae86;font-weight:650;font-size:11px}
+#boardingNotice h2{margin:8px 0 4px;font:600 25px/1.16 Georgia,serif}
+#boardingNotice p{margin:0 auto;color:#e3c9b9;font-size:14px;line-height:1.5}
+#boardingNotice .boardingSides,#boardingNotice .boardingButtons{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center
+}
+#boardingNotice .boardingSides{
+  border-block:1px solid #d5ac8644;margin:18px auto 13px;padding:8px 0;
+  color:#a0e3fa;font-size:14px
+}
+#boardingNotice .boardingSides b{font:600 24px Georgia,serif;vertical-align:-2px;margin-left:4px}
+#boardingNotice .boardingSides span+span{color:#ffac8b;border-left:1px solid #d5ac8644}
+#boardingNotice #boardingRisk{font-size:13px;max-width:275px;color:#b9c9de}
+#boardingNotice .boardingButtons{margin-top:19px}
+#boardingNotice button{border-radius:4px}
+#boardingStart{background:#efbb7f;color:#15121a}
+#boardingStart:hover{background:#ffcf94}
+@media(max-height:500px){
+  #boardingNotice{padding:14px}
+  #boardingNotice svg,#pirateContact small{display:none}
+}
+#records .surveyLog .huntTitle{display:block;color:#ffbb89;margin-top:12px}
+#records .surveyLog .patrolSignal{
+  display:grid;grid-template-columns:1fr auto;height:auto;text-align:left;gap:4px;
+  padding:7px 10px;background:#30212a;border-color:#835244
+}
+#records .surveyLog .patrolSignal:hover{background:#553138}
+#records .patrolSignal b{margin:0;color:#ffca9e}
+#records .patrolSignal span{grid-row:1/3;grid-column:2;color:#fff4e0}
+#records .patrolSignal small{font-size:11px;color:#d7bda6}
+#boardingNotice #boardingSpecialist:not(:empty){padding:0 0 6px;color:#a6e2e8;font-size:13px;text-wrap:balance}
+#boardingNotice #boardingBounty{font-size:13px;color:#ffbf7a}
+#boardingNotice #boardingApproach{margin:4px auto 10px;color:#ffe4d5}
+#boardingApproach b{color:#93ebd4}
+#boardingBounty:not(:empty){padding-bottom:6px}
+
+#marks .irtTag{color:#86ffe0}
+#pirateContact.irt{background:linear-gradient(90deg,#103435f5,#11192bf5);border-color:#61ccb986;box-shadow:0 6px 21px #03050966,inset 3px 0 #75e3d3}
+#pirateContact.irt strong,#records .surveyLog .irtTitle,#records .irtBeacon b{color:#92f7df}
+#pirateContact.irt small,#records .irtBeacon small{color:#c6e8df}
+#records .surveyLog .irtBeacon,#pirateContact.irt button{background:#173639;border-color:#427f7f}
+#records .surveyLog .irtBeacon:hover,#pirateContact.irt button:hover{background:#1d5957}
+#records .surveyLog .irtTitle{display:block;margin:10px 0 3px}
+#irtRadio{
+  max-height:94vh;width:min(408px,94vw);padding:22px 25px;color:#edfff9;text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,#14393f,transparent 70%),#0c1827;
+  border:1px solid #65c6b6;border-radius:8px;box-shadow:0 16px 70px #000b,inset 0 0 0 4px #071725
+}
+#irtRadio::backdrop{background:#040916a6}
+#irtChannel{letter-spacing:2px;text-transform:uppercase;color:#8ce5cd;font-size:11px;font-weight:650}
+#irtRadio svg{display:block;margin:10px auto 0;width:100%;height:100px}
+#irtShip{font:600 26px/1.16 Georgia,serif;margin:6px 0}
+#irtOrigin{font-size:13px;color:#83dfcf}
+#irtMessage{font:16px/1.38 Georgia,serif;margin:15px auto;text-wrap:balance}
+#irtCrew{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;padding:13px 0;border-block:1px solid #85f5d735}
+#irtCrew.quartet{grid-template-columns:repeat(2,1fr)}
+#irtCrew span{font-size:12px;color:#9ebaca}
+#irtCrew b{display:block;color:#ece3ff;font-size:14px;font-weight:600}
+#irtOffer{font-size:13px;color:#c5d9de;line-height:1.55;text-wrap:balance}
+.irtActions{display:flex;gap:8px;margin-top:16px}
+#irtRadio button{border-radius:5px;flex:1}
+#irtBreach{margin-top:14px;padding-top:12px;border-top:1px solid #85f5d735}
+#irtRisk{color:#edc6a9;font-size:13px;line-height:1.42;margin:0 auto 9px;text-wrap:balance}
+#irtClash{color:#ffd4b5;border-color:#ce795a99;background:#3c2326;width:100%}
+#irtClash:hover{background:#71312d}
+@media(max-height:760px){
+  #irtRadio{padding:14px 20px}
+  #irtRadio svg{height:60px}
+  #irtMessage,#irtOffer{margin:9px auto}
+  #irtCrew{padding:9px 0}
+  .irtActions{margin-top:10px}
+}
+#irtAccept{background:#83e3c9;color:#102127}
+#irtAccept:hover{background:#aaffeb}
+@media(max-height:520px){
+  #irtRadio{padding:14px}
+  #irtRadio svg{display:none}
+}

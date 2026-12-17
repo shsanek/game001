@@ -1,0 +1,75 @@
+#shipYard{
+  display:grid;grid-template-rows:auto minmax(210px,1fr) auto auto;gap:var(--gap)
+}
+#yardChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+#yardChoices button{
+  height:62px;flex-direction:column;gap:3px;color:#dde2e4;font:normal 21px/1.1 Georgia,serif;
+  border-color:#9c978d55;background:#131a21
+}
+#yardChoices button span{font:500 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+#yardChoices button[aria-pressed=true]{color:#ffe3af;background:linear-gradient(112deg,#4c3b28,#2a2926);border-color:#deb781}
+.yardBay{position:relative;min-width:0;background:#0b1521;overflow:hidden;border-block:1px solid var(--rail)}
+#yardView{position:absolute;display:block;cursor:grab}
+#yardView:active{cursor:grabbing}
+#yardView:focus-visible{outline:2px solid #affaff;outline-offset:-3px}
+#shipDesk .yardBay button{
+  position:absolute;bottom:9px;min-width:var(--control);display:grid;
+  place-items:center;background:#11171fc9;padding:5px;color:#f6d29e
+}
+#shipDesk #yardLarge{top:9px;right:10px;bottom:auto}
+#shipDesk #yardLarge[aria-pressed=true]{background:#44392e}
+#yardLeft{left:10px}
+#yardRight{right:10px}
+#yardControls{
+  position:absolute;left:11px;top:10px;pointer-events:none;color:#b5c7d6;
+  font-size:14px;text-shadow:0 1px 3px #000;max-width:128px
+}
+#shipYard.largeModel{grid-template-rows:auto minmax(250px,1fr)}
+#shipYard.largeModel :is(.yardStats,.yardActions){display:none}
+.yardStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.yardStats>div{line-height:1.55;border-left:2px solid var(--rail);padding-left:16px}
+.yardStats span,#yardCarry{font-size:14px}
+.yardStats b{font-size:19px;color:var(--mint);font-weight:550}
+#yardNotice{line-height:1.6;color:#ffddae;font-weight:550;font-size:17px}
+#shipYard .yardWarn,#yardComparison.yardWarn b{color:#ffb19a}
+#yardConfirm{width:min(470px,100vw - 24px);font-size:15px;font-variant-numeric:tabular-nums}
+#yardConfirm h2{margin-top:8px;font-size:27px}
+#yardFinalTotals{display:grid;padding:13px;background:#0f151c99;border-left:2px solid #bb986e59;gap:7px;line-height:1.35}
+#yardFinalTotals div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#yardFinalTotals div:first-child{color:#edc588}
+#yardFinalTotals div:last-child{border-top:1px solid #a68d5d8a;padding-top:6px;color:#a2e2c6}
+@media(max-width:850px),(max-height:765px){
+  #yardChoices button{height:50px;font-size:17px;padding-inline:3px}
+  #yardChoices button span,#yardCarry,.yardStats span{font-size:13px}
+  .yardStats>div{padding-left:10px}
+  .yardStats b,#yardNotice{font-size:15px}
+  #yardControls{max-width:103px;font-size:12px}
+}
+@media(max-width:560px){
+  #yardChoices button{height:auto;min-height:54px;font-size:15px}
+  #yardControls{display:none}
+  .yardActions{flex-wrap:wrap}
+  #yardNotice{flex-basis:100%}
+  #yardConfirm{padding:18px}
+  #yardAccept{min-width:0;flex:2}
+}
+
+#shipYard:has(#yardRepairs:not([hidden])):not(.largeModel){grid-template-rows:auto minmax(155px,1fr) auto auto auto}
+#shipYard.largeModel #yardRepairs{display:none}
+#yardRepairs{display:flex;align-items:center;gap:12px;padding:8px 12px;border-left:3px solid #df9865;background:#dfa25a12}
+#yardRepairs div{color:#ffcca0;margin-right:auto}
+#yardRepairs span{display:block;color:#ffdead;font-size:13px;font-weight:450}
+#shipDesk #yardRepairs button{
+  display:block;min-width:130px;padding:5px 10px;height:auto;color:#fff4db;background:#473625;
+  border-color:#af8454
+}
+#shipDesk #yardRepairs button:disabled{background:#242527;border-color:#716252}
+@media(max-width:850px),(max-height:765px){
+  #yardRepairs{gap:6px;padding:6px 9px}
+  #shipDesk #yardRepairs button{min-width:0;font-size:13px}
+  #yardRepairs span{font-size:12px}
+}
+@media(max-width:560px){
+  #yardRepairs{flex-wrap:wrap}
+  #yardRepairs div{width:100%;display:flex;justify-content:space-between}
+}

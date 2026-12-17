@@ -1,0 +1,77 @@
+<button id="jobRoute" class="orbit" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M12 1 21 12 12 23 3 12Z M12 7l3 5-3 5-3-5Z"/>
+  </svg>
+  <span id="jobDestination"></span>
+</button>
+<aside id="pirateContact" class="orbit" hidden aria-label="Сигнал пиратов">
+  <div>
+    <strong id="pirateName"></strong>
+    <small id="pirateOrder"></small>
+  </div>
+  <button id="pirateTrack" title="Следовать за кораблём, пока он в поле зрения">Догнать</button>
+</aside>
+<dialog id="boardingNotice" aria-labelledby="boardingTitle" aria-describedby="boardingRisk">
+  <svg aria-hidden="true" viewBox="0 0 64 72">
+    <path d="M5 10 20 24 31 5l12 19L59 10 49 43 32 65 15 43Z" fill="#472627"/>
+    <path d="M5 10 20 24 31 5l12 19L59 10 49 43 32 65 15 43Z M15 43l9-10 8 20 8-20 9 10 M20 24l12 9 11-9" fill="none" stroke="#ff9a68" stroke-width="2"/>
+    <path d="m32 18 4 7-4 4-4-4Z" fill="#ffe5ae"/>
+  </svg>
+  <small>ПЕРЕХВАТ</small>
+  <h2 id="boardingTitle"></h2>
+  <p id="boardingOrigin"></p>
+  <div class="boardingSides">
+    <span>Ваш отряд <b id="boardingAllies"></b></span>
+    <span><span id="enemyGroup">Пираты</span> <b id="boardingEnemies"></b></span>
+  </div>
+  <button id="boardingWorkshop" hidden aria-controls="shipDesk" aria-haspopup="dialog"></button>
+  <p id="boardingSpecialist"></p>
+  <p id="boardingBounty"></p>
+  <p id="boardingApproach" hidden><b>Скрытно</b> · Отряд может обойти патруль. Красным отмечены зоны замеченных пиратов. Шаг в зону или атака поднимут тревогу.</p>
+  <p id="boardingHull" hidden></p>
+  <p id="boardingRisk">Полёт остановлен. Потери и травмы сохранятся после боя.</p>
+  <div class="boardingButtons">
+    <button id="boardingCrew">Расстановка</button>
+    <button id="boardingStart">Начать бой</button>
+    <button id="boardingAvoid" hidden>Обойти стаю</button>
+  </div>
+  <button id="boardingMenu" hidden>Главное меню</button>
+</dialog>
+<dialog id="irtRadio" aria-labelledby="irtChannel irtShip" aria-describedby="irtMessage irtOffer irtRisk">
+  <small id="irtChannel"></small>
+  <svg viewBox="0 0 360 110" aria-hidden="true">
+    <defs>
+      <radialGradient id="irtLight"><stop stop-color="#75f5de" stop-opacity=".5"/><stop offset="1" stop-color="#10adb5" stop-opacity="0"/></radialGradient>
+      <linearGradient id="irtShell" x2="0" y2="1"><stop stop-color="#b3ffe9"/><stop offset=".46" stop-color="#3fbeb8"/><stop offset="1" stop-color="#16335b"/></linearGradient>
+      <g id="irtHalf" stroke-linejoin="round">
+        <path d="M180 11C148 11 133 35 103 29Q113 65 156 65Q157 89 180 104" fill="#152941" stroke="#52cbbc"/>
+        <path d="M175 21Q155 0 129 7L142 16Q124 6 96 10Q123 19 131 28Q111 24 83 32Q118 37 135 49C142 31 157 27 175 21Z" fill="url(#irtShell)"/>
+        <path d="M99 35Q137 50 137 74Q133 91 109 96M103 35Q154 48 136 101M113 32Q128 29 147 40" fill="none" stroke="#70d9d4"/>
+        <path d="M180 11Q148 11 135 49Q163 32 180 47M138 51L154 68Q145 91 132 95Q159 92 162 71L169 53" fill="url(#irtShell)"/>
+        <path d="M180 15Q153 18 143 41Q168 29 180 39" fill="#1e5467"/>
+        <path d="M151 53Q161 46 171 56Q157 62 151 53Z" fill="#edfff8"/>
+        <circle cx="163" cy="54" r="3.3" fill="#432b68"/>
+        <path d="M167 68L158 80L177 96L173 70" fill="url(#irtShell)"/>
+        <path d="M8 57H31L36 51L40 63L44 45L50 69L55 52L59 60L64 57H72" fill="none" stroke="#83e7d3"/>
+      </g>
+    </defs>
+    <ellipse cx="180" cy="55" rx="135" ry="56" fill="url(#irtLight)"/>
+    <use href="#irtHalf"/><use href="#irtHalf" transform="translate(360) scale(-1 1)"/>
+    <path d="M180 9L189 30L180 49L171 30Z" fill="#a986f6" stroke="#c1fff7"/>
+    <path d="M180 19L183 30L180 39L177 30Z" fill="#f3fff2"/>
+    <path d="M180 63L185 68L180 87L175 68Z" fill="#986aff"/>
+  </svg>
+  <h2 id="irtShip"></h2>
+  <div id="irtOrigin"></div>
+  <p id="irtMessage"></p>
+  <div id="irtCrew"></div>
+  <p id="irtOffer"></p>
+  <div class="irtActions">
+    <button id="irtDecline">Промолчать</button>
+    <button id="irtAccept">Повторить ритм</button>
+  </div>
+  <div id="irtBreach">
+    <p id="irtRisk"></p>
+    <button id="irtClash"></button>
+  </div>
+</dialog>

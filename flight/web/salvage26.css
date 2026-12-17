@@ -1,0 +1,46 @@
+#scrapPanel{position:fixed;top:calc(var(--pad) + var(--top) + 6px);left:var(--pad);z-index:2;
+  display:flex;gap:8px;align-items:center;padding:6px 9px;border-radius:4px;
+  max-width:calc(100vw - 2*var(--pad));box-shadow:var(--rivet);background:var(--panel);
+  border:1px solid #679890;border-left:3px solid #7befdd;font:13px/1.35 -apple-system,sans-serif;color:#c1d9e2}
+#scrapGoal{display:block;color:#ffdea4;font-size:15px}
+#scrapPanel.danger{border-color:var(--rust)}
+#scrapPanel.danger b{color:#ffb39e}
+#scrapPanel button,#scrapList button{padding-inline:10px;height:35px;white-space:nowrap;box-shadow:var(--rivet);border-radius:3px;color:#a0f4e3}
+#scrapPanel #scrapAct,#scrapList :is(#scrapLeave,#scrapSplit){background:var(--brass);color:#211910;border-color:#efc575}
+#scrapMarks{position:fixed;z-index:1;inset:0;pointer-events:none}
+#scrapMarks span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:650 12px/1.4 -apple-system,sans-serif;
+  box-shadow:0 2px 6px #000b;border:1px solid currentColor;border-radius:3px;padding:2px 6px;background:#332313ed;color:#ffd57b}
+#scrapMarks #ourHatch{background:#102e2bee;color:#89ffdf}
+#scrapMarks :is(#theirHatch,.reserved){background:#371e29ee;color:#ffa888}
+#scrapMarks span:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
+  transform:rotate(var(--bearing)) translateY(var(--reach));border-inline:5px solid transparent;
+  border-top:6px solid currentColor;filter:drop-shadow(0 1px 2px #060807)}
+#scrapList{padding:21px 24px;width:min(470px,95vw);max-height:92vh;background:var(--panel);
+  box-shadow:var(--inlay);border:1px solid #ad9369;color:#d9e7ea;line-height:1.45}
+#scrapList::backdrop{background:#01081073}
+#scrapList h3{margin:0;color:#ffdfaa;font:normal 25px Georgia,serif}
+#scrapParts{display:grid;gap:5px}
+#scrapParts button,#scrapList .scrapBtns{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#scrapParts button{height:auto;min-height:40px;padding:6px 10px;color:#ffdda0;font-size:14px}
+#scrapParts span,#scrapWho{color:#9fe2d4}
+#scrapParts button:disabled{opacity:.83;cursor:default}
+#scrapHow{color:#c3d1db;font-size:14px}
+#scrapList button:enabled:hover,#scrapPanel button:hover{filter:brightness(1.15)}
+.scrapPay{align-items:center;justify-content:space-between}
+.scrapPay b{color:#f7d8ab;margin-right:auto}
+.scrapPay button{color:#a7e6da}
+.scrapPay button:disabled{color:#aac0c7}
+.training.landing :is(#scrapPanel,#scrapMarks){display:none}
+.training:has(#scrapPanel:not([hidden])) #latest{max-width:calc(100% - 510px)}
+@media(max-width:880px){
+ .training:has(#scrapPanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top) + 64px);max-width:54%}
+ #scrapPanel{font-size:12px}
+ #scrapGoal{font-size:14px}
+}
+@media(max-width:585px){
+ #scrapPanel{top:calc(var(--pad) + var(--top)*2 + 9px);gap:4px;padding:4px;font-size:11px}
+ #scrapPanel button{padding-inline:5px;font-size:12px}
+ #scrapGoal{font-size:12px}
+ #scrapList{padding:14px}
+ .training:has(#scrapPanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top)*2 + 75px)}
+}

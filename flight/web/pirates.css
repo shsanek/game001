@@ -1,0 +1,22 @@
+.training.automatic #commandDeck{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--face) auto;max-width:880px}
+.training.automatic #turnOrder{grid-column:1}
+#autoPanel{
+  display:flex;align-items:center;grid-column:1;grid-row:2;gap:10px;min-height:54px
+}
+#autoFace{display:block;flex:none;width:52px;height:52px;border:1px solid #dd987b96}
+#autoInfo{display:grid;gap:2px;margin-right:auto;font-size:13px;color:#c9d9ed}
+#autoInfo strong{font-size:15px;color:#ffb397}
+#autoPanel #autoPause{background:var(--brass);color:#191c2c;min-width:116px}
+#autoPanel #autoPause[aria-pressed=true]{background:var(--steel);color:var(--amber);border-color:currentColor}
+@media(max-width:850px){
+  #autoPanel{gap:7px}
+  #autoFace{width:44px;height:44px}
+  #autoPanel button{font-size:13px;padding:0 8px;height:38px;flex:none}
+  #autoPanel #autoPause{min-width:100px}
+  #autoInfo{font-size:12px}
+  #autoInfo strong{font-size:14px}
+}
+@media(max-width:480px){
+  #autoPanel{flex-wrap:wrap;justify-content:center}
+  #autoInfo{flex:1 1 calc(100% - 55px);min-height:50px}
+}

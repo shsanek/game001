@@ -1,0 +1,32 @@
+<div id="wardGrid" class="shipDivide">
+  <div class="shipCrew">
+    <div class="shipLine"><h3>Экипаж</h3><span id="wardCount"></span></div>
+    <div id="wardPeople" class="shipPeople" role="group" aria-label="Осмотр экипажа, раненые вверху"></div>
+  </div>
+  <div class="wardChart">
+    <div class="shipLine">
+      <div class="shipOfficer"><i class="crewPortrait" id="wardPortrait"></i>
+        <div><h3 id="wardName"></h3><span id="wardPlace"></span></div>
+      </div>
+      <button id="wardMember">К бойцу →</button>
+    </div>
+    <div class="wardVitals">
+      <div class="shipLine"><b id="wardHealth"></b><span id="wardRate"></span></div>
+      <div class="wardMeter"><div id="wardBar"></div></div>
+    </div>
+    <div class="wardTreatment">
+      <div class="shipLine"><b>Травмы</b><span id="wardStock"></span></div>
+      <div id="wardRule"></div>
+    </div>
+    <div id="wardWounds" tabindex="0" role="region" aria-label="Оставшиеся сроки и последствия травм"></div>
+    <div class="wardBeds">
+      <div class="shipLine"><b id="wardCapacity"></b><span id="wardStatus"></span></div>
+      <div id="wardPlaces" role="group" aria-label="Распределение по койкам"></div>
+      <div id="wardHint" role="status"></div>
+    </div>
+    <div class="shipRail">
+      <span id="wardBenefit"></span>
+      <button id="wardUpgrade"></button>
+    </div>
+  </div>
+</div>

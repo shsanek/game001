@@ -1,0 +1,14 @@
+/build/
+/dist/
+/snapshots/
+*.orig
+*.rej
+*.bak
+*.tmp
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+/assets/tripo/**/tripo.glb
+/assets/tripo/**/test/

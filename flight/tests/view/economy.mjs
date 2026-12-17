@@ -1,0 +1,121 @@
+import {hireCandidate} from './hire-helpers.mjs'
+import {loadPage,store} from './packed.mjs'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+const legacy=JSON.parse(gunzipSync(readFileSync('tests/core/start17-legacy.json.gz')))
+for(const [w,h] of [[612,672],[1440,900]]){
+  store.clear()
+  // Old company in the current engine. Preserve its ability to fill
+  // all 20 seats across three boards. start17 covers the new budget.
+  store.set('astera.stellar',legacy.start0)
+  const page=loadPage(w,h)
+  const {game,F,$,read,key,advance,click,snapshot}=page
+  const visit=el=>[el,...el.children.flatMap(visit)]
+  const controls=()=>visit($('portContent'))
+  const row=style=>controls().find(e=>e.className===style)
+  const press=text=>{
+    const button=controls().find(e=>e.onclick&&e.textContent?.includes(text))
+    assert.ok(button,'no button: '+text)
+    button.onclick()
+  }
+  click('supplyHud')
+  assert.equal(read(F.WORLD_STOPPED),1)
+  assert.ok($('shipAccount').open)
+  click('closeAccount')
+  key('Digit1');advance(64);key('KeyD')
+  assert.ok($('portPanel').open)
+  click('portHire')
+  for(let i=0;i<3;i++)hireCandidate($,i)
+  assert.equal(read(F.HIRING),355)
+  assert.equal(read(F.ROSTER_COUNT),6)
+  assert.match($('portCrew').textContent,/6\/20/)
+  click('portBack');click('portMarket')
+  assert.ok(row('shopList')&&row('shopCargo'))
+  row('shopList').children[F.FOOD_PACK].onclick()
+  press('Купить')
+  assert.equal(read(F.PROVISIONS),72)
+  row('shopList').children.find(e=>e.title.includes(' · Дуга · ')).onclick()
+  assert.equal(controls().filter(n=>n.className==='swapSlot').length,1)
+  press('В сумке')
+  assert.equal(row('slotTitle').children[1].getAttribute('aria-pressed'),'true')
+  assert.match(row('shopInfo').innerHTML,/Дуга.*80\/80.*В сумке.*Контакт/)
+  const cost=game.readGame(F.MARKET,F.SUPPLY_COUNT+F.ARC,F.BUY_PRICE)
+  const start=read(F.CREDITS)
+  press('Купить ·')
+  assert.equal(read(F.CREDITS),start-cost)
+  assert.equal(read(F.CARGO_COUNT),1)
+  click('portBack');click('portCargo')
+  const target=row('compareMember').children[1]
+  assert.equal(target.children.length,6)
+  target.value='2';target.onchange()
+  assert.match(row('shopInfo').innerHTML,/Дуга.*80\/80.*Сейчас · Контур 80\/80/)
+  const serial=game.readGame(F.CARGO,0,F.SERIAL)
+  press('Заменить')
+  assert.equal(game.personItem(2,F.MODULE,F.SERIAL),serial)
+  assert.equal(game.readGame(F.CARGO,0,F.KIND),F.DUPLEX)
+  assert.deepEqual(loadPage(w,h).snapshot(),snapshot())
+  press('Продать')
+  assert.equal(read(F.CARGO_COUNT),0)
+  assert.ok(read(F.SALES)>0)
+  click('portBack');click('portAccount')
+  const payroll=read(F.DAILY_PAY),money=read(F.CREDITS),ticks=read(F.WORLD_TICKS)
+  press('Стоянка на сутки')
+  assert.equal(read(F.CREDITS),money-payroll)
+  assert.equal(read(F.WORLD_TICKS),ticks+6300)
+  assert.equal(read(F.PROVISIONS),60)
+  assert.equal(read(F.PORT_OPEN),1)
+  assert.equal(row('portPay').children.length,7)
+  const held=snapshot()
+  advance(12)
+  assert.deepEqual(snapshot(),held)
+  assert.deepEqual(loadPage(w,h).snapshot(),held)
+  for(let day=0;day<2;day++){
+    click('portBack');click('portHire')
+    for(let i=0;i<7;i++)hireCandidate($,i)
+    if(!day){click('portBack');click('portRest');press('Стоянка на сутки')}
+  }
+  assert.equal(read(F.ROSTER_COUNT),20)
+  assert.equal(read(F.CREW_COUNT),12)
+  click('portBack');click('portCrew')
+  assert.equal($('crewLine').children.length,12)
+  assert.equal($('crewReserve').children.length,8)
+  click('crewBack')
+  assert.equal($('portNav').hidden,false)
+  click('portCourses')
+  assert.ok(!$('portConnections').hidden)
+  click('portBack');click('leavePort')
+}
+console.log('11B UI: ledger, hiring, shopping, compare, exchange, sale, one-day rest, reload at both sizes OK')
+
+// The second comparison slot stays selected through fitting and a return
+// to the same merchant. The purchase survives a canceled fitting.
+for(const size of [[612,672],[1440,900]]){
+  store.clear()
+  const {game,F,$,read,click,advance,key,snapshot}=loadPage(...size)
+  const walk=x=>[x,...x.children.flatMap(walk)]
+  const rows=()=>walk($('portContent'))
+  const find=name=>rows().find(el=>el.className===name)
+  const act=label=>rows().find(el=>el.onclick&&el.textContent?.includes(label)).onclick()
+  click('mapMore');assert.equal($('mapOptionsMenu').hidden,false)
+  key('Escape');assert.equal($('mapOptionsMenu').hidden,true)
+  click('firstPort');advance(64);click('dock')
+  click('portReport');assert.ok(find('portLedger'));click('portBack')
+  click('portMarket')
+  find('shopList').children.find(e=>e.title.includes(' · Дуга · ')).onclick()
+  act('В сумке')
+  const price=game.readGame(F.MARKET,F.SUPPLY_COUNT+F.ARC,F.BUY_PRICE),cash=read(F.CREDITS)
+  act('Купить и примерить')
+  assert.match($('kitApply').textContent,/В сумку/)
+  const before=snapshot()
+  key('Escape');key('Escape')
+  assert.deepEqual(snapshot(),before)
+  assert.equal(read(F.CREDITS),cash-price)
+  assert.equal(read(F.CARGO_COUNT),1)
+  assert.equal(find('slotTitle').children[1].getAttribute('aria-pressed'),'true')
+  find('shopCargo').children[0].onclick()
+  assert.equal(game.readGame(F.CARGO,0,F.KIND),F.ARC)
+  act('Продать')
+  assert.equal(read(F.CARGO_COUNT),0)
+}
+console.log('Port market: menu, ledger, spare slot, canceled fitting and sale verified at both sizes')

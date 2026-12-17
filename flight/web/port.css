@@ -1,0 +1,212 @@
+/* The ship's stores are the same in space, in the market and at the quay. */
+#supplyHud,#portReport,.shopStores div{display:flex;align-items:center;gap:clamp(10px,1.35vw,22px);
+  font-size:clamp(14px,1vw,17px);font-variant-numeric:tabular-nums;color:#f2ecdc}
+:is(#supplyHud,#portReport,.shopStores) span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+:is(#supplyHud,#portReport) span:first-child,#portCash{color:#ffda8b;font-weight:600}
+:is(#supplyHud,#portReport,.shopStores,.portCamp) svg{width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-linejoin:round;stroke-linecap:round;stroke-width:1.55}
+:is(#supplyHud,#portReport,.shopStores) [title=Провизия] svg{color:#b7d99d}
+:is(#supplyHud,#portReport,.shopStores) [title=Ремкомплекты] svg{color:#b4cfe2}
+:is(#supplyHud,#portReport,.shopStores) [title=Аптечки] svg{color:#ff9e7f}
+:is(#supplyHud,#portReport,.shopStores) [title=Заряды] svg{color:#98dded}
+#supplyHud{position:fixed;top:calc(var(--pad) + 60px);left:var(--pad);z-index:2;
+  background:linear-gradient(100deg,#181d22ef,#0c1016cd);height:34px;padding:0 10px;
+  border-radius:3px;border-color:#deb77e50}
+#supplyHud:hover{background:#332c26}
+#supplyHud.low,#portReport b,.shortage b{color:#ffaf95}
+#portPanel button:disabled{opacity:.62;cursor:default}
+#portPanel button:focus-visible{outline-offset:-3px}
+#portPanel:not(.quay) #portRim{display:flex;gap:8px;margin:12px 0}
+#portPanel:not(.quay) #portHeading{display:none}
+
+/* Full port view. The captured mesh handles clicks beyond the signs. */
+#portPanel.quay[open]{
+  --paper:#f0d7b1;--ink:#c2ced6;--rule:#ab90624f;
+  display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;isolation:isolate;
+  width:min(100vw,220dvh);height:min(100dvh,138vw);
+  max-width:none;max-height:none;overflow:hidden;padding:0;background:#0e151d;
+  border:0;border-radius:0;font-variant-numeric:tabular-nums;
+}
+#portPanel.quay::backdrop{background:#04080d}
+#portPanel.quay::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(#05090eea,transparent 19%,transparent 80%,#070b11ed),
+    radial-gradient(ellipse at 50% 49%,transparent 48%,#01091561 100%);
+  box-shadow:inset 0 0 0 1px #b3976878,inset 0 0 0 5px #0f14199c,inset 0 0 0 6px #b3976840}
+#portPanel.atDesk::before{background:#0309129e;backdrop-filter:blur(4px)}
+#portView{position:absolute;inset:0;height:100%;width:100%;z-index:-2;cursor:default}
+#portPanel.atDesk #portView,#portMast{pointer-events:none}
+#portReport,#portType .tradeLine{pointer-events:auto}
+#portMast,#portRim{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:clamp(15px,2.4vw,36px);gap:10px}
+#portType{color:#ebc892;letter-spacing:1.35px;text-shadow:0 1px 5px black}
+#portName{font:normal clamp(30px,3.8vw,60px)/1 Georgia,serif;text-shadow:0 1px 4px #000;margin-top:3px}
+#portPanel.quay #portReport{background:#0d141cea;border:1px solid #d6b2737d;align-self:start;
+  padding:10px 16px;flex-wrap:wrap;justify-content:flex-end;box-shadow:0 3px 14px #0007;border-radius:4px}
+#portPanel.quay #portReport{height:auto}
+#portPanel.quay #portReport:hover{background:#282b2ded;border-color:#ffc678}
+#portPanel:not(.quay) #portReport{border-inline:none;opacity:1;height:auto}
+#portNav{position:absolute;inset:0;pointer-events:none}
+#portNav .portSign{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+  border-radius:3px;padding:0 clamp(12px,1.6vw,27px);height:clamp(41px,5.4dvh,62px);
+  letter-spacing:.01em;font-size:clamp(15px,1.29vw,21px);font-weight:550;white-space:nowrap;
+  border:1px solid #c29d66;color:#fff4d8;background:linear-gradient(#293039,#111a23 62%,#211f20);
+  box-shadow:0 0 0 2px #191412,0 6px 12px #070506a8,inset 0 0 0 3px #11151a,inset 0 0 0 4px #dcb98745}
+#portNav .portSign::after{content:'';position:absolute;left:calc(50% - 4px);top:-5px;
+  width:7px;height:7px;background:#ffe1a1;box-shadow:0 0 0 1px #261d15;transform:rotate(45deg)}
+#portNav .portSign svg{width:1.38em;height:1.38em;stroke-width:1.6;color:#e8c181}
+#portNav .portSign b,#portCargo b{color:#edd3a4;font-weight:500;line-height:1;border-left:1px solid #b3976873;padding-left:.62em}
+#portNav #portOrders{left:50%;top:58%;color:#281b0d;background:linear-gradient(#ffebbb,#dbaf64);border-color:#ffe08b;
+  box-shadow:0 0 0 2px #2c2018,inset 0 0 0 3px #dab77a,inset 0 0 0 4px #855429,0 5px 16px #000a}
+#portNav #portOrders :is(b,svg){color:#543616;border-color:#96683082}
+#portNav #portOrders small{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  background:#0a1018f7;border:1px solid #cfa87180;padding:5px 10px;color:#ffe1a3;font-size:14px;
+  max-width:min(36vw,280px);white-space:normal;width:max-content;letter-spacing:0;border-radius:3px}
+#portHire{left:18%;top:65%}
+#portMarket{left:82%;top:65%}
+#portRest{left:25%;top:83%}
+#portShip{left:72%;top:83%}
+#portNav .portSign:is(:hover,:focus-visible,.pointed){filter:brightness(1.23);border-color:#ffe1a1}
+#portRim{inset:auto 0 0;justify-content:center;gap:clamp(6px,1vw,16px);padding:clamp(12px,1.5vw,25px);
+  background:linear-gradient(transparent,#03070bc2)}
+#portRim button{white-space:nowrap;width:auto;padding-inline:clamp(12px,1.4vw,26px);
+  color:#f0e2c9;font-size:clamp(14px,1.14vw,17px);background:#101820ef;border-color:#d6b27370}
+#portRim button svg{color:#dbba8b}
+#portRim #leavePort{margin-left:clamp(6px,4vw,80px);color:#ffe0a6;border-color:#bd985f;
+  background:linear-gradient(#382e26,#211d1c)}
+#portRim button:hover,#portRim #leavePort:hover{background:#4a3928}
+
+/* Only the current service is visible, in front of the frozen port. */
+.quay #portDesk{display:flex;flex-direction:column;position:relative;
+  max-height:calc(100% - 24px);width:min(812px,100% - 24px);min-height:0;
+  padding:clamp(17px,2.5vw,32px);border:1px solid #b79767;border-radius:4px;
+  box-shadow:0 16px 70px #000a,inset 0 0 0 4px #10151c,inset 0 0 0 5px #dcba8038;
+  background:radial-gradient(ellipse at 22% 0%,#2c343b,#192128 53%,#10161d);font-size:15px}
+.quay #portDesk:has(#portJobs:not([hidden])),.quay #portDesk:has(.portCamp){max-width:634px}
+#portHeading{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid var(--rule);
+  gap:8px;padding-bottom:14px}
+#portHeading h3{margin:0;font:normal clamp(24px,2.4vw,32px)/1.16 Georgia,serif;color:#ffebc5}
+#portBack{justify-self:start;color:#edcf9f;height:38px}
+#portCash{justify-self:end;font-size:17px}
+#portMeta{padding-top:10px;color:#cad7dd;text-align:center}
+#portMeta:empty,#portNotice:empty{display:none}
+#portScroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#826e52 transparent;
+  scrollbar-width:thin;padding:12px 2px 3px}
+#portNotice{color:#ffda9d;font-size:14px;padding-top:10px;border-top:1px solid var(--rule)}
+#portConnections h3{margin:0 0 12px}
+#portContent button.portGold{color:#211a12;background:#e9c38b;border-color:#edc894}
+#portContent button.portGold:hover{background:#ffdfa4}
+#portContent small{display:block;color:#bfcbd1;letter-spacing:0;font-weight:450;font-size:13px;
+  margin-top:2px;line-height:1.28}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.portCamp{max-width:400px;margin:0 auto 15px}
+.portCamp :is(i,h3){display:block;text-align:center;margin:10px auto 0}
+.portCamp i svg{width:45px;height:45px;color:#f4cd8a}
+.portCamp h3{font:24px Georgia,serif}
+.portCamp .restHere{margin-top:20px}
+#shipAccount{width:min(720px,94vw);padding:24px}
+#shipAccount .portTitle{margin-bottom:20px}
+.portLedger{display:grid;grid-template-columns:1fr 1fr;gap:clamp(15px,3vw,34px);font-variant-numeric:tabular-nums}
+.portLedger article{min-width:0}
+.portLedger h3{margin:0 0 5px;color:#edd09f;font:18px Georgia,serif}
+.entry{padding:5px 0;color:#c3d1db;border-bottom:1px solid #a48b612b}
+.entry b{color:#ede7d9;font-weight:550;white-space:nowrap}
+.balance,.balance b{color:#f9d59b}
+.portPay summary{cursor:pointer;color:#f2deb9;font-size:14px;padding-block:12px}
+.portPay[open]{margin-bottom:9px}
+.worldPanel p.careNote{font-size:14px;margin:0 0 10px;line-height:1.4}
+.restHere{width:100%}
+@media(max-width:850px),(max-height:740px){
+  #portRim{padding-inline:10px;gap:6px}
+  #portRim button{padding-inline:10px;font-size:14px;gap:7px;height:38px}
+  #portRim #leavePort{margin-left:3px}
+  #portMast{padding:17px}
+  #portPanel.quay #portReport{padding:7px 10px;gap:11px}
+  #portNav .portSign{font-size:15px;height:40px;padding-inline:13px;gap:7px}
+  #portType{letter-spacing:.7px;font-size:11px}
+  .quay #portDesk{padding:17px;font-size:14px}
+  #portHeading{padding-bottom:10px}
+  #portBack{height:36px;font-size:13px}
+  #portCash{font-size:15px}
+  #portScroll{padding-top:9px}
+  #portNotice{font-size:13px;padding-top:7px}
+  .portLedger h3{font-size:16px}
+  .entry{font-size:13px;padding:4px 0}
+}
+@media(max-width:680px){
+  #portRim :is(#portCargo,#portAccount,#portCourses) svg{display:none}
+  #portPanel.quay #portReport{font-size:13px}
+  #portRim button{padding-inline:9px}
+}
+@media(max-width:555px){
+  .portLedger{grid-template-columns:1fr}
+  #portRim button{font-size:12px;padding-inline:5px}
+  #portRim{flex-wrap:wrap}
+  #portRim #leavePort{margin:0}
+  #portNav .portSign{font-size:13px;padding-inline:9px;gap:4px;height:35px}
+  #portNav .portSign svg{width:15px}
+  #portMast{flex-wrap:wrap;padding:11px;gap:3px}
+  #portMast #portReport{padding:3px;gap:6px}
+  #portType{font-size:10px}
+  #portName{font-size:24px}
+  #portHeading h3{font-size:20px}
+  .quay #portDesk{padding:12px}
+}
+@media(max-width:440px),(max-height:510px){
+  #portPanel.quay[open]{height:100dvh}
+  #portRim{display:grid;grid-template-columns:repeat(4,1fr);padding-block:7px}
+  #portRim button{height:32px}
+  #portRim #leavePort{grid-column:1/-1}
+  #portNav #portRest,#portNav #portShip{top:78%}
+  #portNav #portMarket,#portNav #portHire{top:60%}
+  #portNav #portOrders{top:46%}
+  #portNav #portOrders small{font-size:12px;max-width:40vw}
+  #portCash{font-size:13px}
+  #portBack{padding-inline:4px;font-size:12px}
+}
+/* Anchor the identity, production and demand in the same dark corner.
+   The mast stays compact even if a story dispatch arrives. */
+#portMast{align-items:flex-start}
+#portMast>div{display:grid;justify-items:start;isolation:isolate;position:relative}
+#portMast>div::before{content:'';position:absolute;z-index:-1;inset:-55px -75px -50px -55px;
+  background:radial-gradient(ellipse at 29% 42%,#04101ae6 5%,#06121eb8 39%,transparent 72%)}
+#portType{display:contents;color:#ffd89f;font-size:clamp(12px,.97vw,15px)}
+#portName{order:1}
+#portType .portCondition{order:2;margin:5px 0 0;opacity:1;color:var(--war);
+  font:600 clamp(13px,1.08vw,17px)/1.3 system-ui;letter-spacing:0;text-shadow:0 1px 4px #000}
+#portType .tradeLine,#portType .storyNews{margin:0;opacity:1;letter-spacing:0;text-shadow:0 1px 3px #010811}
+#portType .tradeLine{order:2;display:grid;gap:3px;margin-top:8px;
+  font:500 clamp(13px,1.08vw,17px)/1.2 system-ui;color:#d4e0ea}
+#portType .tradeLine span{margin:0;opacity:1;display:flex;align-items:center;gap:.32em}
+#portType .tradeLine b{font-weight:600;color:#fff4db}
+#portType .tradeLine svg{width:1.55em;height:1.55em;margin-right:.16em}
+#portType .storyNews{order:3;margin-top:6px;background:#07101bd9;padding:5px 8px;border-left:2px solid #deb778}
+@media(max-width:850px),(max-height:740px){
+  #portType{font-size:11px}
+  #portType .tradeLine{margin-top:5px;gap:1px}
+  #portMast>div{max-width:min(42vw,295px)}
+  #portType .storyNews{font-size:12px}
+}
+@media(max-width:690px){
+  #portMast>div{max-width:44vw}
+  #portType .tradeLine{font-size:12px}
+  #portMast #portReport{gap:7px;padding:7px 8px}
+  #portMast #portReport span{gap:3px}
+  #portMast #portReport svg{width:17px}
+}
+@media(max-width:555px){
+  #portType{font-size:10px}
+  #portMast>div{max-width:57vw}
+  #portPanel.quay #portMast #portReport{max-width:36vw;gap:4px;padding:5px 7px}
+}
+#supplyHud .rationNote{color:#c6d9cd;font-size:13px}
+@media(max-width:740px){#supplyHud .rationNote{display:none}}
+
+#portType .quayVoice{
+  order:3;max-width:18em;letter-spacing:0;padding:5px 8px;margin:9px 0 0;
+  font:italic clamp(14px,1.13vw,18px)/1.32 Georgia,serif;opacity:1;color:#ffe4b9;
+  background:linear-gradient(90deg,#0d1119ea,#0d1119a8);border-left:2px solid #bc6e47
+}
+@media(max-width:850px),(max-height:740px){
+  #portType .quayVoice{margin-top:5px;font:12px/1.3 system-ui,sans-serif}
+}
+@media(max-height:510px){#portType .quayVoice{display:none}}

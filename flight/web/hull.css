@@ -1,0 +1,111 @@
+#shipHull{
+  display:grid;grid-template-rows:minmax(275px,1fr) auto auto auto;gap:var(--gap)
+}
+.hullView{
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;
+  align-items:center;border:1px solid var(--rail);overflow:hidden;background:#0b141e
+}
+#shipDesk #hullToYard{
+  grid-column:1/-1;position:relative;width:100%;height:100%;background:#0c141c;
+  border:none;color:#ffdfa7;overflow:hidden;padding:0
+}
+#hullPreview{position:absolute;cursor:pointer}
+#hullToYard span{position:absolute;right:13px;top:12px;background:#0f171fde;padding:6px 10px;
+  border:1px solid #dec29285;box-shadow:0 3px 6px #0007;border-radius:3px}
+.hullReport{display:grid;gap:8px;padding:16px clamp(15px,2.4vw,30px)}
+.hullLine,.hullLinks,#hullCash{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.hullLinks{padding-right:var(--gap)}
+#shipDesk .hullLinks button{padding-inline:19px}
+#hullCash,#hullCash svg,#hullToHire{color:var(--gold)}
+#hullCount,.hullQuote b{font-weight:550;color:#edf2f2}
+#hullFree,#hullBalance:not(.shipWarn){color:var(--mint)}
+#hullGauge{height:12px;display:flex;gap:3px}
+#hullGauge i{flex:1;background:#27343e;border:1px solid #49515b;border-radius:1px}
+#hullGauge .split{margin-left:6px}
+#hullGauge .line{background:#e2c197;border-color:#ffe8b9}
+#hullGauge .reserve{background:#76ada7;border-color:#a6dad0}
+.hullFittings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.hullFittings button{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:16px;
+  min-height:90px;padding:10px 20px;color:#e2e8ec
+}
+.hullFittings svg{width:48px;height:48px;stroke-width:1.35;color:#a8bed0}
+.hullFittings b{font:normal 21px/1.2 Georgia,serif}
+.hullFittings em{margin-top:5px}
+.hullFittings button>span:last-child{color:var(--gold)}
+.hullFittings .installed :is(svg,span:last-child){color:var(--mint)}
+#shipDesk .hullFittings [aria-pressed=true]{
+  background:linear-gradient(112deg,#4c3b28,#2a2926);border-color:#e9bc7c;box-shadow:inset 3px 0 #e9bc7c;color:#ffe1ab
+}
+#shipDesk .hullFittings [aria-pressed=true]:not(.installed) svg{color:var(--gold)}
+.hullQuote{line-height:1.55;min-height:62px}
+@media(max-width:850px),(max-height:765px){
+  .hullReport{gap:5px;padding:8px 11px}
+  #hullGauge{height:10px;gap:2px}
+  #shipDesk .hullLinks button{padding-inline:10px}
+  .hullFittings button{min-height:74px;padding:7px 10px}
+  .hullFittings svg{width:34px;height:34px}
+  .hullFittings b{font-size:18px}
+  .hullQuote{min-height:51px}
+}
+@media(max-width:700px){
+  .hullFittings button{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto}
+  .hullFittings button svg{grid-row:1/3}
+  .hullFittings button>span:last-child{grid-row:2;line-height:1}
+  #shipDesk .hullFittings button{row-gap:2px}
+  .hullFittings em{margin-top:2px}
+  #hullToYard span{top:8px;right:8px}
+}
+@media(max-width:560px){
+  .hullView{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto auto}
+  .hullLinks{justify-content:center;padding:0 8px 8px}
+  .hullFittings svg{display:none}
+  .hullFittings button{grid-template-columns:1fr;min-height:90px}
+  .hullQuote{flex-wrap:wrap}
+}
+
+#shipDesk #hullCabins{
+  position:absolute;left:13px;top:12px;padding:6px 12px;height:auto;
+  color:#ffdfa7;background:#0f171fde;border-color:#dec29285;box-shadow:0 3px 6px #0007
+}
+#shipDesk #hullCabins[aria-pressed=true]{color:#ffeac4;background:#443322;border-color:#ffd79c}
+#hullLog{
+  grid-column:1/-1;color:#e3cab0;background:linear-gradient(90deg,#181d22,#252727,#181d22);
+  font:italic clamp(14px,1.16vw,17px)/1.3 Georgia,serif;text-align:center;
+  padding:6px 9px;border-block:1px solid #bca27b46
+}
+@media(max-width:700px){
+  #shipDesk #hullCabins{left:8px;top:8px}
+  #hullLog{font:13px/1.26 system-ui,sans-serif}
+}
+
+#shipOpen.damaged,#shipDesk .hullFittings .damaged :is(svg,span:last-child){color:#ffae89}
+#shipOpen.damaged{border-color:#e48c65}
+#boardingNotice #boardingHull,#reportHull,#retreatPrompt #retreatHull,#deckState{
+  border-left:3px solid #e6ac66;background:#c87b3420;color:#ffe4bf;
+  padding:7px 10px;font:14px/1.35 system-ui,sans-serif;text-align:left;font-variant-numeric:tabular-nums
+}
+#boardingNotice #boardingHull{font-size:13px;margin:2px 0 7px;text-wrap:pretty}
+#boardingHull b,#deckFailure{display:block;color:#ffcb86}
+#boardingHull.critical b,#deckState.critical #deckFailure,#retreatPrompt #retreatHull{color:#ffae89}
+#deckState{
+  position:fixed;z-index:2;top:calc(var(--pad) + var(--top) + 6px);left:var(--pad);
+  pointer-events:none;font-size:13px;background:var(--panel);box-shadow:var(--inlay)
+}
+#deckForecast,#reportHull strong{margin-left:10px;color:#a6e2d0}
+#reportHull{flex:none}
+#reportHull div{color:#e1d7cc}
+.training.landing #deckState,.training.concluded #deckState{display:none}
+.training:has(#deckState:not([hidden])) #latest{max-width:calc(100% - 340px)}
+@media(max-width:740px){
+  #deckState,#reportHull{font-size:12px;padding:5px 8px}
+  .training:has(#deckState:not([hidden])) #latest{max-width:calc(100% - 290px)}
+}
+@media(max-width:580px){
+  #deckState{top:calc(var(--pad) + var(--top)*2 + 8px)}
+  .training:has(#deckState:not([hidden])) #latest{max-width:94%;top:calc(var(--pad) + var(--top)*2 + 56px)}
+}
+@media(max-height:700px){
+  #boardingNotice:has(#boardingHull:not([hidden])){padding:15px 20px}
+  #boardingNotice:has(#boardingHull:not([hidden])) svg{display:none}
+}

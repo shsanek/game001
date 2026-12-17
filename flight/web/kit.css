@@ -1,0 +1,208 @@
+#personalKit{
+  --mount:clamp(76px,18%,98px);--dock:clamp(90px,12.7dvh,126px);
+  grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) var(--dock);
+  position:relative;isolation:isolate;overflow:clip;border:1px solid #96846856;
+  background:radial-gradient(ellipse at 50% 40%,#41647166,transparent 58%),
+    radial-gradient(#8dbdce47 0 .6px,transparent 1px) 25px 12px / 53px 53px,
+    radial-gradient(#b2c5cf69 0 .7px,transparent 1.1px) 0 0 / 89px 81px,
+    linear-gradient(160deg,#19242e,#0c131b 54%,#121b21);box-shadow:inset 0 1px 18px #020508a6
+}
+.personalSlots{
+  display:grid;grid-template-columns:var(--mount) minmax(0,1fr) var(--mount);min-height:0;
+  gap:var(--gap);padding:var(--gap);position:relative;isolation:isolate
+}
+.crewFigure{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;position:relative}
+.crewSocket{display:grid;grid-template:100% / 100%;place-items:center;min-height:0;min-width:0;container-type:size}
+.crewDial{
+  grid-area:1/1;position:relative;z-index:-1;
+  width:min(109cqw,97cqh);aspect-ratio:1;border:1px solid #bb956699;border-radius:50%;
+  box-shadow:inset 0 0 14px #caa56830,0 0 36px #72adbd28;
+  background:repeating-conic-gradient(#dbbd884f 0 1deg,transparent 1deg 5deg),
+    conic-gradient(#b49158aa,#202933 10%,#25313d 40%,#97734299 50%,#25313d 61%,#283745 88%,#b49158aa)
+}
+.crewDial:before,.crewDial:after{
+  content:"";position:absolute;inset:-4%;border:1px solid #85b0c839;border-radius:50%;pointer-events:none
+}
+.crewDial:after{inset:-6%;border-color:#e3c88a5e transparent;transform:rotate(22deg)}
+#crewFace{
+  grid-area:1/1;width:min(100cqw,90cqh);aspect-ratio:1;
+  border-radius:50%;border:1px solid #d5b978;box-shadow:0 0 0 3px #10181f,inset 0 0 21px #06090f9c
+}
+#crewSkills{
+  text-align:center;align-self:start;padding:5px 0;font:600 clamp(14px,1.36vw,18px)/1.2 Georgia,serif;
+  color:#d5eff6;text-shadow:0 1px 2px #081117;white-space:nowrap
+}
+#crewSkills.inactive{color:var(--rust)}
+#crewSkills,.gearLabel b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#crewDossier:not([data-page=crewEquipment]) #personalKit{grid-template-rows:minmax(0,1fr)}
+#crewDossier:not([data-page=crewEquipment]) .personalSlots{grid-template-columns:minmax(0,1fr)}
+#crewDossier:not([data-page=crewEquipment]) .crewDial{width:min(97cqw,97cqh)}
+#crewDossier:not([data-page=crewEquipment]) #crewFace{width:min(90cqw,90cqh)}
+#crewDossier:not([data-page=crewEquipment]) :is(.kitMounts,#kitBag){display:none}
+.kitMounts{
+  display:grid;grid-template-rows:repeat(2,minmax(0,1fr));align-content:center;align-self:center;
+  height:min(100%,36dvh);min-height:0;gap:var(--gap)
+}
+#crewScreen .gearSlot{
+  position:relative;display:grid;place-items:center;gap:0;min-height:0;height:100%;width:100%;
+  border:1px solid #8da3ad66;box-shadow:inset 0 0 0 2px #0e161c,inset 0 -12px 26px #070d1170;
+  background:radial-gradient(ellipse at 50% 34%,#394d59,#1b252e 79%);padding:6px;
+  min-width:0;line-height:1.13
+}
+#crewScreen .kitMounts .gearSlot{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.kitMounts button small{grid-row:1;color:#c2d4d7;font-weight:450;font-size:13px}
+.kitMounts button .itemIcon{grid-row:2}
+.kitMounts .gearLabel{display:contents}
+.kitMounts .gearLabel>span:not(.condition){grid-row:3}
+#personalKit .itemIcon{
+  width:100%;height:100%;max-width:76px;max-height:76px;min-height:0;
+  filter:drop-shadow(0 3px 3px #06090ca8)
+}
+.gearLabel b,.gearLabel em{display:block;color:#f5ece0;font-size:15px}
+.gearLabel em{color:var(--aqua);font-style:normal;font-size:13px;font-weight:500;line-height:1.35}
+.gearLabel .condition{
+  position:absolute;bottom:2px;left:4px;right:4px;height:3px;background:#ffffff25;pointer-events:none
+}
+.condition i{display:block;height:100%;background:#90c2d8}
+.condition.worn i{background:#eca479}
+.condition.charged i{background:#92d8a2}
+#kitBag{
+  display:grid;grid-template-columns:18% minmax(0,1fr) minmax(0,1fr);gap:var(--gap);
+  padding:var(--gap);border-top:1px solid #aa956850;background:linear-gradient(180deg,#38333057,#151817)
+}
+.bagTitle{display:grid;justify-items:center;align-content:center;color:#e5c498;gap:3px}
+.bagTitle svg{width:30px;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;fill:none}
+.kitPocket{display:grid;grid-template-rows:minmax(0,1fr) 32px;min-height:0;gap:2px}
+#crewScreen .kitPocket .gearSlot{
+  grid-template-columns:42% 1fr;grid-template-rows:100%;background:linear-gradient(150deg,#2c3437,#161d21);
+  border-color:#bd986553;padding:3px 5px 5px 2px
+}
+.kitPocket .gearLabel small{display:none}
+#crewScreen .kitPocket button+button{font-size:13px;height:100%;padding:0 3px;color:#c2e9f2}
+#crewScreen .kitPocket button+button:disabled{background:transparent;color:var(--muted);opacity:1;border-color:transparent;font-weight:450}
+#crewKit{grid-area:hold;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#kitHold{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap);height:100%}
+#kitResources{font-size:14px;color:#d9bd97;text-align:center;padding:3px 0}
+#kitInfo{overflow:auto;overscroll-behavior:contain;scrollbar-color:#887057 transparent}
+#kitCompare{
+  display:grid;gap:var(--gap);margin-top:var(--gap);padding:10px;
+  grid-template-rows:minmax(0,1fr) auto;max-height:min(32dvh,250px);
+  border-top:1px solid #b5946480;background:linear-gradient(127deg,#383129,#1e2225 70%)
+}
+#kitInfo{font-size:14px;color:#d5dde0;line-height:1.45}
+#kitInfo strong{font-size:15px;font-weight:650;color:#ffce8e}
+#kitInfo b{color:#fbf9f2;font-weight:600}
+#kitInfo em,#kitInfo .loss{color:var(--rust);font-style:normal}
+#kitInfo .gain{color:var(--jade)}
+#holdNote.practiceMoves{gap:var(--gap);background:linear-gradient(180deg,#121a20e0,#11171d9c)}
+#holdNote.practiceMoves div{padding:0 6px;max-width:260px;line-height:1.55}
+#holdNote.practiceMoves b{display:block;color:var(--aqua)}
+#kitButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gutter)}
+#crewScreen #kitButtons button{font-size:13px;height:var(--control);padding:0 5px;line-height:1.15}
+#kitButtons button:nth-child(odd of :not([hidden])):last-child{grid-column:1/-1}
+#crewScreen #kitCancel{background:transparent;color:#c8d3d6}
+#crewScreen #personalKit .gearSlot.compatible{border-color:var(--aqua);box-shadow:inset 0 0 0 1px var(--aqua)}
+#crewScreen :is(.kitMounts,.kitPocket,#kitList) .gearSlot[aria-pressed=true]{
+  border-color:#ffce8b;box-shadow:inset 0 0 0 1px #ffce8b,0 0 12px #efa64842;background:radial-gradient(#5c4c36,#30251d)
+}
+#crewScreen :is(.kitMounts,.kitPocket,#kitList) button[draggable=true]{cursor:grab}
+#crewScreen :is(.kitMounts,.kitPocket,#kitList) button:not(:disabled):hover,
+#crewScreen :is(.kitMounts,.kitPocket,#kitList) button:focus-visible{
+  outline:2px solid #cdeff8;outline-offset:-2px
+}
+#crewScreen #personalKit button.landing,#crewScreen #kitHold.landing{
+  outline:2px solid #8ad2dc;outline-offset:-2px;background:#1f363b
+}
+@media(min-width:1000px) and (max-width:1110px){
+  #personalKit{--mount:77px}
+  .personalSlots{gap:7px;padding:7px}
+  #kitBag{padding-inline:7px;gap:7px}
+  #kitInfo{font-size:13px}
+}
+@media(max-width:999px){
+  #personalKit{--dock:clamp(76px,11.8dvh,96px);--mount:clamp(70px,20%,96px)}
+  .kitMounts{height:min(100%,35dvh)}
+  .kitMounts button small,.gearLabel em{font-size:12px}
+  .gearLabel b{font-size:14px}
+  .bagTitle svg{width:25px}
+  .kitPocket{grid-template-rows:minmax(0,1fr) 26px}
+  #crewScreen .kitPocket button+button{font-size:12px}
+  #kitCompare{padding:7px;max-height:min(34dvh,240px)}
+  #kitInfo{font-size:13px;line-height:1.35}
+  #kitInfo strong{font-size:14px}
+  #crewScreen #kitButtons button{font-size:13px;min-height:0;padding:0 2px}
+  #kitResources{font-size:13px;line-height:1.25}
+}
+@media(max-width:710px){
+  #kitResources{font-size:12px;padding:0}
+  #crewScreen .kitMounts .gearSlot{padding:3px 2px 5px}
+  .kitMounts button small{font-size:12px}
+  .kitMounts .gearLabel b{display:none}
+  #personalKit{--mount:clamp(59px,19%,72px)}
+  .gearLabel b,#crewSkills{font-size:13px}
+  .bagTitle{font-size:12px}
+  #kitBag{grid-template-columns:14% 1fr 1fr;padding:5px}
+  #crewScreen #kitButtons button{font-size:12px;height:auto;min-height:32px;padding:2px}
+}
+@media(max-width:555px){
+  #crewKit{grid-template-rows:230px auto}
+  #kitHold{margin-top:var(--gap);height:224px}
+  #kitCompare{height:184px}
+  #kitResources{padding-bottom:6px}
+  #personalKit{--mount:66px}
+  #crewSkills{font-size:12px}
+}
+#kitPreview{
+  grid-area:1/1;align-self:start;z-index:1;padding:3px 6px;max-width:100%;
+  text-align:center;border:1px solid #b19158;border-radius:2px;
+  font-size:13px;background:#1a222ded;color:#ffdfaa;pointer-events:none
+}
+#kitInfo{scrollbar-width:thin;padding-right:3px}
+#kitInfo>div+div{margin-top:3px}
+#kitInfo .skillSheet span{color:#a6d9cd}
+#kitInfo .skillSheet b{color:#c1e0f2}
+#crewSkills{text-wrap:balance;white-space:normal}
+#kitCompare{max-height:min(39dvh,336px)}
+@media(max-width:999px){
+  #kitPreview{font-size:12px;padding:2px 3px}
+  #kitCompare{max-height:min(38dvh,280px)}
+  #kitInfo>div+div{margin-top:2px}
+}
+#kitInfo .stockHeading{font-size:13px}
+#kitInfo .stockHeading strong{font:600 18px/1.15 Georgia,serif}
+#kitInfo .stockHeading :is(.itemIcon,.packSymbol){width:34px;height:34px}
+#kitInfo .stockTable :is(th,td){padding-block:3px}
+#kitInfo .stockFacts,#kitInfo .stockPrices,#kitInfo .stockCompareHead{margin-block:5px}
+#kitInfo .stockCompareHead,#kitInfo .stockPrices{padding-block:5px 0}
+#kitInfo .stockFact{font-size:13px}
+@media(max-width:1000px){
+  #kitInfo .stockHeading strong{font-size:16px}
+  #kitInfo .stockFact,#kitInfo .stockHeading{font-size:12px}
+}
+@media(min-width:556px){
+  #crewKit:has(#kitCompare:not([hidden])){
+    grid-template-rows:minmax(0,1fr) fit-content(min(70%,367px))
+  }
+  #crewKit #kitCompare{min-height:0;max-height:none;padding:7px;gap:6px}
+  #crewKit #kitHold{gap:4px}
+  #kitInfo .stockCompareHead{font-size:13px}
+  #kitInfo .stockTable :is(th,td){padding-block:3px}
+  #kitInfo .stockHeading:has(+.stockFacts){float:left;margin-right:10px}
+  #kitInfo .stockCompareHead,#kitInfo .stockPrices,#kitInfo .shopSkill,#kitInfo .stockNote{clear:both}
+  #kitInfo .stockHeading+.stockFacts{min-height:36px;margin-block:0;gap:2px 8px;align-content:center}
+}
+@media(min-width:556px) and (max-width:999px){
+  #crewKit #kitCompare{padding:5px}
+  #crewKit #kitInfo{padding-right:3px}
+  #kitInfo .stockHeading:has(+.stockFacts){float:none;margin-right:0}
+  #kitInfo .stockHeading+.stockFacts{min-height:23px}
+  #kitInfo .stockCompareHead{margin-block:2px}
+  #kitInfo .stockTable :is(th,td){padding-block:2px}
+}
+
+@media(min-width:1000px){
+  #kitButtons:has(button:nth-child(3 of :not([hidden]))):not(:has(button:nth-child(4 of :not([hidden])))){
+    display:flex
+  }
+  #kitButtons button{flex:1}
+}

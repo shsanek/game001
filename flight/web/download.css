@@ -1,0 +1,44 @@
+#transferPanel {
+  position:fixed;z-index:2;top:calc(var(--pad) + var(--top) + 6px);left:var(--pad);
+  display:flex;align-items:center;gap:14px;border:1px solid #6faea8a6;border-left:3px solid #7ae9d9;
+  background:var(--panel);box-shadow:var(--rivet);padding:7px 12px;color:#dcf4ef;
+  font-variant-numeric:tabular-nums;line-height:1.35;font-size:13px;border-radius:3px
+}
+#transferGoal,#transferWaves{display:block}
+#transferGoal{font-size:15px;color:#92e7d8}
+#transferWaves{color:#ffb194}
+#transferPanel>div+div{padding-left:12px;border-left:1px solid var(--line);white-space:nowrap}
+#transferPercent{font-size:16px;margin-right:8px}
+.transferTrack{height:5px;margin:4px 0 3px;background:#070e12;display:block;box-shadow:0 1px #ffffff21}
+#transferFill{display:block;height:100%;background:#79edda}
+#transferPanel.lost{border-color:var(--rust)}
+#transferPanel.lost #transferGoal{color:var(--rust)}
+#plugIn{height:35px;background:var(--brass);border:1px solid #f8d694;color:#211910;border-radius:3px}
+#plugIn:hover{filter:brightness(1.12)}
+#transferMarkers{position:fixed;z-index:1;inset:0;pointer-events:none}
+#transferMarkers span{
+  position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:3px;
+  color:#ffb099;font-size:12px;font-weight:650;background:#2c1614e8;border:1px solid #db7565;
+  box-shadow:0 2px 6px #000a;white-space:nowrap
+}
+#transferMarkers .imminent{background:#ff9978;color:#34160c;border-color:#ffc5ac}
+#transferMarkers #transferTarget{background:#082926f2;color:#96ffea;border-color:#6fdfca}
+#transferMarkers span:after{
+  content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);transform:rotate(var(--bearing)) translateY(17px);
+  border-inline:5px solid transparent;border-top:6px solid #ff9274;filter:drop-shadow(0 1px 2px #060807)
+}
+#transferMarkers #transferTarget:after{border-top-color:#6ffbdd}
+.training.landing :is(#transferPanel,#transferMarkers){display:none}
+.training:has(#transferPanel:not([hidden])) #latest{max-width:calc(100% - 440px)}
+@media(max-width:850px){
+  .training:has(#transferPanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top) + 64px);max-width:54%}
+  #transferPanel{font-size:12px;gap:9px;padding:5px 8px}
+  #transferGoal,#transferPercent{font-size:14px}
+}
+@media(max-width:585px){
+  #transferPanel{top:calc(var(--pad) + var(--top)*2 + 9px);gap:6px;font-size:11px}
+  #transferPanel>div+div{padding-left:6px}
+  #transferGoal,#transferPercent{font-size:12px}
+  #plugIn{font-size:11px;padding:0 5px}
+  .training:has(#transferPanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top)*2 + 60px)}
+}

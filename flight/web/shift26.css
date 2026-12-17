@@ -1,0 +1,18 @@
+#shiftPanel{display:grid;grid-column:1/-1;gap:6px;border-top:1px solid #61858961;
+  color:#e7f1f5;text-align:center;padding:7px;font:13px/1.26 system-ui}
+#floorControls:has(#shiftPanel:not([hidden])){min-width:195px}
+#floorControls #shiftPanel button{display:flex;justify-content:center;height:32px;
+  color:#a0f7e5;background:#1f4846;border-radius:3px;border:1px solid #84d3c165}
+#floorControls #shiftPanel button:hover{filter:brightness(1.23)}
+#floorControls #shiftPanel #shiftAction{background:#ffcf80;color:#181307;font-weight:650}
+#shiftLocate:before{content:"";width:8px;height:8px;border:1px solid currentColor;transform:rotate(45deg)}
+#shiftPin{pointer-events:none;position:fixed;z-index:1;transform:translate(-50%,-50%);white-space:nowrap;
+  font:650 12px/1.4 system-ui;box-shadow:0 2px 6px #000b;border:1px solid #89e4ce;border-radius:3px;
+  padding:2px 6px;color:#a6fff0;background:#082824f5}
+#shiftPin:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
+  transform:rotate(var(--bearing)) translateY(17px);border-inline:5px solid transparent;
+  border-top:6px solid currentColor;filter:drop-shadow(0 1px 2px #060807)}
+@media(max-width:620px){
+  #floorControls:has(#shiftPanel:not([hidden])){min-width:177px}
+  #shiftPanel{font-size:12px;padding:5px}
+}

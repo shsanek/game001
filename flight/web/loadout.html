@@ -1,0 +1,28 @@
+<dialog id="loadout" class="field" role="dialog" aria-modal="true" aria-labelledby="kitTitle" hidden>
+  <div class="locker">
+    <div class="kitHeading">
+      <span id="kitFace" aria-hidden="true"></span>
+      <div>
+        <small>СНАРЯЖЕНИЕ</small>
+        <h2 id="kitTitle"></h2>
+      </div>
+      <button id="kitActive"></button>
+      <button id="closeGear" title="Закрыть (Esc)" aria-label="Закрыть снаряжение">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div id="kitStats"></div>
+    <div id="kitPerks" role="group" aria-label="Действия перков" hidden></div>
+    <div id="kitPassives" hidden></div>
+    <div class="kitGrid">
+      <h3>На бойце</h3><h3>В сумке</h3>
+      <section id="kitModule"></section>
+      <section><div id="kitBackup"></div><button id="equipModule"></button></section>
+      <section id="kitBattery"></section>
+      <section><div id="kitSpare"></div><button id="equipCell"></button></section>
+      <h3 class="kitArmor">Защита бойца</h3>
+      <section id="kitHelmet"></section><section id="kitSuit"></section>
+    </div>
+    <div id="kitHint"></div>
+  </div>
+</dialog>

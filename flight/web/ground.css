@@ -1,0 +1,43 @@
+#descend,#ascend{border-radius:4px;color:#c5f8ff;background:linear-gradient(115deg,#18363e,#151d25);
+  border-color:#81cfdd9c;box-shadow:0 2px 14px #0008}
+#descend:hover,#ascend:hover{background:#215160}
+#descend{position:fixed;left:calc(var(--pad) + 145px);bottom:calc(var(--pad) + 84px);z-index:2}
+#towns{position:fixed;inset:0;pointer-events:none;z-index:2}
+#towns button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+  min-height:30px;height:auto;padding:5px 9px;border-radius:4px;gap:6px;max-width:138px;
+  font:550 clamp(13px,1vw,16px)/1.2 -apple-system,sans-serif;letter-spacing:.2px;
+  border-color:#d6bd8fa1;color:#ffe7c0;box-shadow:0 3px 9px #04091278;background:#0f171ff2}
+#towns .edge{color:#d8e6e9;border-color:#acc3d47a;background:#0e161ee8}
+#towns i{font:500 11px -apple-system,sans-serif;color:#c4cbd0}
+#towns .target,#towns button:hover{border-color:#95f0ff;background:#153a46;color:#d9fcff}
+#towns .contract{border-color:#ffce80;color:#ffce80}
+body.surface:not(.training)::before{background:linear-gradient(#03070cbb,transparent 23%,transparent 73%,#02070be6)}
+body.surface:not(.training) #marks span{background:#110d19cf;padding:3px 6px;font-size:12px;border-radius:3px;color:#ffd9c2}
+body.surface:not(.training) #probe,body.surface:not(.training) #survey{display:none}
+body.surface:not(.training) #course,body.surface:not(.training) #status{text-shadow:0 1px 5px #000,0 1px 7px #000}
+body.surface:not(.training) #pirateContact{top:max(72px,calc(var(--pad) + 50px))}
+#boardingAvoid{grid-column:1/-1;color:#b8eef4}
+@media(max-width:750px){
+  #ascend svg{display:none}
+  #towns button{font-size:13px;gap:4px;letter-spacing:0;padding:5px 7px}
+  #descend{left:calc(var(--pad) + 133px);font-size:13px}
+  body.surface:not(.training) .utility #journal span{display:none}
+  body.surface:not(.training) #pirateName{font-size:13px}
+  body.surface:not(.training) #pirateContact{gap:7px;padding:7px 10px}
+  #descend:not([hidden])~#jobRoute{max-width:calc(100vw - 325px);font-size:13px}
+}
+@media(max-width:585px){
+  #descend{left:calc(var(--pad) + 108px);bottom:calc(var(--pad) + 141px);height:38px}
+  #descend:not([hidden])~#jobRoute{max-width:calc(100vw - 38px);bottom:calc(var(--pad) + 188px)}
+  body.surface:not(.training) #place{max-width:25vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  #ascend{font-size:12px}
+}
+#groundCompass{position:fixed;inset:0;pointer-events:none;z-index:2}
+#groundCompass button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:48px;
+  height:30px;padding:0 6px;gap:6px;border-radius:4px;color:#c3d6e0;
+  border-color:#a9c5d450;background:#0a141cda;box-shadow:0 2px 6px #0005}
+#groundCompass i{font:550 13px -apple-system,sans-serif}
+#groundCompass button::after{content:"";width:12px;height:12px;background:currentColor;
+  transform:rotate(var(--bearing));clip-path:polygon(0 10%,100% 50%,0 90%,30% 50%)}
+#groundCompass button:hover,#groundCompass .target{border-color:#95f0ff;background:#153a46;color:#d9fcff}
+#groundCompass .contract{border-color:#ffce80;color:#ffce80}

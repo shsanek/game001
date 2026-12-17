@@ -1,0 +1,68 @@
+<dialog id="shipDesk" class="worldPanel" aria-labelledby="hullName">
+  <div class="shipHeading">
+    <button id="shipBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h15m-9-7-7 7 7 7"/></svg><span id="shipReturn"></span></button>
+    <div><h2 id="hullName"></h2><small id="shipIntegrity">Пробный баланс</small></div>
+    <div class="shipClock"><strong id="shipTime"></strong><span id="shipHold"></span><button id="shipFlight" hidden></button></div>
+    <button id="shipClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <nav id="shipNav" aria-label="Отсеки корабля">
+    <button id="shipHullTab" aria-controls="shipHull"></button>
+    <button id="shipWardTab" aria-controls="shipWard"></button>
+    <button id="shipCrewTab" aria-controls="crewScreen" aria-haspopup="dialog"></button>
+    <button id="shipCraftTab" aria-controls="shipWorkshop"></button>
+    <button id="shipYardTab" aria-controls="shipYard"></button>
+  </nav>
+  <section id="shipHull" aria-labelledby="shipHullTab" hidden>
+    <!--hull-->
+  </section>
+  <section id="shipWard" aria-labelledby="shipWardTab" hidden>
+    <!--ward-->
+  </section>
+  <section id="shipWorkshop" aria-labelledby="shipCraftTab" hidden>
+    <div id="shipStock" role="group" aria-label="Материалы в наличии и в резерве"></div>
+    <div class="shipRecipes">
+      <article>
+        <div class="craftProduct"><i id="cellGlyph"></i><div><h3>Ячейка</h3><span id="cellSize"></span></div></div>
+        <span id="cellCost"></span>
+        <button id="makeCell"></button>
+      </article>
+      <article>
+        <div class="craftProduct">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#455465" stroke="#d8e6e9" d="M3 13 8 8h24l5 5v18l-4 4H7l-4-4zM14 8V5h12v3"/>
+            <path fill="#1e303f" stroke="#89a2ad" d="M3 18h34v9H3z"/>
+            <path fill="#f3a98b" stroke="#351f21" d="M16 12h8v6h6v8h-6v6h-8v-6h-6v-8h6z"/>
+          </svg>
+          <div><h3>Аптечка</h3><span>Для лечения</span></div>
+        </div>
+        <span id="medCost"></span>
+        <button id="makeMed"></button>
+      </article>
+      <article>
+        <div class="craftProduct">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#524437" stroke="#edba72" d="m20 3 16 8v18L20 37 4 29V11Z"/>
+            <path fill="#ba824c" stroke="#ffd394" d="m20 3 16 8-16 8-16-8zM20 19v18"/>
+            <path fill="#395169" stroke="#a2c9d8" d="M8 9l5-3 16 8v9l-5 3v-9zM8 19l7 4v5l-7-4z"/>
+          </svg>
+          <div><h3>Ремкомплект</h3><span id="kitLoss"></span></div>
+        </div>
+        <select id="recycleCell" aria-label="Ячейка на разбор. Остаток заряда сгорит"></select>
+        <button id="makeKit"></button>
+      </article>
+    </div>
+    <div class="shipQueueBar"><h3 id="craftHeading"></h3><span id="craftRate"></span></div>
+    <div id="craftQueue" aria-live="polite"></div>
+    <div class="shipRail"><span id="craftReady"></span><button id="shipToHold">На склад →</button></div>
+  </section>
+  <section id="shipYard" aria-labelledby="shipYardTab" hidden>
+    <!--yard-->
+  </section>
+</dialog>
+<dialog id="yardConfirm" class="worldPanel" aria-labelledby="yardTitle" aria-describedby="yardFinal">
+  <small id="yardAction">ВЕРФЬ · ОБМЕН</small>
+  <h2 id="yardTitle"></h2>
+  <p id="yardFinal"></p>
+  <div id="yardFinalTotals"></div>
+  <div class="worldButtons"><button id="yardBack" autofocus>Отмена</button><button id="yardAccept">Подтвердить</button></div>
+</dialog>

@@ -1,0 +1,59 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#ffbd74;--glass:#0b1729df;--line:#c5e1ff37;--pad:clamp(16px,3vw,42px)}
+[hidden]{display:none!important}
+body{margin:0;overflow:hidden;font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f4f9ff;background:#070f1d;user-select:none}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:linear-gradient(to bottom,#01071780,transparent 23%,transparent 73%,#010817bd)}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+header,.utility,footer,#records,#marks,#error{position:fixed;z-index:2}
+header{display:flex;align-items:center;gap:14px;left:var(--pad);top:calc(var(--pad) * .85);pointer-events:none}
+header small{color:var(--amber);font-size:10px;font-weight:720;letter-spacing:2.4px}
+small span{opacity:.5;margin-inline:3px}
+h1{font-size:clamp(21px,2.2vw,30px);letter-spacing:-.7px;line-height:1.2;margin:3px 0 0}
+button{color:#e6f4ff;background:var(--glass);cursor:pointer;font:inherit;font-weight:550;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:11px;min-width:42px;height:42px;padding:0 10px;transition:background .16s,border-color .16s}
+button:hover,button[aria-expanded=true]{background:#263e57;border-color:#95b9d1}
+button:focus-visible{outline:2px solid #affaff;outline-offset:3px}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.utility{right:var(--pad);top:var(--pad);display:flex;gap:9px}
+#count{font-size:12px;padding:3px 7px;background:#d9ebff17;border-radius:6px;color:#8ce4ff}
+#records{z-index:3;top:calc(var(--pad) + 52px);right:var(--pad);padding:17px 19px;min-width:235px;max-height:58vh;overflow:auto;border:1px solid var(--line);background:#0b1628fa;border-radius:12px}
+#records p{margin:0 0 12px;color:#8ba3c1;font-size:12px}
+#records div{display:flex;gap:18px;padding:8px 0;border-top:1px solid var(--line)}
+#records b{margin-left:auto;color:var(--amber)}
+#records span{color:#98b0c9;font-variant-numeric:tabular-nums}
+#marks{inset:0;pointer-events:none}
+#marks span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(12px,1vw,15px);font-weight:550;letter-spacing:.6px;text-shadow:0 2px 3px #010613,0 0 6px #000,0 0 14px #000;color:#c4dbee}
+#marks .hot{color:#93f2ff}
+#marks .target{color:#ffd393}
+#marks i{font-style:normal;font-weight:400;font-variant-numeric:tabular-nums;font-size:10px;opacity:.65;margin-right:6px;vertical-align:1px}
+footer{bottom:var(--pad);left:var(--pad);right:var(--pad);display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+footer span{font-size:13px;color:#adc1d6}
+footer strong{display:block;font-size:clamp(16px,1.65vw,22px);letter-spacing:-.35px;margin:0 0 3px}
+.prompt{display:flex;align-items:center;gap:14px;text-shadow:0 1px 5px #020613}
+.prompt span{font-variant-numeric:tabular-nums}
+#pause{pointer-events:auto;color:var(--amber);width:46px;height:46px}
+#pause path{stroke-width:3}
+#pause[aria-pressed=false] svg+svg,#pause[aria-pressed=true] svg:first-child{display:none}
+#pause[aria-pressed=true]{background:var(--amber);color:#181d2b}
+#pause[aria-pressed=true] path{fill:currentColor}
+#home.away{color:var(--amber);background:#edb06d1a}
+#message:empty{display:none}
+.controls{pointer-events:auto;display:flex;border:1px solid var(--line);border-radius:12px;background:var(--glass);padding:3px;margin-bottom:8px}
+.controls button{border:none;background:none;border-radius:8px}
+.controls button:hover{background:#ffffff18;color:var(--amber)}
+.camera{text-align:right}
+#message:not(:empty),#error:not(:empty){border-radius:10px;background:var(--glass);color:#e3f7ff;padding:11px 16px;border:1px solid var(--line);font-size:14px}
+#error{top:50%;left:50%;transform:translate(-50%,-50%);z-index:5}
+@media(max-width:780px),(max-height:500px){
+  #message:not(:empty){position:absolute;bottom:calc(100% + 15px);left:50%;width:max-content;max-width:95%;transform:translateX(-50%)}
+  .camera>span{display:none}
+  .controls{margin-bottom:0}
+}
+@media(max-width:585px){
+  .logo{display:none}
+  header small{font-size:8px;letter-spacing:1.4px}
+  .utility{gap:4px}
+  button{font-size:12px;min-width:36px;height:38px;gap:6px;padding:0 7px}
+  .prompt{gap:10px;text-align:left}
+  footer{flex-direction:column;align-items:center;text-align:center;gap:15px}
+  .controls button{min-width:45px}
+}

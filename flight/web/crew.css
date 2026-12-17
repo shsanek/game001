@@ -1,0 +1,543 @@
+#crew{color:#b0c2c8}
+@media(max-width:710px){
+  body:not(.training) .logo,#journal span{display:none}
+}
+@media(max-width:555px){
+  #crew svg,#training svg{display:none}
+}
+@media(max-width:420px){
+  body:not(.training) #snap{display:none}
+  body:not(.training) .utility button{padding-inline:6px}
+}
+/* The character and company remain visible during comparison. The
+   warehouse owns its detail panel and is free to scroll independently. */
+#crewScreen{
+  --amber:#eac082;--aqua:#9fd7e2;--jade:#a0ddbc;--rust:#ffab8b;--muted:#b9c3c6;
+  --line:#ccb58b50;--glass:#1f292f;--control:38px;--gap:clamp(9px,1.3dvh,15px);
+  --card:clamp(54px,8.3dvh,81px);--gutter:5px;--rank:34px;
+  --brass:linear-gradient(180deg,#f6d79d,#d6a669 70%,#e0b778);
+  --steel:linear-gradient(180deg,#333d44,#1f282e 56%,#252d33);
+  width:min(1300px,100vw - 28px);max-width:none;height:min(932px,100dvh - 26px);max-height:none;
+  padding:clamp(12px,1.85dvh,20px);border:1px solid #bca27b;border-radius:4px;
+  color:#edf1ef;font-variant-numeric:tabular-nums;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 38% -9%,#39505a66,transparent 71%),
+    repeating-linear-gradient(124deg,#ffffff03 0 1px,transparent 1px 5px),
+    linear-gradient(110deg,#1d262c,#13191e 64%,#21282d);
+  box-shadow:inset 0 0 0 3px #111518,inset 0 0 0 4px #b395674d,inset 0 1px 25px #07090cbb,0 24px 80px #000b
+}
+#crewScreen[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap)}
+#crewScreen::backdrop{background:#03080cb8;backdrop-filter:blur(4px)}
+#crewScreen :is(p,h2,h3){margin:0}
+#crewScreen button{min-width:0;height:var(--control);border-radius:3px;gap:6px;font-size:14px}
+#crewScreen button:focus-visible,#crewModes summary:focus-visible{outline:2px solid #fff4b9;outline-offset:1px}
+#crewScreen button:disabled{opacity:.55;cursor:default}
+.crewTop,.crewHeading,.crewTabs,.rankHeading,.crewBoard h3,.crewNameplate,.raiseHeading{
+  display:flex;align-items:center;gap:var(--gap)
+}
+.crewTop{position:relative;padding-bottom:var(--gap);border-bottom:1px solid var(--line);white-space:nowrap}
+.crewTop:after,.crewBoard:before{
+  content:"";height:1px;position:absolute;inset:auto 0 -1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 6%,#dbb88099 50%,transparent 94%)
+}
+#crewBack,#crewClose,#crewModes summary,.rankHeading button,.crewOptions button,#autoTraining,#kitButtons button{
+  background:var(--steel);box-shadow:inset 0 1px #ffffff18,0 2px 3px #05070877;border:1px solid #b3bfc64a
+}
+#crewScreen :is(.crewTop,.rankHeading,.kitPocket,.crewOptions,#crewService,#kitButtons) button:not(:disabled):hover,
+#crewModes summary:hover,#crewModes[open] summary{filter:brightness(1.19);border-color:#d6b788}
+#crewClose,#crewModes summary{width:var(--control);height:var(--control);padding:0;cursor:pointer;flex:none}
+#crewModes summary{display:grid;place-items:center;border-radius:3px;list-style:none;color:#ccd5d5}
+#crewModes summary::-webkit-details-marker{display:none}
+#crewModes summary svg{width:20px;fill:none;stroke:currentColor;stroke-width:2}
+#crewModes:not([open]) .crewOptions{display:none}
+.crewOptions{
+  position:absolute;z-index:5;right:0;top:calc(100% - 3px);width:216px;
+  display:grid;gap:6px;padding:10px;border:1px solid #a68a62;background:#172027;box-shadow:0 12px 30px #030607db
+}
+.crewOptions button[aria-pressed=true]{color:var(--amber);border-color:currentColor}
+#crewNotice{white-space:normal;color:var(--muted);font-size:13px}
+.crewTabs{flex:1;justify-content:center;gap:clamp(2px,1vw,12px)}
+#crewScreen .crewTabs button{
+  padding:0 clamp(12px,2.4vw,36px);position:relative;font-size:16px;letter-spacing:.1px;
+  color:#bdc9cb;border:1px solid transparent;border-radius:0;background:transparent
+}
+#crewScreen .crewTabs button[aria-pressed=true]{
+  color:#ffdaa0;background:linear-gradient(0deg,#d59a491f,transparent);border-bottom:2px solid #e6b778
+}
+#crewScreen .crewTabs button.available{color:var(--jade)}
+#crewScreen .crewTabs button.available:before{content:"";width:6px;height:6px;transform:rotate(45deg);background:currentColor}
+#crewScreen :is(#crewLaunch,#raiseConfirm,#growthPerk,#kitApply,#perkConfirm):not(:disabled){
+  background:var(--brass);border-color:#e3bd83;color:#261f16;box-shadow:inset 0 0 0 1px #74533387,0 2px 4px #0006;font-weight:700
+}
+#crewDossier{
+  display:grid;grid-template-columns:clamp(222px,20%,258px) minmax(0,1fr) minmax(0,41%);
+  grid-template-areas:"bio stage hold" "stats stage hold";
+  grid-template-rows:auto minmax(0,1fr);column-gap:var(--gap);min-height:0;
+}
+#crewDossier[data-page=crewAttributes]{
+  grid-template-columns:clamp(242px,24%,310px) minmax(344px,1.05fr) minmax(0,1fr);
+  grid-template-areas:"bio stats hold" "stage stats hold";column-gap:calc(var(--gap)*1.5)
+}
+#crewDossier[data-page=crewAttributes] #memberProfile{
+  grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap);padding-block:clamp(10px,2dvh,24px)
+}
+#crewAdvance{grid-row:1/-1}
+#profileHeading{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--jade)}
+#attributeNote{font-size:14px;color:var(--muted)}
+#crewStats #trainingHistory{color:var(--jade)}
+#crewStats #experienceRules{border-top:1px solid var(--line);margin-top:var(--gap)}
+#crewDossier[data-page=crewPerkTab]{display:block}
+#crewDossier[data-page=crewPerkTab] :is(.crewBio,#memberProfile,#personalKit){display:none}
+#crewDossier>*{min-width:0;min-height:0}
+.crewBio{grid-area:bio;padding:var(--gap) 0}
+.crewNameplate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;line-height:1.2}
+#memberName{font:600 clamp(25px,3.8dvh,36px)/1.13 Georgia,serif;color:#ffe0a6;text-shadow:0 2px 4px #0007}
+#memberBio{grid-area:2/1/3/-1;font-size:15px;color:var(--muted)}
+#memberPlace{grid-area:1/2;font-size:13px;letter-spacing:.5px;color:var(--amber)}
+.crewGauges{display:grid;gap:5px;margin:var(--gap) 0}
+#crewScreen #memberHealth,.crewProgress{
+  position:relative;display:grid;place-items:center;isolation:isolate;
+  font-size:14px;line-height:1.1;font-weight:600;height:clamp(24px,3.2dvh,31px);
+  border-radius:2px;border:1px solid #acbaa555;box-shadow:inset 0 1px 4px #0006;
+  color:#f1fff0;background-color:#0e151a;text-shadow:0 1px 2px #151717
+}
+#crewScreen #memberHealth{background-image:linear-gradient(#488568,#245544);background-repeat:no-repeat}
+#crewScreen #memberHealth.injured{background-image:linear-gradient(#b05f4c,#743928);border-color:#df8f6c}
+#crewScreen #memberHealth:hover{border-color:var(--jade)}
+#xpBar{position:absolute;inset:0 auto 0 0;background:linear-gradient(#587893,#304763);z-index:-1}
+#memberLevel{color:#c8e7f2}
+#memberLoad{color:var(--aqua);font-size:13px;text-align:center;line-height:1.25}
+#memberProfile{grid-area:stats;display:grid;grid-template-rows:1fr auto;overflow:auto;scrollbar-color:#887057 transparent}
+#memberAttributes{display:grid;grid-template-rows:repeat(8,minmax(25px,1fr));font-size:14px}
+#memberAttributes>div{
+  display:grid;grid-template-columns:20px minmax(0,1fr) auto 43px;align-items:center;gap:5px;
+  border-top:1px solid #ced9db1c;white-space:nowrap
+}
+#memberAttributes svg{width:18px;height:18px;color:#88abb7;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#memberAttributes i,#raiseChoices i{color:var(--amber);font-size:12px;font-style:normal;letter-spacing:-.7px}
+#memberAttributes b{font-size:16px;color:#eff8ff;text-align:right}
+#memberAttributes span:last-child{display:none;color:var(--jade);text-align:right;font-size:13px}
+#crewDossier[data-page=crewAttributes] #memberAttributes>div{
+  grid-template-columns:22px 1fr auto 48px 45px;gap:5px;font-size:clamp(14px,1.25vw,17px)
+}
+#crewDossier[data-page=crewAttributes] #memberAttributes :is(b,span:last-child){font-size:inherit}
+#memberAttributes small{color:var(--aqua);font-weight:500;font-size:.94em}
+#crewDossier[data-page=crewAttributes] #memberAttributes span:last-child{display:block}
+#crewScreen #memberCondition{
+  margin-top:var(--gap);border:1px solid #c8b48757;color:var(--amber);
+  background:linear-gradient(90deg,#40392a66,#5e513344,#40392a66);line-height:1.2
+}
+#crewScreen #memberCondition.injured{color:var(--rust);border-color:#bd685a}
+#crewScreen #memberCondition:hover{border-color:currentColor}
+#crewStats{
+  grid-area:hold;align-self:stretch;overflow:auto;overscroll-behavior:contain;scrollbar-color:#887057 transparent;
+  background:linear-gradient(90deg,#060a0f4d,transparent);border-left:1px solid var(--line);
+  padding:clamp(10px,2dvh,24px) clamp(10px,1.35vw,22px);font-size:15px;line-height:1.45
+}
+#crewStats h3,#profileHeading h3,.raiseHeading b{font:600 clamp(20px,2.7dvh,26px)/1.2 Georgia,serif;color:#f5ca91}
+#memberTraits,#memberPowers div,#memberInjuries{margin-top:var(--gap)}
+#memberTraits{color:#f3dcc0}
+#memberPowers div{color:var(--muted);border-top:1px solid #c8d1d721;padding-top:var(--gap)}
+#memberPowers strong{color:var(--aqua)}
+#crewScreen #memberInjuries{max-height:none}
+#crewStats p{font-size:14px;color:var(--muted);padding-top:var(--gap)}
+#crewStats #lastBattle{color:var(--aqua)}
+#crewAdvance{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:var(--gap)}
+.raiseHeading{justify-content:space-between}
+#raiseCount{color:var(--aqua);font-size:14px}
+#raiseChoices{display:grid;gap:var(--gutter);grid-template-rows:repeat(8,minmax(31px,1fr))}
+#crewScreen #raiseChoices button{
+  display:grid;grid-template-columns:16px minmax(0,1fr) 38px 28px 30px 51px;gap:4px;
+  padding:0 8px;height:100%;width:100%;background:#2933378f;border:1px solid #929f9e38;
+  text-align:left;color:#e4e6ea;font-weight:500;white-space:nowrap
+}
+#raiseChoices button:before{
+  content:"";width:14px;height:14px;border:1px solid #aeb9c4a8;border-radius:2px;box-sizing:border-box
+}
+#raiseChoices button[aria-pressed=true]:before{
+  content:"✓";background:var(--amber);border-color:var(--amber);color:#171a1f;font-weight:850;font-size:12px;text-align:center;line-height:12px
+}
+#crewScreen #raiseChoices button[aria-pressed=true]{background:#e2af7020;border-color:#deb171}
+#crewScreen #raiseChoices button:not(:disabled):hover{background:#ffdfaf25}
+#raiseChoices button :is(b,em,strong){text-align:right;font-style:normal}
+#raiseChoices button em{color:var(--jade)}
+#raiseChoices button strong{color:var(--amber)}
+#crewScreen #raiseConfirm:hover:not(:disabled){filter:brightness(1.15)}
+#growthPerk,#autoTraining{width:100%;margin-top:var(--gap)}
+#autoTraining{color:#f9cca0}
+.serviceStats{display:grid;grid-template-columns:1fr 1fr 1.3fr;border-block:1px solid var(--line);margin:14px 0 4px;padding:12px 0;gap:2px;text-align:center;font-size:13px;color:var(--muted)}
+.serviceStats div+div{border-left:1px solid var(--line)}
+.serviceStats b{display:block;color:#edece9;font-size:22px;line-height:1.35}
+/* Fixed two ranks for all hulls. Vacancies share the same grid as the crew. */
+.crewBoard{
+  position:relative;border-top:1px solid var(--line);display:grid;gap:var(--gap);
+  grid-template-columns:clamp(137px,14%,172px) minmax(0,1.5fr) minmax(0,1fr);padding-top:var(--gap)
+}
+.crewBoard:before{top:-1px;bottom:auto}
+.crewBoard.extended{grid-template-columns:140px minmax(0,1fr) minmax(0,1.13fr)}
+.crewBoard.compact{grid-template-columns:clamp(150px,22%,280px) minmax(0,1fr)}
+.crewRail{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border-right:1px solid var(--line)}
+#crewTitle{font:600 19px/1.2 Georgia,serif;text-align:center;color:#e9cb9c}
+#headCount{display:block;color:#bbc8cd;font:600 14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#injuries{font-size:13px;color:var(--rust)}
+#crewScreen #crewOperations{margin:0;display:grid;gap:4px;justify-items:center}
+#crewScreen #crewOperations button{font-size:13px;padding:0 5px;height:29px}
+#crewScreen #medStock{margin:0}
+.rankHeading{justify-content:space-between;height:var(--rank);margin-bottom:var(--gutter)}
+.crewBoard h3{margin:0;color:#e9ce9d;font:600 17px/1.2 Georgia,serif}
+.crewBoard h3 span{color:#aec2c8;font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#crewScreen .rankHeading button{height:100%;font-size:14px;padding:0 14px}
+#crewScreen #crewExchange,.choosing #crewMove:not(:disabled){border-color:#83b1b9a1;color:#bdeaee}
+.formation{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--gutter)}
+.rankNames{display:grid;grid-template-rows:repeat(2,1fr);align-items:center;color:var(--muted);font-size:13px}
+.crewGrid,#crewHoles{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gutter);
+  grid-template-rows:repeat(2,var(--card))
+}
+#crewLine,#crewHoles{grid-area:1/2}
+#crewLine{pointer-events:none}
+#crewLine button{pointer-events:auto}
+#crewScreen #crewHoles button{
+  height:var(--card);border:1px dashed #b7c8ce47;color:#7a929f;font-size:20px;font-weight:400;
+  background:linear-gradient(175deg,#0d131887,#10161c33);box-shadow:inset 0 3px 6px #05080c2b
+}
+#crewScreen #crewHoles button:is(.landing,:hover,:focus-visible){
+  border-color:var(--aqua);background:#42657670;color:white
+}
+#crewScreen #crewMove{color:#f7d8a6;border-color:#c49d6699}
+.crewGrid .seat .role-icon{
+  width:17px;height:17px;border-radius:3px;padding:1px;
+  background:#10191ef2;box-shadow:0 1px 3px #0007
+}
+.crewGrid button>*,#crewHoles button>*{pointer-events:none}
+
+#crewScreen .crewGrid button{
+  position:relative;display:grid;place-items:center;align-content:center;grid-template-columns:100%;gap:0;min-width:0;
+  padding:0;height:var(--card);border:1px solid #97877182;overflow:hidden;cursor:grab;
+  background:radial-gradient(#3c4b57,#141a1f)
+}
+.crewPortrait{
+  display:block;background-color:#191c20;background-image:var(--faces);background-repeat:no-repeat;
+  background-size:700% 400%;aspect-ratio:1
+}
+.crewGrid .crewPortrait{height:calc(var(--card) - 3px);pointer-events:none}
+.crewGrid b{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:absolute;bottom:2px;left:0;right:0;color:#fcf8ed;text-shadow:0 1px 2px #000;
+  font-size:13px;font-weight:600;line-height:1.25;background:linear-gradient(transparent,#070a0dd9 42%);padding:4px 0 1px
+}
+.rankHealth{position:absolute;left:0;bottom:0;height:2px;background:#84c69e}
+.rankHealth.injured{background:var(--rust)}
+.crewGrid .seat,.crewGrid i,.crewGrid .ready{
+  position:absolute;top:2px;left:3px;font-size:11px;line-height:16px;color:#e5e9e9;text-shadow:0 1px 3px #000,0 1px 6px #000
+}
+.crewGrid i,.crewGrid .ready{
+  left:auto;right:2px;width:16px;font-weight:800;font-size:15px;color:#28180f;border-radius:3px;
+  font-style:normal;text-shadow:none;background:var(--rust)
+}
+.crewGrid .ready{left:2px;right:auto;background:#ffca76}
+.crewGrid .seat:has(~.ready){display:none}
+#crewScreen .crewGrid button[aria-pressed=true]{border-color:#f8cc81;box-shadow:0 0 7px #eca64b4f}
+.crewGrid button[aria-pressed=true] b{color:#211917;background:var(--brass);text-shadow:none;padding-top:1px}
+#crewScreen .crewGrid button:not(:disabled):hover,#crewScreen.choosing .crewGrid button:not(:disabled)[aria-pressed=false],#crewScreen .crewGrid button.landing{
+  outline:2px solid var(--aqua);outline-offset:-2px
+}
+#crewScreen .crewGrid button:focus-visible{outline-offset:-3px}
+.crewGrid button:not(:disabled):hover .crewPortrait{filter:brightness(1.15)}
+#crewHint:not(:empty){
+  position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);width:max-content;max-width:100%;
+  padding:6px 9px;font-size:14px;color:#d9eef0;background:#101a20f5;border:1px solid #8a9e9d;
+  box-shadow:0 2px 9px #0008;pointer-events:none;text-align:center
+}
+#crewHint:empty{display:none}
+.crewFigure:has(#crewHint:not(:empty)) #crewSkills{visibility:hidden}
+#crewBoard.vacant{margin:auto;grid-template-columns:auto auto;align-content:center}
+#crewBoard.vacant .crewRanks,#crewBoard.vacant .rankHeading{display:none}
+#emptyReserve{padding:10px;color:var(--muted)}
+@media(min-width:1000px){
+  #crewDossier[data-page=crewEquipment]{
+    grid-template-columns:minmax(0,1fr) clamp(220px,19%,248px) minmax(0,40%);
+    grid-template-areas:"bio bio hold" "stage stats hold"
+  }
+  #crewDossier[data-page=crewEquipment] .crewBio{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(201px,31%,250px);
+    align-items:center;gap:4px var(--gap);padding:0 0 var(--gap)
+  }
+  #crewDossier[data-page=crewEquipment] .crewNameplate{display:flex;flex-wrap:wrap;gap:2px 10px}
+  #crewDossier[data-page=crewEquipment] #memberName{font-size:clamp(23px,2.1vw,30px)}
+  #crewDossier[data-page=crewEquipment] #memberBio{flex-basis:100%;order:1}
+  #crewDossier[data-page=crewEquipment] #memberLoad{text-align:left}
+  #crewDossier[data-page=crewEquipment] .crewGauges{grid-row:1/3;grid-column:2;margin:0}
+  #crewDossier[data-page=crewEquipment] #memberAttributes>div{
+    grid-template-columns:18px minmax(0,1fr) auto 34px;gap:4px
+  }
+  #crewDossier[data-page=crewEquipment] #memberAttributes i{font-size:11px}
+}
+@media(min-width:1140px){
+  #crewScreen .crewBoard.compact .crewGrid button{grid-template-columns:minmax(0,var(--card)) minmax(0,1fr)}
+  .crewBoard.compact .crewGrid b{
+    position:static;place-self:stretch;display:grid;place-items:center;white-space:normal;
+    font-size:14px;padding:0 2px;background:#1a2229
+  }
+  .crewBoard.compact .crewGrid button[aria-pressed=true] b{background:var(--brass)}
+}
+@media(max-height:760px),(max-width:999px){
+  #crewScreen{
+    --gap:7px;--gutter:4px;--control:32px;--rank:29px;--card:clamp(43px,7.45dvh,60px);
+    width:calc(100vw - 12px);height:calc(100dvh - 12px);padding:10px
+  }
+  #crewScreen button{font-size:13px}
+  .crewBio{padding:0}
+  .crewGauges{gap:4px}
+  #memberProfile{padding-top:var(--gap)}
+  #memberAttributes{font-size:13px}
+  #memberAttributes b{font-size:14px}
+  #crewScreen .crewTabs button{padding-inline:clamp(7px,1.35vw,15px);font-size:14px}
+  .crewGrid b{font-size:12px}
+  .crewGrid .seat .role-icon{width:14px;height:14px}
+  .crewGrid .ready,.crewGrid i{font-size:12px;width:13px;line-height:14px}
+  #crewHint:not(:empty){font-size:12px;padding:3px 6px}
+  .crewBoard{padding-top:var(--gutter)}
+}
+@media(max-width:999px){
+  #crewDossier,#crewDossier:not([data-page=crewEquipment]){
+    grid-template-columns:minmax(0,1.54fr) minmax(0,1fr);
+    grid-template-areas:"bio bio" "stage hold" "detail detail";
+    grid-template-rows:auto minmax(0,1fr) auto
+  }
+  #crewDossier[data-page=crewAttributes]{
+    grid-template-columns:minmax(300px,1.08fr) minmax(0,1fr);
+    grid-template-areas:"bio bio" "stats hold";grid-template-rows:auto minmax(0,1fr)
+  }
+  #crewDossier[data-page=crewAttributes] #personalKit{display:none}
+  #crewDossier[data-page=crewAttributes] #memberProfile{padding-block:6px}
+  #crewDossier[data-page=crewAttributes] #memberAttributes>div{grid-template-columns:18px 1fr auto 38px 36px;gap:4px}
+  #profileHeading h3,#crewStats h3,.raiseHeading b{font-size:19px}
+  #profileHeading,#attributeNote{font-size:13px}
+  #crewStats{grid-area:hold;padding:8px 10px;font-size:14px}
+  #crewStats p{font-size:13px}
+  #crewScreen #raiseChoices button{grid-template-columns:14px minmax(0,1fr) 32px 26px 23px 45px;padding:0 4px;gap:3px;font-size:13px}
+  #raiseChoices button i{font-size:11px}
+  #crewScreen #memberCondition{display:none}
+  #memberAttributes{grid-template-rows:repeat(8,minmax(21px,1fr))}
+  .crewBio{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(134px,25%) auto;gap:var(--gap);
+    align-items:center;border-bottom:1px solid #d5cca02e;padding-bottom:var(--gap);margin-bottom:var(--gap)
+  }
+  .crewGauges{margin:0;gap:3px}
+  #crewScreen #memberHealth,.crewProgress{height:22px;font-size:13px}
+  #memberBio,#memberPlace{font-size:13px}
+  #memberLoad{font-size:13px;padding-left:4px}
+  .crewBoard{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+  .crewBoard.extended{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .crewBoard.compact{grid-template-columns:auto minmax(0,1fr)}
+  .crewBoard.compact .crewRail{display:flex;padding-inline:12px}
+  .crewRail{display:none}
+  .crewRail:has(#crewOperations:not([hidden])){display:flex;flex-direction:row;grid-column:1/-1;border:0}
+  #crewTitle,.crewBoard h3{font-size:16px}
+  #headCount,.crewBoard h3 span{font-size:13px}
+  #crewScreen .rankHeading button{font-size:13px;padding:0 10px}
+  .crewBoard h3{gap:6px}
+  .rankNames{font-size:12px}
+  #crewClose{display:none}
+  .crewBoard.extended .crewGrid b{font-size:10px}
+  #crewScreen .crewBoard.extended .crewGrid button[aria-pressed=true]{outline:2px solid var(--amber);outline-offset:-2px}
+}
+@media(max-width:710px){
+  #crewScreen{--gap:6px;--gutter:3px;--card:clamp(44px,7.15dvh,56px);padding:9px}
+  .crewTabs,.crewTop{gap:4px}
+  #crewScreen .crewTabs button{font-size:14px;padding:0 6px}
+  #crewScreen .crewTabs button.available:before{display:none}
+  .crewTop :is(#crewBack,#crewLaunch){padding:0 7px;gap:3px}
+  #crewLaunch svg{display:none}
+  #crewBack svg{width:16px}
+  #memberLoad{max-width:168px;font-size:12px;text-wrap:balance}
+  #memberLevel{font-size:12px;white-space:nowrap}
+  #memberName{font-size:23px}
+  #memberPlace,#memberBio{font-size:12px;letter-spacing:0}
+  #crewStats{padding:6px}
+  #crewScreen #raiseChoices button{font-size:12px}
+  #raiseCount{font-size:13px}
+  .crewGrid .crewPortrait{height:calc(var(--card) - 6px);align-self:start;margin-top:-3px}
+  .crewBoard.extended .crewGrid .crewPortrait{margin-top:0}
+  .crewGrid b{font-size:11px;line-height:1.2}
+  .crewBoard.compact .crewRail{padding-inline:6px}
+  .rankNames{font-size:11px}
+  #crewScreen .rankHeading button{padding:0 8px}
+}
+@media(max-width:555px){
+  #crewScreen[open]{grid-template-rows:auto auto auto;align-content:start}
+  #crewDossier,#crewDossier:not([data-page=crewEquipment]){
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"bio" "stage" "hold" "stats";
+    grid-template-rows:auto 288px auto auto
+  }
+  #crewDossier[data-page=crewAttributes]{
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"bio" "stats" "hold";
+    grid-template-rows:auto auto auto
+  }
+  #crewDossier[data-page=crewEquipment] #memberProfile{display:none}
+  #crewDossier[data-page=crewPerkTab]{height:auto}
+  #crewStats{grid-area:hold}
+  .crewBio{grid-template-columns:1fr minmax(122px,36%)}
+  #memberLoad{max-width:none;grid-column:1/-1}
+  .crewTop{flex-wrap:wrap}
+  .crewTabs{order:1;flex-basis:100%}
+  #crewBack{margin-right:auto}
+  .crewBoard,.crewBoard.extended,.crewBoard.compact{grid-template-columns:1fr}
+  #crewScreen .crewBoard.compact .crewRail{display:none}
+}
+@media(max-height:590px) and (min-width:556px){
+  #crewScreen[open]{grid-template-rows:auto minmax(408px,1fr) auto}
+}
+@media(min-width:556px){
+  .crewBoard.compact:not(.vacant):has(#crewOperations[hidden]){
+    grid-template-columns:clamp(124px,20%,238px) minmax(0,1fr);grid-template-rows:auto auto;
+    align-content:center;row-gap:0
+  }
+  .crewBoard.compact:has(#crewOperations[hidden]) .crewRanks{display:contents}
+  .crewBoard.compact:has(#crewOperations[hidden]) .formation{grid-area:1/2/3/3}
+  .crewBoard.compact:has(#crewOperations[hidden]) .rankHeading{
+    grid-area:2/1;flex-direction:column;justify-content:center;height:auto;margin:0;
+    border-right:1px solid var(--line)
+  }
+  #crewScreen .crewBoard.compact .rankHeading button{height:var(--rank)}
+  .crewBoard.compact #headCount{display:inline}
+  .crewBoard.compact #injuries:empty{display:none}
+}
+@media(min-width:556px) and (max-width:999px){
+  #crewDossier[data-page=crewEquipment]{
+    grid-template-columns:minmax(0,1.39fr) minmax(0,1fr);
+    grid-template-areas:"bio hold" "stage hold" "stats hold";
+    grid-template-rows:auto minmax(0,1fr) clamp(118px,18dvh,156px)
+  }
+  #crewDossier[data-page=crewEquipment] .crewBio{
+    grid-template-columns:minmax(0,1fr) minmax(128px,38%);
+    gap:4px 8px;padding:0 0 5px;margin-bottom:5px;border-bottom:0
+  }
+  #crewDossier[data-page=crewEquipment] #memberLoad{
+    grid-column:1/-1;max-width:none;padding-left:0;text-align:left
+  }
+  #crewDossier[data-page=crewEquipment] .crewNameplate{display:flex;flex-wrap:wrap;gap:1px 5px}
+  #crewDossier[data-page=crewEquipment] #memberName{
+    font-size:clamp(18px,3vw,26px);max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-basis:100%
+  }
+  #crewDossier[data-page=crewEquipment] #memberProfile{padding-top:4px}
+  #crewDossier[data-page=crewEquipment] #memberAttributes{
+    grid-template-rows:repeat(4,minmax(19px,1fr));grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:column;column-gap:12px
+  }
+  #crewDossier[data-page=crewEquipment] #memberAttributes>div{
+    grid-template-columns:16px minmax(0,1fr) auto;gap:4px;font-size:clamp(12px,1.75vw,14px)
+  }
+  #crewDossier[data-page=crewEquipment] #memberAttributes i{display:none}
+  #crewDossier[data-page=crewEquipment] #memberAttributes svg{width:15px;height:15px}
+  #crewDossier[data-page=crewEquipment] #memberCondition{
+    display:block;height:26px;margin-top:3px;font-size:13px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  .crewBoard.compact .crewRail{padding:0}
+  .crewBoard.compact #injuries{display:none}
+}
+
+/* The planning view expands the same twelve slots. Slots keep their
+   accessible names, portraits, drag targets and keyboard focus. */
+#crewScreen.planning[open]{grid-template-rows:auto minmax(0,1fr)}
+#crewScreen.planning #crewBoard{
+  --gutter:clamp(5px,.8vw,11px);--card:clamp(120px,20dvh,180px);
+  display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;
+  width:min(100%,1080px);margin-inline:auto;padding:0;border:0;gap:var(--gap);min-height:0
+}
+#crewScreen.planning #crewBoard.compact{--card:clamp(135px,24dvh,199px)}
+#crewScreen.planning #crewBoard.extended{--card:clamp(107px,17.4dvh,156px)}
+#crewScreen.planning #crewBoard .crewRanks{display:block}
+#crewScreen.planning #crewBoard :is(.crewRail,.crewRanks .rankHeading,#crewExchange),
+#crewScreen.planning #crewBoard:before{display:none}
+#crewPlanBar{display:flex;gap:var(--gap);align-items:center}
+#crewPlanBar>div{flex:1}
+#crewScreen #crewPlanBar h2{color:#ffdcaa;font:600 clamp(22px,3.8dvh,34px)/1.2 Georgia,serif}
+#planCount{font:500 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#c0ccd4;margin-left:.4em}
+#planPrompt{font-size:clamp(14px,1.3vw,16px);color:var(--aqua);padding-top:4px}
+#crewScreen #crewPlanBar button{padding-inline:clamp(14px,2vw,24px);font-size:15px;height:40px}
+#crewScreen #crewAuto{border-color:#799cac;background:var(--steel);color:#bae6f2}
+#crewScreen #crewDone{background:var(--brass);border-color:#e3bd83;color:#261f16;font-weight:700}
+#crewScreen #crewPlanBar button:hover{filter:brightness(1.15)}
+#crewScreen.planning #crewBoard .formation{grid-template-columns:clamp(53px,6.6vw,86px) minmax(0,1fr)}
+#planDirection{display:none}
+.planning #planDirection{display:flex;align-items:center;gap:10px;grid-area:1/2;color:#adc0c8;font-size:14px}
+#planDirection:before,#planDirection:after{content:"";flex:1;height:1px;background:var(--line)}
+#planAxis{display:grid;grid-template-columns:repeat(6,1fr);grid-area:2/2;gap:var(--gutter);color:#bccecf;font-weight:600;text-align:center}
+#crewScreen.planning .rankNames{grid-area:3/1;gap:var(--gutter);color:#ebc58b;font-size:16px;text-align:right;padding-right:6px}
+#crewScreen.planning :is(#crewLine,#crewHoles){grid-area:3/2}
+#crewScreen.planning #crewHoles button{font-size:28px;border-color:#7b939b80}
+#crewScreen.planning.choosing #crewHoles button{border-color:#a6d9e3;color:#b1ebf3;background:#21323b}
+#crewScreen.planning.choosing #crewHoles button:is(.landing,:hover,:focus-visible){background:#3a6373}
+#crewScreen.planning #crewBoard .crewGrid button{
+  border:1px solid #657781;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
+  container-type:inline-size;background:radial-gradient(ellipse at 50% 33%,#3b4e56,#131b21 76%);font-size:clamp(13px,1.1vw,16px)
+}
+#crewScreen.planning #crewBoard .crewGrid button[aria-pressed=true]{
+  background:radial-gradient(ellipse at 50% 28%,#837150,#191c21 76%);
+  border-color:#ffe1a3;outline:2px solid #e8bc78;outline-offset:-2px
+}
+#crewScreen.planning.choosing .crewGrid button[aria-pressed=false]:not(.landing,:hover,:focus-visible){outline:none}
+#crewScreen.planning #crewBoard .crewGrid button:is(:hover,.landing,:focus-visible){border-color:var(--aqua);outline:2px solid var(--aqua)}
+#crewScreen.planning #crewBoard .crewGrid b{
+  display:block;position:relative;inset:auto;white-space:nowrap;line-height:1.28;
+  background:linear-gradient(transparent,#121a20e8 50%);font-size:1.06em;text-shadow:0 1px 3px #000;
+  color:#fff9ef;padding:4px 2px 2px
+}
+#crewScreen.planning #crewBoard .crewGrid button[aria-pressed=true] b{
+  color:#211917;background:var(--brass);text-shadow:none
+}
+#crewScreen.planning .crewGrid .crewPortrait{
+  position:absolute;align-self:center;top:0;margin:0;
+  height:min(calc(var(--card) - 3.14em),100cqw);background-color:transparent;
+  mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)
+}
+#crewScreen.planning .crewGrid :is(.planRole,.planRange){
+  position:relative;line-height:1.26;font-weight:600;background:#111b21;padding:1px 0
+}
+#crewScreen.planning .crewGrid .planRange{font-size:.92em;color:#becbd3;padding:0 0 6px;font-weight:500}
+#crewScreen.planning .crewGrid .seat{display:block;left:4px;top:4px}
+#crewScreen.planning .seat .role-icon{height:clamp(17px,2vw,24px);width:clamp(17px,2vw,24px);padding:2px}
+#crewScreen.planning .crewGrid .ready{left:auto;right:2px}
+#crewScreen.planning .crewGrid i+.ready{top:20px}
+#crewScreen.planning #reserveBay{--card:clamp(60px,10dvh,96px);border-top:1px solid var(--line);padding-top:var(--gap)}
+#crewScreen.planning .extended #reserveBay{--card:clamp(51px,8.7dvh,80px)}
+#crewScreen.planning #reserveBay .rankHeading{height:auto;justify-content:start;gap:16px;margin-bottom:6px}
+#planReserve{color:var(--muted)}
+#crewScreen.planning #crewReserve .crewPortrait{height:min(calc(var(--card) - 7px),100cqw)}
+#crewScreen.planning #crewReserve :is(.planRole,.planRange){display:none}
+#planDetail{
+  display:flex;justify-content:space-around;align-items:center;gap:var(--gap);
+  min-height:84px;font-size:clamp(14px,1.35vw,16px);text-align:center;line-height:1.42;
+  color:#c2d0d5;background:linear-gradient(90deg,transparent,#0b121966,transparent);border-top:1px solid var(--line)
+}
+#planDetail>div{display:grid;gap:4px;justify-items:center;flex:1}
+#planDetail.picked{flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#planDetail.picked>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 16px;flex:none}
+#planDetail strong{font:600 19px/1.2 Georgia,serif;color:#ffdcaa}
+@media(max-width:850px){
+  #planPrompt{min-height:42px}
+  #crewScreen.planning #crewBoard{--gutter:5px;--card:clamp(114px,20dvh,150px)}
+  #crewScreen.planning #crewBoard.compact{--card:clamp(124px,24dvh,154px)}
+  #crewScreen.planning #crewBoard .crewGrid button{font-size:13px}
+  #crewScreen.planning .crewGrid .planRange{font-size:12px}
+  #crewScreen.planning .rankNames{font-size:14px;padding-right:1px}
+  #crewScreen.planning #crewReserve .seat{top:1px;left:1px}
+  #crewScreen.planning #crewReserve .role-icon{width:15px;height:15px;padding:1px}
+  #crewScreen #crewPlanBar button{padding-inline:14px;font-size:14px}
+  #planDetail{font-size:13px;min-height:76px}
+}
+@media(max-width:555px){
+  #crewScreen.planning #crewBoard{--gutter:3px;--card:110px}
+  #crewScreen.planning #crewBoard .formation{grid-template-columns:22px minmax(0,1fr)}
+  #crewScreen.planning .rankNames span{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center}
+  #crewScreen.planning #crewBoard .crewGrid button{font-size:11px}
+  #crewScreen.planning .crewGrid .planRange{font-size:10px}
+  #crewScreen.planning #crewBoard #crewReserve{grid-template-columns:repeat(4,1fr)!important;grid-template-rows:none!important;grid-auto-rows:var(--card)}
+  #crewScreen #crewPlanBar button{padding-inline:6px}
+  #crewPlanBar{flex-wrap:wrap}
+  #crewPlanBar>div{flex-basis:100%}
+  #planDetail{display:grid;justify-content:start;gap:6px;padding-block:6px}
+  #planDetail>div{display:flex;flex-wrap:wrap;align-items:center}
+}

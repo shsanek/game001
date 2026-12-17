@@ -1,0 +1,142 @@
+/* Ward roster */
+.shipDivide{
+  height:100%;min-height:426px;display:grid;grid-template-columns:clamp(182px,27%,285px) minmax(0,1fr);
+  gap:clamp(14px,2.4vw,27px)
+}
+.shipCrew,.wardChart{display:grid;min-height:0;min-width:0;gap:var(--gap)}
+.shipCrew{grid-template-rows:auto minmax(0,1fr);padding-right:var(--gap);border-right:1px solid var(--rail)}
+.shipLine,.shipOfficer{display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}
+.shipOfficer .crewPortrait{
+  height:74px;border-radius:3px;border:1px solid #bba27a9c;box-shadow:0 2px 6px #03050691
+}
+.shipOfficer h3{margin-bottom:4px}
+.shipPeople,#wardWounds{
+  overflow:auto;min-height:0;overscroll-behavior:contain;
+  scrollbar-color:#826e52 transparent;scrollbar-width:thin
+}
+#shipDesk .shipPeople button{
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;
+  width:100%;height:auto;min-height:76px;padding:8px;align-items:center;text-align:left;
+  margin-bottom:5px;border-color:#aaa07640;
+  background:linear-gradient(100deg,#28374280,#0e151b80)
+}
+.shipPeople .crewPortrait{height:56px;border-radius:2px}
+.shipPeople b,.shipPeople em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.shipPeople em{margin-top:4px}
+#shipDesk .shipPeople button[aria-pressed=true]{
+  color:#ffe1b3;border-color:var(--gold);background:linear-gradient(120deg,#473827,#2f2922);
+  box-shadow:inset 3px 0 #deb781
+}
+.wardValue{position:absolute;top:15px;right:9px;color:var(--gold);font-size:14px}
+.wardFill{position:absolute;bottom:0;left:0;height:3px}
+@media(max-width:850px),(max-height:765px){
+  .shipDivide{gap:10px}
+  .shipOfficer .crewPortrait{height:54px}
+  #shipDesk .shipPeople button{gap:7px;min-height:55px;padding:6px 5px}
+  .shipPeople .crewPortrait{height:35px}
+  .wardValue{font-size:12px;right:6px;top:10px}
+}
+@media(max-width:695px){
+  #shipDesk .shipPeople button{min-height:60px}
+  .shipDivide{grid-template-columns:180px minmax(0,1fr)}
+}
+@media(max-width:560px){
+  .shipDivide{grid-template-columns:100%;grid-template-rows:auto minmax(385px,1fr);height:auto}
+  .shipCrew{padding:0;border:none}
+  .shipPeople{display:flex;gap:6px}
+  #shipDesk .shipPeople button{min-width:167px}
+}
+/* One roster and portrait for the entire crew dialog. */
+#crewDossier[data-page=crewStudyTab]{
+  grid-template-columns:clamp(242px,24%,310px) minmax(0,1fr);
+  grid-template-areas:"bio school" "stage school";column-gap:calc(2*var(--gap))
+}
+#crewDossier[data-page=crewStudyTab] #memberProfile{display:none}
+#crewStudies{
+  grid-area:school;display:grid;grid-template-rows:auto minmax(90px,1fr) auto minmax(100px,1fr) auto;
+  gap:var(--gap);padding-block:var(--gap);font-size:15px;overflow:auto;scrollbar-color:#887057 transparent
+}
+.studyHeading,#studyDetail{display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}
+.studyHeading h3,#studyTitle{font:600 clamp(20px,2.7dvh,26px)/1.2 Georgia,serif;color:#f5ca91}
+.studyHeading span{color:var(--muted);text-align:right}
+#studyStatus,#studyProgress{color:var(--aqua)}
+#studyEffects b{color:var(--jade)}
+#studyTree,#studyPrograms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+#studyPrograms{grid-template-columns:repeat(3,minmax(0,1fr))}
+#crewScreen #crewStudies button:where(:not(#studyApply)){
+  height:100%;flex-direction:column;position:relative;padding:6px;gap:5px;font-weight:450;
+  color:#e4e6ea;background:linear-gradient(135deg,#25343e,#192127);border-color:#718893a8;line-height:1.2
+}
+#crewStudies button b{font-size:16px}
+#crewStudies button span,#crewStudies button small{color:#c8d6dd;font-size:14px}
+#crewStudies button strong{color:var(--jade);font-size:16px;display:block;font-weight:600;margin-top:3px}
+#crewStudies #studyPrograms button b{font:600 clamp(21px,2.95dvh,29px)/1.1 Georgia,serif;color:var(--jade)}
+#crewStudies #studyPrograms button span{font-size:17px;font-weight:600;color:#fff4db}
+#crewStudies button .studyGlyph{width:32px;height:32px;stroke-width:1.5;color:var(--amber)}
+#crewScreen #crewStudies button.locked{background:#161f28;border-color:#465969;color:#b1bfcb}
+#crewStudies button.locked :is(strong,.studyGlyph,span){color:#a7bac5}
+#crewScreen #crewStudies button.learning{background:#172a38;border-color:#74b7d1;color:var(--aqua)}
+#crewScreen #crewStudies button.learned{background:#182f2c;border-color:#678e78;color:var(--jade)}
+#crewScreen #crewStudies button[aria-pressed=true]{
+  box-shadow:inset 0 0 0 2px #191a1c,inset 0 0 0 3px #f5cd8373;
+  background:linear-gradient(120deg,#473827,#3d2c1c);border-color:#ffda8d;color:#ffe1b3
+}
+#crewScreen #crewStudies button:not(:disabled):hover{filter:brightness(1.16);border-color:var(--aqua)}
+#crewScreen #crewStudies button:focus-visible{outline-offset:-3px}
+#crewStudies button i{
+  position:absolute;display:grid;place-items:center;top:6px;right:6px;width:18px;height:18px;
+  font:600 14px/1 sans-serif;color:var(--muted)
+}
+#crewStudies button i svg{width:14px;height:14px;stroke-width:1.5}
+#crewStudies button.learned i{color:var(--jade)}
+#crewStudies button.learning i{color:var(--aqua);font-size:12px}
+.studyFill{position:absolute;bottom:0;left:0;height:3px;background:var(--aqua)}
+.learned .studyFill{background:var(--jade)}
+#studyDetail{border-top:1px solid var(--line);padding-top:var(--gap);min-height:120px}
+.studyInfo{min-width:0;flex:1}
+#studyEffect{color:#d4dce2;margin-top:4px}
+#studyMeter{height:5px;margin-top:8px;background:#39444b;border-radius:3px;overflow:hidden}
+#studyBar{height:100%;background:var(--aqua)}
+#studyProgress{margin-top:5px}
+#crewScreen #studyApply{
+  background:var(--brass);color:#251b0d;font-size:16px;font-weight:650;
+  width:174px;height:46px;border:1px solid var(--amber)
+}
+#crewScreen #studyApply:disabled{opacity:1;color:#bdc9cb;background:#1f292f;border-color:#596468}
+.studyBadge{display:none}
+#crewDossier[data-page=crewStudyTab]+#crewBoard .studyBadge{
+  display:block;position:absolute;top:1px;left:1px;font-size:12px;line-height:16px;
+  color:var(--jade);background:#101b20e8;padding-inline:3px;border-radius:2px
+}
+#crewDossier[data-page=crewStudyTab]+#crewBoard button:has(.studyBadge) :is(.seat,.ready){display:none}
+@media(max-height:780px),(max-width:1090px){
+  #crewStudies{font-size:14px;gap:8px;padding-block:4px}
+  #studyDetail{min-height:106px}
+  #crewStudies button .studyGlyph{width:26px;height:26px}
+  #crewScreen #studyApply{font-size:14px;width:155px;height:40px}
+}
+@media(max-width:999px){
+  #crewDossier[data-page=crewStudyTab]{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"bio" "school"
+  }
+  #crewDossier[data-page=crewStudyTab] #personalKit{display:none}
+}
+@media(max-width:740px){
+  #crewStudies{font-size:13px;gap:6px;padding-block:2px}
+  .studyHeading h3,#studyTitle{font-size:18px}
+  #studyDetail{min-height:105px}
+  #crewStudies button b,#crewStudies button strong{font-size:14px}
+  #crewStudies button span,#crewStudies button small{font-size:13px}
+  #crewScreen #crewStudies button:where(:not(#studyApply)){gap:3px;padding:4px}
+  #crewScreen #studyApply{width:136px;padding-inline:3px}
+  #crewStudies button i{top:3px;right:3px}
+}
+@media(max-width:555px){
+  #crewDossier[data-page=crewStudyTab]{grid-template-rows:auto auto}
+  #crewStudies{grid-template-rows:auto auto auto auto auto}
+  #studyTree{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #crewStudies #studyPrograms button b{font-size:18px}
+  #studyDetail{display:grid;grid-template-columns:minmax(0,1fr)}
+  #crewScreen #studyApply{width:100%}
+}

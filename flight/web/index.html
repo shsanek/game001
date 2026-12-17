@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пояс Астеры · Кампания 28</title>
+  <style>/*style*/</style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Звёздная карта. Нажмите на карту, чтобы задать курс."></canvas>
+  <header>
+    <svg class="logo" width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <g stroke="#d7b783" stroke-width="1">
+        <circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="20" stroke-dasharray="1 3"/>
+        <ellipse cx="24" cy="24" rx="23" ry="7" transform="rotate(-32 24 24)"/>
+        <path d="M24 1 27 21 41 24 27 27 24 47 21 27 7 24 21 21Z" fill="#141b25"/>
+        <path d="m24 10 2 13 7 1-7 1-2 13-2-13-7-1 7-1Z" fill="#f3cb99"/>
+      </g>
+    </svg>
+    <div class="orbit"><small id="worldTime">КАРТА СЕКТОРА</small><h1 id="place">Пояс Астеры</h1>
+    </div>
+    <button class="field" id="resume" title="К карте (Esc)" aria-label="К карте">
+      <svg viewBox="0 0 24 24"><path d="M5 12h15m-9-7-7 7 7 7"/></svg>
+    </button>
+    <button class="field" id="chooseMap" title="Выбрать поле для тренировки (M)"
+            aria-haspopup="dialog" aria-controls="mapPicker" aria-keyshortcuts="M">
+      <small id="mapCaption" aria-live="polite">СМЕНИТЬ ПОЛЕ</small>
+      <strong id="mapName">Причал «Риф»</strong>
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </header>
+  <dialog id="mapPicker" aria-labelledby="mapTitle" aria-describedby="mapNotice">
+    <section class="mapHeading">
+      <h2 id="mapTitle">Место встречи</h2>
+      <nav id="mapTabs" hidden>
+        <button id="usualMaps">Планеты и космос</button>
+        <button id="urbanMaps">Городские бои</button>
+      </nav>
+    </section>
+    <div id="urbanSites" hidden></div>
+    <h3>Поверхность планеты</h3>
+    <div id="landSites"></div>
+    <h3>Астероид в поясе</h3>
+    <div id="beltSites"></div>
+    <h3>Палуба корабля</h3>
+    <div id="shipSites"></div>
+    <h3>Причал</h3>
+    <div id="dockSite"></div>
+    <section id="mapOptions" hidden>
+      <label for="fieldSeed">Номер поля</label>
+      <input id="fieldSeed" type="number" min="0" max="4294967295" step="1" inputmode="numeric">
+      <button id="shuffleField" title="Получить другой рельеф и расстановку">Другой рельеф</button>
+    </section>
+    <label id="approachOption" hidden><input type="checkbox" id="approachLayout">Обходные пути · скрытное начало</label>
+    <p id="mapNotice">Новый бой заменит текущую тренировку. Полёт сохранится.</p>
+    <div class="mapActions">
+      <button id="cancelMap">Отмена</button>
+      <button id="beginMap">Начать бой</button>
+    </div>
+  </dialog>
+  <aside class="field" id="deckState" aria-live="polite" hidden>
+    <b id="deckIntegrity"></b> <span id="deckForecast"></span><strong id="deckFailure"></strong>
+  </aside>
+  <div class="field" id="sides">
+    <span title="Отряд на поле"><b id="crewTotal" aria-label="В отряде"></b></span>
+    <strong id="round"></strong>
+    <span title="Противники на поле"><b id="pirateTotal" aria-label="Противников"></b></span>
+  </div>
+  <section class="field" id="transferPanel" aria-label="Выгрузка данных" hidden>
+    <div><b id="transferGoal"></b><span id="transferWaves"></span></div>
+    <div aria-live="polite"><b id="transferPercent"></b><span id="transferLeft"></span>
+      <span class="transferTrack"><i id="transferFill"></i></span>
+    </div>
+    <button id="plugIn" hidden>Подключить</button>
+  </section>
+  <div class="field" id="transferMarkers" hidden aria-hidden="true">
+    <span id="transferTarget">Терминал</span>
+    <span id="transferGateA">А</span><span id="transferGateB">Б</span>
+  </div>
+  <section class="field" id="scrapPanel" aria-label="Право на лом" hidden>
+    <div><b id="scrapGoal"></b><span id="scrapScore"></span></div>
+    <button id="scrapRadio"></button>
+    <button id="scrapAct" hidden></button>
+  </section>
+  <div class="field" id="scrapMarks" aria-hidden="true" hidden>
+    <span id="partMed"></span><span id="partPump"></span><span id="partAir"></span>
+    <span id="ourHatch">Наш челнок</span><span id="theirHatch">Челнок «Ската»</span>
+  </div>
+  <dialog id="scrapList" aria-labelledby="scrapTitle">
+    <h3 id="scrapTitle"></h3>
+    <p id="scrapTerms"></p>
+    <div id="scrapParts"></div>
+    <p id="scrapWho"></p>
+    <p id="scrapHow"></p>
+    <div class="scrapBtns"><button id="scrapBack">К отряду</button><button id="scrapSplit">Договориться</button><button id="scrapLeave">Взлететь</button></div>
+  </dialog>
+  <section class="field" id="shuttlePanel" aria-label="Вывоз груза" hidden>
+    <div><b id="crateHint"></b><span id="shuttleTime"></span></div>
+    <button id="crewAboard" type="button" title="Проверить груз и состав эвакуации"></button>
+    <button id="crateAction" type="button" hidden></button>
+  </section>
+  <div class="field" id="shuttleMarkers" aria-hidden="true" hidden>
+    <span id="crateLabel"></span><span id="bayLabel"></span>
+  </div>
+  <dialog id="shuttleManifest" aria-labelledby="shuttleTitle">
+    <h3 id="shuttleTitle"></h3>
+    <p id="shuttleLoad"></p>
+    <ul id="shuttleCrew"></ul>
+    <p id="shuttleReason"></p>
+    <div><button id="backToWarehouse">К отряду</button><button id="liftOff">Взлететь</button></div>
+  </dialog>
+  <button class="field" id="urbanFocus" hidden>
+    <strong id="urbanPoint"></strong><small id="urbanOrder"></small>
+  </button>
+  <span id="urbanPin" class="field" aria-hidden="true" hidden></span>
+  <nav class="field" id="floorControls" aria-label="Этаж камеры" hidden>
+    <button id="mineFloor" aria-keyshortcuts="PageDown" title="Открыть нижний проход (Page Down)">
+      <svg viewBox="0 0 24 24"><path d="m3 8 9 5 9-5-9-5z"/><path d="m3 15 9 5 9-5" stroke-width="4"/></svg><span id="lowerName">Шахта</span>
+    </button>
+    <button id="catwalk" aria-keyshortcuts="PageUp" title="Показать верхнюю галерею (Page Up)">
+      <svg viewBox="0 0 24 24"><path d="m3 8 9 5 9-5-9-5z" fill="currentColor"/><path d="m3 15 9 5 9-5"/></svg>Галерея
+    </button>
+    <button id="towerLow" title="Этаж 41 · Вестибюль" hidden>41</button>
+    <button id="towerMid" title="Этаж 42 · Мастерская и лазарет" hidden>42</button>
+    <button id="towerHigh" title="Этаж 43 · Пульт лифтов" hidden>43</button>
+    <button id="towerStair" hidden></button>
+    <span id="floorHint"></span>
+    <div id="shiftPanel" hidden>
+      <span id="shiftStatus" aria-live="polite"></span>
+      <button id="shiftLocate"></button>
+      <button id="shiftAction" hidden></button>
+    </div>
+  </nav>
+  <span id="shiftPin" class="field" aria-hidden="true" hidden></span>
+  <button class="field" id="followTurn" hidden title="К текущему ходу (F)">
+    <svg id="turnArrow" viewBox="0 0 24 24"><path d="M3 12h16M12 5l7 7-7 7"/></svg>
+    <b id="activeName"></b>
+  </button>
+  <nav class="utility" aria-label="Панель сцены">
+    <button class="field" id="autoSpeed" aria-keyshortcuts="Y"></button>
+    <button class="field" id="results" title="Журнал боя (J)" aria-controls="battleLog" aria-expanded="false" aria-label="Журнал боя">
+      <svg viewBox="0 0 24 24"><path d="M6 3H3v18h3m12-18h3v18h-3M8 7h8m-8 5h8m-8 5h4"/></svg>
+      <span>Журнал</span>
+    </button>
+    <button class="field" id="fightHelp" title="Как играть (H)" aria-controls="fightGuide" aria-haspopup="dialog" aria-keyshortcuts="H" aria-label="Как играть">?</button>
+    <button class="field" id="fightOptions" title="Действия в бою" aria-controls="fightMenu" aria-expanded="false" aria-label="Действия в бою">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </button>
+    <div class="field" id="fightMenu" hidden>
+      <div id="selection" hidden>
+        <div id="squad" role="group" aria-label="Выбор бойца">
+          <button id="prev" title="Предыдущий боец ([)" aria-label="Предыдущий боец">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <button id="focusUnit" title="Показать бойца"></button>
+          <button id="next" title="Следующий боец (])" aria-label="Следующий боец">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <strong id="object"></strong><span id="terrain"></span><span id="initiative"></span>
+      </div>
+      <button id="voyageAuto" title="Завершить встречу автоматически" aria-controls="retreatPrompt" hidden>Автобой</button>
+      <button id="retreat" title="Отвести отряд к краю поля" aria-controls="retreatPrompt">
+        <svg viewBox="0 0 24 24"><path d="M5 21V4m0 1c6-5 8 4 15 0v9c-7 4-9-5-15 0"/></svg>Отступить
+      </button>
+      <button id="restart" title="Начать тренировку заново">
+        <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6"/></svg>Начать заново
+      </button>
+      <button id="fightTitle" hidden>Главное меню</button>
+      <button id="snap" title="Скачать кадр 3D без интерфейса (P)">
+        <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>Снимок поля
+      </button>
+    </div>
+    <button class="orbit" id="ascend" hidden title="На орбиту (G)" aria-keyshortcuts="G L">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19q9-6 18 0M12 14V3m-5 5 5-5 5 5"/></svg><span id="ascendText">На орбиту</span>
+    </button>
+    <button class="orbit" id="atlas" hidden title="Карта звёздных систем (G)" aria-keyshortcuts="G">
+      <svg viewBox="0 0 24 24"><path d="m5 7 5 9 9-11m-9 11 8 3"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="10" cy="16" r="2"/><circle cx="18" cy="19" r="1.5"/></svg>
+      <span id="atlasText">Системы</span>
+    </button>
+    <button class="orbit" id="shipOpen" hidden aria-controls="shipDesk" aria-haspopup="dialog" aria-keyshortcuts="B"
+            title="Корабль (B) · Команда, мастерская, корпус, лазарет и верфь">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 3 9 6-4-2 12-4-3-3 6-3-6-4 3L3 7l6 4Z M12 9v6"/>
+      </svg><span id="shipLabel">Корабль</span><i id="shipGauge" hidden></i>
+    </button>
+    <button class="orbit" id="crew" aria-controls="crewScreen" aria-haspopup="dialog" aria-keyshortcuts="C I"
+            title="Команда (C) · Снаряжение и склад (I)">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-8 14-8 14 0m0-15a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"/></svg>
+      <span id="crewCaption">Команда</span>
+    </button>
+    <button class="orbit" id="journal" title="Бортовой журнал (J)" aria-label="Бортовой журнал" aria-controls="records" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h8"/></svg>
+      <span>Журнал</span> <b id="count">0</b>
+    </button>
+    <button class="orbit" id="mapMore" aria-controls="mapOptionsMenu" aria-expanded="false" aria-label="Другие действия" title="Главное меню (Esc), учения и новая игра">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>
+    </button>
+    <div class="orbit" id="mapOptionsMenu" hidden>
+      <button id="returnTitle" aria-keyshortcuts="Escape" hidden>Главное меню · Esc</button>
+      <button id="newChart" title="Создать новый мир по номеру" hidden></button>
+      <button class="orbit" id="training" title="Открыть тренировку. Полёт приостановится (T)">Учения</button>
+      <button id="extraShot" title="Скачать кадр 3D без интерфейса (P)">Снимок карты</button>
+    </div>
+  </nav>
+  <aside id="records" hidden></aside>
+  <!--campaign-->
+  <!--origins-->
+  <!--workshop-->
+  <!--intercept-->
+  <!--crew-->
+  <!--loadout-->
+  <div class="field" id="propMarks" hidden aria-hidden="true"></div>
+  <div class="field" id="pipeMarks" hidden aria-hidden="true">
+    <i id="pipeTrace" hidden></i><span id="pipeSignA"></span><span id="pipeSignB"></span>
+  </div>
+  <button class="field" id="skipLanding" hidden>Пропустить <span>↵</span></button>
+  <dialog id="fightGuide" class="field" aria-labelledby="guideHeading">
+    <button id="closeGuide" aria-label="Закрыть подсказку">×</button>
+    <h2 id="guideHeading">Ход бойца</h2>
+    <p id="urbanGuide" hidden><b>Городской бой.</b> Нажмите на цель вверху, чтобы найти пульт. Доведите бойца до бирюзового гекса. Если в конце раунда он удержит точку, район вернётся под контроль порта. Бегущий боец пульт не удержит. На плане видны здания и проходы. Врагов видно только в пределах обзора.</p>
+    <p id="shiftGuide" hidden><b>Последняя смена.</b> Кнопка под этажами показывает цель. Встаньте на гекс рабочих в шахте и подайте ток. На том же месте этажом выше поднимите смену. Подойдёт любой боец. Ведите рабочих по настилу и спуститесь по дальней лестнице. Если проводник отойдёт, смена дождётся другого бойца на своём гексе. У выхода нажмите «Вывести смену». Можно уйти при живых пиратах.</p>
+    <p id="floorGuide" hidden><b>Два этажа.</b> Жёлтые стрелки ведут к лестницам на концах галереи. Выберите гекс на настиле, чтобы подняться. Кнопка «Шахта» или Page Down открывает проход под ним. «Галерея» или Page Up возвращает верхний этаж. На одной вертикали могут стоять два бойца.</p>
+    <p id="siteFloorGuide" hidden><b>Два уровня.</b> Монтажная галерея соединяет два конца склада. Поднимитесь по лестнице у штабелей или пройдите под настилом. Переключайте уровни кнопками «Проход» и «Галерея» или клавишами Page Down и Page Up.</p>
+    <p id="towerGuide" hidden><b>Небоскрёб.</b> Переключайте этажи кнопками 41–43 или Page Up и Page Down. У лестницы выберите гекс с жёлтыми стрелками для подъёма или с голубыми для спуска. Кнопка «На этаж» под переключателем покажет путь до второй площадки. Цифры на пути показывают суммарную стоимость. Видеть и стрелять между этажами можно только вдоль открытого пролёта. При отступлении отряд уходит через зелёные огни на краю одной из двух посадочных площадок.</p>
+    <p id="heightGuide" hidden>Сверху дальность выстрела и обзор вниз увеличиваются на 2 гекса. Поправка за высоту при атаке вниз +10, вверх −20. Через настил нельзя видеть и стрелять. Ближний бой между этажами возможен на лестнице.</p>
+    <p id="surveyGuide" hidden><b>Разведка.</b> В дымке скрыты неизвестные места. В тени видны уже разведанные проходы, но противников там можно заметить только при повторном осмотре. Home показывает разведанную местность и возвращает к текущему ходу.</p>
+    <p id="propGuide" hidden><b>Двери и бочки.</b> Подойдите к бирюзовому пульту и нажмите на него. Дверь перекрывает проход и обзор. Выстрел по красной бочке оглушит соседей на ход, включая своих. «Бастион» защитит от оглушения. На месте бочки и рядом появятся завалы. Обычный шаг по ним стоит 4 ОД.</p>
+    <p id="pipeGuide" hidden><b>Техническая труба.</b> Встаньте на люк А или Б. Выберите «Труба» (U) и проверьте выход. Датчик покажет, свободен ли люк, даже в тумане. Враг рядом со входом может не дать спуститься, а патруль у выхода может заметить бойца. Подтвердите переход кнопкой «Пройти» или Enter.</p>
+    <p id="scrapGuide" hidden><b>Право на лом.</b> В описи нажмите на деталь, чтобы найти её на плане судна. Один человек несёт одну деталь. При гибели или панике носителя груз падает. Погрузите хотя бы одну деталь у своего бирюзового трапа и верните всех к вылету. Красный трап ведёт в челнок «Ската». Слово, данное артели, откроет доступ к дорогому узлу на следующей встрече.</p>
+    <p id="shuttleGuide" hidden><b>Вывоз груза.</b> Встаньте на гекс контейнера и заберите его действующим бойцом. При бегстве или гибели носителя груз останется на поле. Подберите его другим бойцом. Вызовите челнок до конца 11-го раунда, в следующем он откроет трап. Верните всех, кто ещё на поле, в бирюзовую зону, проверьте список и взлетите до конца 12-го раунда. Можно уйти при живой охране. Отступление срывает заказ.</p>
+    <p id="transferGuide" hidden><b>Выгрузка данных.</b> Остановитесь на бирюзовом гексе и нажмите «Подключить». С этого момента охрана входит через красные метки А и Б. Держите на точке любого бойца в конце каждого раунда. Потеря контроля ставит копирование на паузу, но охрана продолжает прибывать. Вернитесь, чтобы продолжить. При 100% бой закончится.</p>
+    <p id="marchGuide" hidden><b>Отряд · G.</b> Пока врага не видно, выберите путь для сбора или оставьте бойцов на месте. Подтвердите общий приказ до конца раунда. Esc остановит выполнение после текущего действия.</p>
+    <p id="approachGuide" hidden><b>Скрытно.</b> Красные гексы показывают обзор замеченных пиратов. Патруль движется. Зона тревоги тянется на 4 гекса, за низким укрытием на 2. Высокое укрытие преграждает обзор. Атака, вызов противника или попадание в зону раскрывают весь отряд. Боец остановится на первом таком гексе и сохранит оставшиеся ОД.</p>
+    <p>Выберите действие. Дуги отмечают доступные гексы, кольца — цели. Цифры на пути показывают затраты очков действия. Проверьте цену и подтвердите приказ повторным нажатием или Enter.</p>
+    <p><b>Путь.</b> Щит с одной полосой указывает низкое укрытие, с двумя — высокое. Защита зависит от направления огня. Рядом с остатком ОД появится пример доступного действия по видимым целям. При выходе из-под контроля враг может ударить. Попадание остановит бойца, ОД за попытку будут потрачены.</p>
+    <div id="roleGuide"></div>
+    <dl>
+      <dt>0 · 1–9 · R</dt><dd>Путь и умения. Числа рядом с ОД показывают дальность в гексах. «Заслон» и «Реверс» действуют на себя.</dd>
+      <dt>Esc · ПКМ</dt><dd>Снять выбор. Повторный Esc возвращает на карту.</dd>
+      <dt>W · Пробел</dt><dd>Отложить ход или завершить его. Когда действий не осталось, ход завершится сам. С «Перехватом» можно сменить вещи даже при 0 ОД.</dd>
+      <dt>N · Shift + N</dt><dd>Следующий или предыдущий видимый противник.</dd>
+      <dt>Shift + A D</dt><dd>Соседние гексы слева и справа. С Shift + Q E выше, с Shift + Z C ниже.</dd>
+      <dt>I · S</dt><dd>Вещи выбранного бойца или состояния и расчёт шанса.</dd>
+      <dt>[ ] · Shift + 1–0</dt><dd>Перебор отряда или выбор по номеру.</dd>
+      <dt>J · Y</dt><dd>Журнал боя или смена скорости.</dd>
+      <dt>Пробел · Enter</dt><dd>В автоматический ход можно сделать паузу или выполнить один шаг.</dd>
+      <dt>F · Home</dt><dd>К текущему ходу или обзор поля.</dd>
+      <dt>Стрелки · Q E</dt><dd>Сдвиг и поворот камеры. Мышью тяните за поле левой или правой кнопкой. Масштаб меняют колесо и клавиши − +.</dd>
+      <dt>☰ · P</dt><dd>Отступление и другие действия. P сохраняет снимок поля.</dd>
+    </dl>
+  </dialog>
+  <aside class="field" id="battleLog" tabindex="-1" hidden aria-label="Журнал боя"></aside>
+  <div class="orbit" id="stars" role="group" aria-label="Звёздные системы" hidden></div>
+  <nav class="orbit" id="groundCompass" aria-label="Направление к дальним портам" hidden></nav>
+  <nav class="orbit" id="towns" aria-label="Поселения на поверхности" hidden></nav>
+  <div class="orbit" id="marks" aria-label="Планеты и станции"></div>
+  <dialog class="field conclusion" id="marchPrompt" aria-labelledby="marchTitle" aria-describedby="marchDetail">
+    <h2 id="marchTitle"></h2>
+    <p id="marchDetail"></p><p id="marchCount"></p>
+    <div><button id="marchCancel">Отмена</button><button id="marchConfirm"></button></div>
+  </dialog>
+  <dialog class="field conclusion" id="retreatPrompt" role="alertdialog" aria-labelledby="retreatTitle" hidden>
+    <h2 id="retreatTitle">Отступить?</h2>
+    <p id="retreatHull" hidden></p>
+    <p id="retreatDetail">Бойцы сами пойдут к краю поля. На пути возможны атаки противника. Отменить приказ нельзя.</p>
+    <div><button id="cancelRetreat">Остаться</button><button id="confirmRetreat">Отступить</button></div>
+  </dialog>
+  <!--debrief-->
+  <button class="field" id="latest" aria-controls="battleLog" aria-live="polite" title="Открыть журнал боя (J)" hidden></button>
+  <aside class="field" id="statusPanel" tabindex="-1" aria-label="Состояние и эффекты" hidden></aside>
+  <div class="field" id="commandDeck">
+    <div id="turnOrder">
+      <div id="queue" role="group" aria-label="Очередь ходов"></div>
+    </div>
+    <section id="turn">
+      <div id="pilotPlate">
+        <button id="acting" title="Показать бойца, который сейчас ходит">
+          <span id="turnFace" aria-hidden="true"></span>
+          <strong id="turnName"></strong>
+        </button>
+        <button id="intel" aria-controls="statusPanel" aria-keyshortcuts="S" title="Состояния и эффекты (S)" aria-expanded="false">
+          <span id="resources" aria-live="polite">
+            <span class="reserve"><b id="ap"></b> <span id="apTrack" aria-hidden="true"></span><small id="turnHint" hidden></small></span>
+            <span id="vitals"></span>
+            <span id="fatigue"></span>
+          </span>
+          <span id="conditions"></span>
+        </button>
+      </div>
+      <div id="actionBar" hidden>
+        <button id="inHand" aria-controls="loadout">
+          <span id="moduleIcon" aria-hidden="true"></span>
+          <span><small id="handRole">В руках</small><b id="moduleName"></b><span id="chargeCount"></span></span>
+        </button>
+        <div id="orders" role="group" aria-label="Действия бойца"></div>
+        <div id="roleHint"></div>
+        <button id="march" aria-controls="marchPrompt" aria-haspopup="dialog" aria-keyshortcuts="G" hidden>
+          <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 22v-6l6-3 3 2m12 0 3-2 6 3v6M9 23v-6l7-4 7 4v6"/><circle cx="7" cy="8" r="3"/><circle cx="16" cy="6" r="4"/><circle cx="25" cy="8" r="3"/></svg>
+          <span id="marchLabel">Отряд</span>
+        </button>
+      </div>
+      <div id="turnButtons">
+        <button id="wait" aria-keyshortcuts="W"><svg viewBox="0 0 24 24"><path d="M5 3h14m-14 18h14M7 3v5l5 4-5 4v5M17 3v5l-5 4 5 4v5M9 8h6M10 18h4"/></svg>Ждать</button>
+        <button id="endTurn" title="Завершить ход этого бойца (Пробел)" aria-keyshortcuts="Space">Конец хода <svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m8-14 7 7-7 7"/></svg></button>
+      </div>
+      <div id="intent" hidden>
+        <button id="targetFace" title="Состояния и расчёт (S)" aria-label="Состояния и расчёт" hidden></button>
+        <div id="details" aria-live="polite"></div>
+        <div id="route"></div>
+        <!--gear-->
+        <button id="move" aria-keyshortcuts="Enter" disabled>Идти</button>
+        <button id="cancelOrder" title="Снять выбор цели и действия (Esc или правая кнопка мыши)" aria-label="Снять выбор" aria-keyshortcuts="Escape" disabled>×</button>
+      </div>
+    </section>
+    <div id="autoPanel" hidden>
+      <span id="autoFace" aria-hidden="true"></span>
+      <div id="autoInfo" aria-live="polite"></div>
+      <button id="autoPause"></button>
+      <button id="autoNext">Шаг</button>
+    </div>
+  </div>
+  <footer>
+    <div class="orbit prompt">
+      <button id="ongoing" hidden>К бою</button>
+      <div id="clockControls">
+      <button id="pause" title="Пауза или продолжение полёта (Пробел)" aria-label="Пауза" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>
+        <svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z"/></svg>
+      </button>
+      <button id="flightRate" hidden aria-keyshortcuts="Y"></button>
+      </div>
+      <div>
+        <strong id="course">Свободный полёт</strong>
+        <span id="status">Нажмите на карту, чтобы задать курс</span>
+        <small id="courseBill" hidden></small>
+        <progress id="transferProgress" hidden max="1" value="0" aria-label="Межзвёздный перелёт"></progress>
+      </div>
+    </div>
+    <div id="message" aria-live="polite"></div>
+    <button class="orbit" id="transfer" hidden aria-keyshortcuts="Enter">
+      <span id="transferText" style="color:inherit">Лететь · Enter</span>
+      <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+    </button>
+    <div class="camera">
+      <div class="controls" role="group" aria-label="Камера">
+        <button id="left" title="Повернуть влево (Q)" aria-label="Повернуть влево"><svg viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 6 18M4 4v6h6"/></svg></button>
+        <button id="right" title="Повернуть вправо (E)" aria-label="Повернуть вправо"><svg viewBox="0 0 24 24"><path d="M20 10A8.5 8.5 0 1 0 18 18M20 4v6h-6"/></svg></button>
+        <button id="out" title="Отдалить (−)" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="in" title="Приблизить (+)" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button class="orbit" id="overview" title="Весь сектор (M)" aria-label="Весь сектор" aria-keyshortcuts="M">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-35 12 12)"/><path d="M5 6a9 9 0 0 1 11-2M19 18a9 9 0 0 1-11 2"/></svg><span>Обзор</span>
+        </button>
+        <button id="home" title="Вернуться к кораблю (Home)" aria-label="Вернуться к кораблю"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m10 5h-5m-5 5v5M2 12h5"/></svg><span class="field" id="homeText">Всё поле</span></button>
+      </div>
+
+    </div>
+  </footer>
+  <noscript>Для запуска нужен JavaScript.</noscript>
+  <div id="voyageWarning" role="status"></div>
+  <div id="error" role="alert"></div>
+  <script>
+    'use strict'
+    window.addEventListener('error',e=>document.getElementById('error').textContent=e.message)
+/*exerciseMode*/
+/*code*/
+  </script>
+</body>
+</html>

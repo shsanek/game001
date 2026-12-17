@@ -1,0 +1,122 @@
+/* A brass astrolabe marks the ship's navigation controls. */
+body:not(.training){--amber:#e6c28a;--glass:#10151bec;--line:#c2b79c50}
+body:not(.training):before{background:linear-gradient(#05070bd6,transparent 19%,transparent 77%,#02040bee)}
+body:not(.training) :is(.utility button,.controls,.prompt button,#records){box-shadow:0 3px 14px #0005,inset 0 1px #e2bf8111}
+body:not(.training) h1{font-size:clamp(23px,2.38vw,38px);text-shadow:0 1px 5px #000}
+body:not(.training) #survey{color:#a7bcca}
+body:not(.training) .controls{align-items:center}
+body:not(.training) #home{color:var(--amber);gap:7px;border-radius:0;border-left:1px solid var(--line);margin-left:3px}
+body:not(.training) #home span{color:inherit}
+body:not(.training) #marks span{font-size:clamp(12px,.94vw,15px);font-weight:500;letter-spacing:.75px}
+body:not(.training) #marks i{color:#cab893}
+#atlas,#transfer{color:#f0d7ac;border-color:#c7a77395;background:linear-gradient(120deg,#30251d,#171b21)}
+#atlas:hover,#transfer:hover{background:#46382c}
+#transfer{pointer-events:auto;border-radius:4px;padding-inline:20px;height:46px;color:#211d19;background:#e8c793}
+#transfer:hover{background:#ffe5bd}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:2}
+#stars button{position:absolute;background:transparent;border:0;border-radius:0;padding:60px 0 0;
+  transform:translate(-50%,-50%);pointer-events:auto;gap:4px;font-size:clamp(13px,1.12vw,18px);
+  letter-spacing:.65px;font-weight:450;text-shadow:0 0 6px #000,0 1px 4px #000;white-space:nowrap;line-height:20px}
+#stars i{font:500 10px sans-serif;opacity:.5;margin-right:2px}
+[data-war="0"]{--war:#abebd2}
+[data-war="1"]{--war:#f4d396}
+[data-war="2"]{--war:#ffb481}
+[data-war="3"]{--war:#ff9588}
+#stars button small,#stars button em{position:absolute;top:calc(100% + 11px);font:500 clamp(11px,.94vw,14px)/1.22 system-ui;
+  letter-spacing:.12px;color:var(--war);text-shadow:0 1px 3px #010613,0 0 10px #02050a}
+#stars button em{top:auto;bottom:calc(100% + 1px);color:#bfced9;font-size:11px}
+#stars .here,#stars .here em{color:#ade4f2}
+body:not(.training) #marks [data-war] i,#towns button[data-war] i,#groundCompass button[data-war] i{
+  color:var(--war);opacity:1;border-bottom:2px solid currentColor}
+#probe{max-width:calc(100vw - 16px)}
+#stars .chosen,#stars button:hover{color:#ffd39c}
+#stars button:disabled{pointer-events:none}
+#transferProgress{display:block;width:min(310px,56vw);height:6px;appearance:none;background:#d6dcec36;border:0;margin-top:10px}
+#transferProgress::-webkit-progress-bar{background:transparent}
+#transferProgress::-webkit-progress-value{background:#edc591}
+body.atlas:not(.training) .camera,body.atlas:not(.training) :is(#survey,#dock,#probe,#pirateContact,#training),
+body.transit:not(.training) :is(#overview,#atlas){display:none}
+body.atlas:not(.training) canvas{cursor:default!important}
+body.atlas:not(.training) .prompt{min-width:0}
+body.atlas:not(.training) #message{position:absolute;bottom:calc(100% + 10px);left:0;transform:none}
+body.atlas:not(.training) #records [data-site],body.atlas:not(.training) #records [data-flight]{display:none}
+#records{max-width:min(360px,92vw)}
+body:not(.training) #records div{font-size:13px;gap:8px}
+body:not(.training) #records b{font-weight:500}
+.seedRow{display:flex;align-items:flex-end;gap:7px}
+.seedRow button{height:39px}
+@media(max-width:1000px){
+  body:not(.training) #overview span{display:none}
+}
+@media(max-width:790px){
+  body:not(.training) #training span,body:not(.training) #journal span,body:not(.training) #count{display:none}
+  body:not(.training) .controls button{padding-inline:7px;min-width:35px;height:36px}
+  body:not(.training) #home{padding-left:10px}
+  body:not(.training) .prompt{min-width:0}
+  body:not(.training) #pause{min-width:41px}
+}
+@media(max-width:660px){
+  body:not(.training) #crew svg{display:none}
+  body:not(.training) footer{gap:4px}
+  body:not(.training) .prompt #survey{max-width:235px;line-height:1.35}
+  body:not(.training) .controls button{min-width:32px;padding-inline:5px}
+  body:not(.training) #home span{font-size:12px}
+  body:not(.training) .logo{width:37px}
+  body:not(.training) .utility button{padding-inline:7px}
+  body:not(.training) #atlas{font-size:13px}
+}
+@media(max-width:585px){
+  body:not(.training) #training{display:none}
+  body:not(.training) .prompt #survey{max-width:94vw}
+  body:not(.training) .controls button{min-width:39px}
+  body:not(.training) footer{gap:11px}
+  body.atlas:not(.training) footer{gap:6px}
+}
+@media(max-width:475px){
+  body:not(.training) #crew svg{display:block}
+  body:not(.training) #crewCaption,body:not(.training) #atlas svg{display:none}
+  body:not(.training) .utility button{padding-inline:5px}
+  body:not(.training) h1{font-size:18px}
+  body:not(.training) #worldTime,body:not(.training) #newChart{font-size:9px}
+}
+/* The watch and voyage commands stay at the top. Framing controls
+   belong together next to the helm. Secondary commands are opt-in. */
+body:not(.training) .utility{align-items:center}
+body:not(.training) .utility>button{height:42px}
+body:not(.training) .controls{margin:0}
+body:not(.training) :is(#course,#records,#status,#survey){text-shadow:0 2px 6px #000}
+body:not(.training) #status:empty{display:none}
+body:not(.training) #status:not(:empty)+#survey{display:none}
+body:not(.training) #message:not(:empty){position:absolute;bottom:calc(100% + 65px);width:max-content;
+  max-width:min(420px,94%);left:50%;transform:translateX(-50%);pointer-events:none;border-radius:4px}
+body:not(.training) #records{background:#101820fb;border:1px solid #9a7f54;max-height:calc(100dvh - 106px)}
+#records .recordHeading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#records .recordHeading strong{font:20px Georgia,serif;color:#f5dcad}
+#records .recordHeading button{min-width:32px;height:32px;font-size:19px}
+#records summary{color:#d5b98b;cursor:pointer;padding:7px 0}
+#records details{margin-bottom:5px}
+#records p{font-size:14px;color:#c0ccd4}
+body:not(.training) #count{display:none}
+#mapOptionsMenu{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:4px;padding:8px;
+  min-width:190px;background:#10171efc;border:1px solid #b19569;box-shadow:0 9px 22px #0505068c;border-radius:4px}
+#mapOptionsMenu button{border:0;background:none;justify-content:start;padding:9px 12px;height:auto;min-height:38px;white-space:nowrap}
+#mapOptionsMenu button:hover{background:#352f29;color:#f4d197}
+body:not(.training):not(.atlas) #mapOptionsMenu #training{display:flex}
+body:not(.training) .utility #mapMore{color:#e1c18b}
+body:not(.training) #atlas{color:#ffe0a6}
+@media(min-width:586px) and (max-width:935px){
+  body:not(.training) #journal span{display:inline}
+  body:not(.training) .utility>button{padding-inline:9px;white-space:nowrap}
+}
+@media(min-width:586px) and (max-width:685px){
+  body:not(.training) .utility>button{font-size:13px;height:38px}
+  body:not(.training) .logo{display:none}
+  body:not(.training) #place{font-size:20px}
+  body:not(.training) #worldTime{font-size:11px}
+}
+@media(max-width:585px){
+  body:not(.training) #mapMore{min-width:30px}
+  body:not(.training) .utility>button{height:35px}
+  body:not(.training) #overview{display:flex}
+  body:not(.training) .controls button{min-width:32px}
+}

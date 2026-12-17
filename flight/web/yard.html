@@ -1,0 +1,34 @@
+<div id="yardChoices" role="group" aria-label="Выберите корабль для сравнения">
+  <button id="yardVesper"></button>
+  <button id="yardSwift"></button>
+  <button id="yardArgos"></button>
+</div>
+<div class="yardBay">
+  <canvas id="yardView" tabindex="0" aria-label="Модель корабля" aria-describedby="yardControls"></canvas>
+  <button id="yardLarge" aria-pressed="false" title="Увеличить модель" aria-label="Увеличить модель">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+  </button>
+  <button id="yardLeft" aria-label="Повернуть влево" title="Повернуть влево">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.3 8.3 0 1 1 0 5m0-12v7h7"/></svg>
+  </button>
+  <button id="yardRight" aria-label="Повернуть вправо" title="Повернуть вправо">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0 0 5m0-12v7h-7"/></svg>
+  </button>
+  <span id="yardControls">Поворот мышью или стрелками</span>
+</div>
+<div id="yardRepairs" role="group" aria-label="Ремонт своего корабля" hidden>
+  <div><b>Ремонт</b><span id="yardRepairTotal"></span></div>
+  <button id="patchHull" aria-haspopup="dialog"></button>
+  <button id="patchQuarters" aria-haspopup="dialog"></button>
+  <button id="patchWard" aria-haspopup="dialog"></button>
+</div>
+<div class="yardStats">
+  <div id="yardComparison"></div>
+  <div id="yardTerms"></div>
+</div>
+<div class="shipRail yardActions">
+  <div><b id="yardNotice" role="status" aria-live="polite"></b><div id="yardCarry"></div></div>
+  <button id="yardReview" class="shipGold" aria-haspopup="dialog"></button>
+  <button id="yardDock" class="shipGold" hidden>Стыковка →</button>
+  <button id="yardHull" hidden>К корпусу →</button>
+</div>

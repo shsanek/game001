@@ -1,0 +1,337 @@
+/* The same square bins, glyphs and focus treatment in the port and at sea. */
+.holdTop{display:flex;align-items:center;justify-content:space-between;height:var(--control);gap:4px}
+.holdTop b{font:600 19px/1.1 Georgia,serif;color:#edcf9f;white-space:nowrap}
+.stockFilter{
+  border:1px solid var(--line);border-radius:3px;padding:3px 7px;font:inherit;
+  font-size:14px;min-width:0;height:100%;background:#272f35;color:#e3e5e6;cursor:pointer
+}
+.holdGrid{
+  position:relative;min-height:0;container:storage / inline-size;
+  background:#0b1118a8;box-shadow:inset 0 1px 14px #0407089c
+}
+.holdGrid :is(.shopList,.shopCargo,#kitList){
+  --columns:3;--bin:calc(100cqw / var(--columns));height:100%;
+  display:grid;align-content:start;grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+  grid-auto-rows:var(--bin);overflow:auto;overscroll-behavior:contain;
+  scrollbar-color:#977552 transparent;scrollbar-width:thin;
+  background:linear-gradient(90deg,transparent calc(100% - 1px),#869fa926 0),
+    linear-gradient(transparent calc(100% - 1px),#869fa926 0);
+  background-size:calc(100% / var(--columns)) var(--bin);background-attachment:local
+}
+@container storage (min-width:232px){.holdGrid :is(.shopList,.shopCargo,#kitList){--columns:4}}
+@container storage (min-width:322px){.holdGrid :is(.shopList,.shopCargo,#kitList){--columns:5}}
+@container storage (min-width:405px){.holdGrid :is(.shopList,.shopCargo,#kitList){--columns:6}}
+@container storage (min-width:480px){.holdGrid :is(.shopList,.shopCargo,#kitList){--columns:7}}
+@container storage (min-width:560px){.holdGrid :is(.shopList,.shopCargo,#kitList){--columns:8}}
+:is(#crewScreen,#portContent) button.stockTile{
+  display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);justify-items:center;
+  align-items:center;gap:1px;position:relative;height:calc(100% - 2px);width:calc(100% - 2px);
+  min-height:0;min-width:0;border:0;border-radius:1px;padding:4px 2px 6px;
+  background:radial-gradient(ellipse at 42% 25%,#374857,#1a242e 78%);
+  box-shadow:inset 0 1px 0 #b6e0e225;color:#c5dfe6;font-size:13px;font-weight:550;line-height:1.04
+}
+.stockTile[draggable=true]{cursor:grab}
+.stockTile :is(.itemIcon,.packSymbol),.packSymbol svg{
+  display:block;margin:0;width:100%;height:100%;min-height:0;
+  filter:drop-shadow(0 2px 2px #030607a0)
+}
+.stockTile .packSymbol{width:85%;height:85%;filter:none}
+.packSymbol svg{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.packSymbol.food{color:#b7d99d}
+.packSymbol.tools{color:#b4cfe2}
+.packSymbol.aid{color:#ff9e7f}
+.packSymbol.power{color:#98dded}
+.stockTile i:is(.stockMark,.stockAmount){
+  position:absolute;top:2px;right:2px;font-style:normal;font-size:12px;color:#ffe1a3;
+  background:#0a111dea;padding:1px 2px;border-radius:1px
+}
+.stockTile i.stockAmount{left:2px;right:auto;color:#dbf0ff}
+.stockTile .role-icon{
+  position:absolute;bottom:calc(1.05em + 7px);left:2px;width:16px;height:16px;
+  padding:1px;stroke-width:2.7;border-radius:2px;background:#0a111dea
+}
+.shopRole{display:inline-block;margin-left:6px;font-size:12px;vertical-align:1px}
+.roleComparison{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-block:5px}
+.stockWear{position:absolute;height:3px;bottom:1px;left:4px;right:4px;background:#a797885e}
+.stockWear i{display:block;height:100%;background:#85b2ca}
+.stockWear.worn i{background:#e99672}
+.stockWear.charged i{background:#95dfab}
+.exchangeSide .stockPrice{color:#ffe0a6}
+.shopCargo .stockPrice{color:#b2e8d0}
+.stockTile.soldOut :is(.packSymbol,.itemIcon){opacity:.42;filter:grayscale(.8)}
+.stockTile:is(.soldOut,.overBudget) .stockPrice{color:#ffaf95}
+:is(#crewScreen,#portContent) button.stockTile[aria-pressed=true]{
+  box-shadow:inset 0 0 0 2px #f3c780;background:radial-gradient(#69563a,#35291e)
+}
+:is(#crewScreen,#portContent) .stockTile:not(:disabled):is(:hover,:focus-visible){
+  outline:2px solid #bcecf7;outline-offset:-2px;filter:brightness(1.14)
+}
+.stockEmpty,.stockLanding{
+  position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:5px;pointer-events:none;
+  background:radial-gradient(ellipse,#0e151d 14%,transparent 72%);
+  font-size:14px;text-align:center;padding:6px;color:#bcc9d0
+}
+.stockEmpty svg{width:min(72px,10dvh);stroke:#af976f;fill:none;stroke-width:1.65;stroke-linejoin:round}
+.stockEmpty b{color:#dac6a8;font:600 18px Georgia,serif}
+.stockLanding{background:#0b1c28cc;color:#ffdfa9;font-size:17px;font-weight:650}
+.exchangeSide.landing .holdGrid{outline:2px solid #8ad2dc;outline-offset:-2px}
+
+/* One narrow title row and one transaction row, independent of the item.
+   Inspecting a purchase never changes the bin count or the scroll offsets. */
+.quay #portDesk:has(.exchangeDesk){
+  --gap:10px;--control:35px;
+  width:min(1320px,100% - 24px);height:min(1040px,100% - 24px);
+  display:grid;grid-template:auto minmax(0,1fr) / auto auto minmax(0,1fr) auto;
+  align-items:center;column-gap:clamp(12px,1.8vw,30px);row-gap:var(--gap);
+  padding:15px 19px
+}
+#portDesk:has(.exchangeDesk) #portHeading{display:contents}
+#portDesk:has(.exchangeDesk) #portService{font-size:25px}
+#portDesk:has(.exchangeDesk) #portBack{height:var(--control)}
+#portDesk:has(.exchangeDesk) #portCash{grid-area:1/4;white-space:nowrap}
+#portDesk:has(.exchangeDesk) #portCash:before{content:'Казна · ';color:#d7cdbb;font-weight:450}
+#portDesk:has(.exchangeDesk) #portMeta{grid-area:1/3;padding:0}
+#portDesk:has(.exchangeDesk) #portScroll{
+  grid-area:2/1/3/-1;align-self:stretch;border-top:1px solid var(--rule);padding:var(--gap) 0 0
+}
+#portDesk:has(.exchangeDesk) #portContent{height:100%}
+#portDesk:has(.exchangeDesk) #portNotice:not(:empty){
+  position:absolute;bottom:80px;left:50%;transform:translateX(-50%);z-index:6;
+  max-width:80%;width:max-content;pointer-events:none;
+  padding:7px 12px;text-align:center;border:1px solid #bc9765;border-radius:4px;
+  background:#101a23f5;box-shadow:0 6px 16px #0008;animation:stockNotice 3.2s forwards
+}
+@keyframes stockNotice{0%,80%{opacity:1}100%{opacity:0}}
+.shopStores,.shopHeading,.compareMember,.slotTitle,.shopCompare,.shopActions{display:flex;align-items:center;gap:8px;min-width:0}
+.shopStores div{margin:auto}
+.shopStores div:before{content:'На борту';color:#dfc795}
+.shopStores .visitCrew{height:var(--control);gap:8px;white-space:nowrap;border-color:#ad98625c;color:#edcf9f}
+.visitCrew kbd{font:500 12px/1.3 system-ui;border:1px solid #95815a;border-radius:3px;padding:0 5px}
+.exchangeDesk{
+  height:100%;display:grid;grid-template:minmax(155px,1fr) auto / repeat(2,minmax(0,1fr));
+  gap:var(--gap) calc(2 * var(--gap))
+}
+.exchangeSide{display:grid;grid-template-rows:var(--control) minmax(0,1fr);gap:7px;min-height:0}
+.exchangeSide+.exchangeSide{position:relative}
+.exchangeSide+.exchangeSide:before{
+  content:'';position:absolute;inset:0 auto 0 calc(-1 * var(--gap));width:1px;
+  background:linear-gradient(transparent,#b091638a 9%,#b091638a 91%,transparent)
+}
+.exchangeSide .stockFilter{min-width:116px}
+.stockFilter{max-width:100%}
+.stockTile .stockAmount{white-space:nowrap}
+.exchangeSide .tradeTile{background:radial-gradient(ellipse at 42% 25%,#365352,#172829 78%)}
+.exchangeSide .tradeTile .stockPrice{color:#b4efde}
+.shopDetail{
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(320px,1.6fr) auto;
+  gap:var(--gap);align-items:center;min-height:54px;padding-top:var(--gap);
+  border-top:1px solid #bd996b73;background:linear-gradient(#ad86500e,transparent 58%)
+}
+.shopPrompt{grid-column:1/-1;align-self:center;text-align:center;color:#eacb9f;font-weight:550}
+.shopHeading strong{font:600 19px/1.12 Georgia,serif;color:#ffe4b9}
+.shopHeading .itemIcon,.shopHeading i{display:block;width:40px;height:40px;flex-shrink:0}
+.shopUse,.shopShort{display:block;font-size:13px;color:#c5d6e0;line-height:1.28}
+.shopShort{color:#ffaf95}
+.shopCompare{justify-content:center;flex-wrap:wrap;font-size:14px;color:#e9dfcc}
+.shopCompare:has(.swapSlot){flex-wrap:nowrap}
+.compareMember .crewPortrait{flex:none;width:42px;height:42px;border-radius:3px;border:1px solid #a68c65}
+.compareMember select{height:var(--control);width:clamp(110px,13vw,162px);letter-spacing:normal}
+.shopDetail button{min-width:32px;height:var(--control);line-height:1.15;padding:2px 10px;gap:6px}
+.slotTitle{gap:0}
+.slotTitle b{font-weight:550;color:#dfc7a6}
+.slotTitle button{flex:1;background:none;color:#c4d2da;border:0;border-radius:0;
+  white-space:nowrap;border-bottom:2px solid #af9a734a}
+.slotTitle button[aria-pressed=true]{border-color:#efc889;color:#ffdca5;background:linear-gradient(transparent,#d9bc7923)}
+.slotTitle button:hover{background-color:#ffffff12}
+.shopActions button{flex:auto;white-space:nowrap}
+.shopActions .sellItem{color:#c6ffeb;border-color:#74ae9c8c;background:#1a3b37}
+.shopActions .sellItem:hover{background:#28534c}
+#portContent button.inspectStock[aria-expanded=true]{background:#4b4030;color:#ffdc9d;border-color:#caad72}
+@media(min-width:1051px) and (max-width:1220px){
+  .shopDetail{grid-template-columns:minmax(171px,1fr) auto minmax(300px,1.5fr) auto}
+  .shopDetail button{padding-inline:7px}
+  .inspectStock span{display:none}
+  .compareMember select{width:114px}
+}
+@media(max-width:1050px),(max-height:740px){
+  .quay #portDesk:has(.exchangeDesk){--gap:7px;--control:32px;padding:12px;column-gap:12px}
+  #portDesk:has(.exchangeDesk) #portService{font-size:22px}
+  .exchangeSide{gap:5px}
+  .shopHeading .itemIcon,.shopHeading i,.compareMember .crewPortrait{width:33px;height:33px}
+  .shopHeading strong{font-size:17px}
+}
+@media(max-width:1050px){
+  .shopDetail{grid-template-columns:minmax(0,1fr) auto auto}
+  .shopActions{grid-column:1/-1}
+  .shopCompare{max-width:49vw;font-size:13px;gap:5px 10px;justify-content:flex-end}
+  .shopDetail button{padding-inline:7px}
+  .compareMember select{width:124px}
+  #portDesk:has(.exchangeDesk) #portNotice{bottom:111px}
+}
+@media(max-width:810px){
+  .shopStores div:before,#portDesk:has(.exchangeDesk) #portCash:before,.visitCrew kbd,.inspectStock span{display:none}
+  .shopStores .visitCrew,.shopDetail button{font-size:13px;padding-inline:6px}
+  .shopStores div{gap:10px;font-size:13px}
+  .compareMember,.shopHeading,.shopCompare{gap:5px}
+  .compareMember select{width:107px}
+}
+@media(max-width:710px){
+  .quay #portDesk:has(.exchangeDesk){column-gap:9px}
+  .holdTop b{font-size:16px}
+  .stockFilter{font-size:13px;padding:2px 4px}
+  .exchangeSide .stockFilter{min-width:96px}
+  .stockEmpty{font-size:13px}
+  .stockEmpty b{font-size:15px}
+  .stockEmpty svg{width:46px}
+  .shopStores .visitCrew svg{display:none}
+  .shopStores span{gap:3px}
+  .shopStores svg{width:16px;height:16px}
+  .shopHeading strong{font-size:16px}
+  .shopUse,.shopShort,.shopCompare{font-size:12px}
+  .shopCompare .compareMember select{width:96px}
+}
+@media(max-width:585px){
+  .quay #portDesk:has(.exchangeDesk){grid-template-rows:auto auto minmax(0,1fr);padding:10px;--gap:6px}
+  #portDesk:has(.exchangeDesk) #portMeta{grid-area:2/1/3/-1}
+  #portDesk:has(.exchangeDesk) #portScroll{grid-area:3/1/4/-1}
+  .shopStores div{margin-left:0}
+  .exchangeDesk{column-gap:9px}
+  .exchangeSide{grid-template-rows:auto minmax(0,1fr)}
+  .exchangeSide .holdTop{height:auto;align-items:stretch;flex-direction:column}
+  .exchangeSide .stockFilter{height:28px}
+  .shopDetail{grid-template-columns:minmax(0,1fr) auto}
+  .shopCompare{grid-column:1/-1;max-width:none;justify-content:center}
+  .inspectStock span{display:block}
+  .shopActions{flex-wrap:wrap;height:auto}
+  .shopActions button{font-size:12px}
+}
+
+/* Pinned details are bounded by the other grid. A hover preview is always
+   transient and never covers the pointer, even near a viewport edge. */
+.stockTip,.stockInspect{
+  border:1px solid #c5a26b;border-radius:4px;box-shadow:0 9px 26px #000a,inset 0 0 0 3px #11181f;
+  background:radial-gradient(ellipse at 22% 0%,#2c3b43,#1b242c 55%,#111920);
+  font-size:14px;line-height:1.35;color:#e0e7eb;font-variant-numeric:tabular-nums
+}
+.stockTip{
+  position:fixed;z-index:20;width:min(448px,46vw);pointer-events:none;
+  padding:13px 15px;max-height:calc(100dvh - 8px);overflow:clip
+}
+.stockInspect{
+  position:absolute;z-index:4;bottom:10px;left:50%;transform:translateX(-50%);
+  display:grid;width:min(452px,100% - 20px);max-height:calc(100% - 20px);
+  grid-template-rows:minmax(0,1fr);padding:4px
+}
+.holdGrid:has(.stockInspect) .stockEmpty{visibility:hidden}
+#portPanel:has(.stockTip,.landing) .stockInspect{visibility:hidden}
+.shopInfo{padding:10px 12px;overflow:auto;overscroll-behavior:contain}
+#portContent button.stockClose{
+  position:absolute;z-index:1;right:11px;top:11px;height:32px;width:32px;
+  min-width:0;padding:0;font:22px/1 system-ui;color:#edcf9f;background:#132029
+}
+#portContent button.stockClose:hover{border-color:#eec68d;color:#fff4d6}
+.stockHeading{display:flex;align-items:center;gap:10px;color:#cbdae1;font-size:13px}
+.stockHeading strong{color:#ffdda0;font:600 21px/1.3 Georgia,serif}
+.stockHeading .itemIcon,.stockHeading .packSymbol{width:43px;height:43px;flex:none}
+.stockTip em,.shopInfo em{font-style:normal;color:#ffaf95}
+.stockNote{margin-block:5px;color:#bbcbd1;font-size:13px;line-height:1.35}
+.stockFacts,.stockPrices,.stockCompareHead{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;margin-block:8px}
+.stockPrices,.stockCompareHead{border-top:1px solid #bd996b60;padding-top:8px;color:#f3d09a;justify-content:space-between}
+.stockCompareHead{font-size:15px}
+.stockCompareHead span{color:#c4d5dc;font-size:14px}
+.stockPrices{margin:8px 0 0;gap:4px 10px;font-size:13px}
+.stockPrices .stockFact:has([data-stat=price]){color:#c9d4db}
+.stockFact{display:inline-flex;align-items:center;gap:4px}
+.stockIcon{vertical-align:middle;flex-shrink:0;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linejoin:round;stroke-linecap:round;color:#9bc6d8}
+.stockIcon:is([data-stat=durability],[data-stat=head],[data-stat=body]){color:#d9c196}
+.stockIcon:is([data-stat=food],[data-stat=stamina],[data-stat=charge]){color:#a7dcb8}
+.stockIcon:is([data-stat=damage],[data-stat=damageLow],[data-stat=damageHigh],[data-stat=risk],[data-stat=fatigue]){color:#e8a48d}
+.stockIcon:is([data-stat=coin],[data-stat=cash],[data-stat=initiative]){color:#f4c578}
+.stockTable{border-collapse:collapse;width:100%;line-height:1.25;color:#eff4f5;font-size:15px;font-variant-numeric:tabular-nums}
+.stockTable :is(th,td){text-align:right;padding:5px 6px;border-bottom:1px solid #7693a333}
+.stockTable :is(th,td):first-child{text-align:left}
+.stockTable .stockIcon{margin-right:7px;vertical-align:-3px}
+.stockTable th{font-size:14px;font-weight:500;color:#d9e2e8}
+.stockTable thead th{padding-block:4px;color:#b5c6cf;font-size:13px;background:#0a10184f;white-space:nowrap}
+.stockTable td:nth-child(2){color:#b6c8d2}
+.stockTable td:nth-child(3){font-weight:650}
+.stockTable td:last-child{font-weight:650}
+:is(#portPanel,.stockTip,#kitInfo) .gain{color:#96e8bb}
+:is(#portPanel,.stockTip,#kitInfo) .loss{color:#ff9f87}
+.skillSheet,.oldSkills{
+  margin-top:5px;border-top:1px solid #aa95683b;font-size:14px;line-height:1.25;
+  color:#bed1dc;text-align:left
+}
+.skillSheet summary,.oldSkills summary{cursor:pointer;padding:5px 2px;color:#c9dce6}
+.skillSheet summary::marker,.oldSkills summary::marker{color:#d7af69}
+.skillSheet summary:hover,.skillSheet[open]>summary,.oldSkills>summary:hover{background:#cea96812}
+.skillCost,.skillEffect{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;font-size:13px}
+.skillCost{display:inline-flex}
+.skillCost>b{font-size:15px;color:#ceebff}
+.skillEffect{margin-top:4px;color:#a6d9cd}
+.skillExtra{font-size:13px;padding:6px 8px;background:#0b141ba1}
+.skillExtra .stockFacts{margin-bottom:0}
+:is(.shopInfo,#kitInfo,.skillSheet summary,.oldSkills summary):focus-visible{outline:2px solid #9de3f7;outline-offset:-2px}
+@media(max-width:910px){
+  .stockInspect{bottom:3px;width:calc(100% - 6px);max-height:calc(100% - 6px)}
+  .stockTip{padding:10px}
+  .stockHeading{gap:5px;font-size:12px}
+  .stockHeading strong{font-size:17px}
+  .stockHeading>div>div{text-wrap:balance}
+  .stockHeading .itemIcon,.stockHeading .packSymbol{width:32px;height:32px}
+  .shopInfo{padding:6px}
+  .stockNote,.stockFact,.skillCost,.skillEffect,.skillExtra{font-size:12px}
+  .stockFacts,.stockPrices,.stockCompareHead{gap:4px 9px;margin-block:6px}
+  .stockPrices,.stockCompareHead{padding-top:6px}
+  .stockIcon{width:15px;height:15px}
+  .stockCompareHead,.stockCompareHead span,.stockTable,.skillCost>b{font-size:13px}
+  .stockTable :is(th,td){padding:4px 2px}
+  .stockTable th,.stockTable thead th{font-size:12px}
+  .stockTable .stockIcon{margin-right:3px}
+  #portContent button.stockClose{top:6px;right:6px}
+}
+.shopInfo,#kitInfo{scrollbar-color:#887057 transparent;scrollbar-width:thin}
+@supports selector(::-webkit-scrollbar){
+  :is(.shopInfo,#kitInfo,.holdGrid :is(.shopList,.shopCargo,#kitList)){scrollbar-color:auto;scrollbar-width:auto}
+  :is(.shopInfo,#kitInfo,.holdGrid :is(.shopList,.shopCargo,#kitList))::-webkit-scrollbar{width:6px}
+  :is(.shopInfo,#kitInfo,.holdGrid :is(.shopList,.shopCargo,#kitList))::-webkit-scrollbar-thumb{background:#af9568;border-radius:4px}
+}
+
+.stockTip,.shopInfo,#kitInfo{container:stockCard / inline-size}
+@container stockCard (max-width:325px){
+  .stockTable th span[data-short]{font-size:0}
+  .stockTable th span[data-short]:after{content:attr(data-short);font-size:12px}
+  .stockTable th,.stockTable thead th{font-size:12px}
+  .stockTable :is(th,td){padding-inline:1px}
+  .stockTable .stockIcon{margin-right:3px}
+  .stockPrices{display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+  .stockPrices :has([data-stat=cash]){grid-column:1/-1}
+}
+@container stockCard (max-width:235px){
+  .stockTable th,.stockTable thead th{font-size:11px}
+  .stockTable th span[data-short]:after{font-size:11px}
+  .stockTable [data-stat=damageLow]+span[data-short]:after{content:'Мин. ур.'}
+  .stockTable [data-stat=damageHigh]+span[data-short]:after{content:'Макс. ур.'}
+  .stockIcon{width:14px;height:14px}
+  .stockPrices{display:flex}
+}
+.shopInfo .stockTable :is(th,td){padding-block:3px}
+.shopInfo .skillSheet,.shopInfo .oldSkills{margin-top:3px}
+.shopInfo .skillSheet summary{padding-block:4px}
+.stockInspect{overflow:clip}
+.holdGrid:has(.stockTile) .stockInspect{max-height:calc(100% - min(96px,20%))}
+.shopInfo .stockHeading{
+  position:sticky;top:-10px;margin:-10px -12px 0;padding:10px 46px 7px 12px;
+  background:linear-gradient(115deg,#2c3b43,#202e37);border-bottom:1px solid #bba06c3d
+}
+.shopInfo{scroll-padding-top:72px}
+@media(max-width:910px){
+  .shopInfo .stockHeading{top:-6px;margin:-6px -6px 0;padding:6px 38px 6px 6px}
+}
+
+.shopInfo .stockHeading{min-height:32px}
+.shopInfo .stockCompareHead{margin-bottom:5px}
+@media(min-width:911px){
+  .shopInfo .stockFacts{margin-block:7px}
+}

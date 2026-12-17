@@ -1,0 +1,60 @@
+#loadout{
+  position:fixed;inset:0;display:grid;padding:0;border:0;margin:0;
+  width:100%;max-width:none;height:100%;max-height:none;color:inherit;place-items:center;z-index:6;
+  background:#03091788;font-variant-numeric:tabular-nums
+}
+.locker{
+  width:min(514px,100% - 24px);max-height:calc(100dvh - 28px);overflow:auto;
+  padding:20px 22px 18px;border:1px solid #bca27b;border-radius:4px;
+  background:var(--panel);box-shadow:var(--inlay)
+}
+.kitHeading{display:flex;align-items:center;gap:10px}
+.kitHeading>div{margin-right:auto}
+.kitHeading small{letter-spacing:1.75px;font-size:10px;font-weight:650;color:var(--amber)}
+.kitHeading h2{margin:2px 0;font-size:22px;letter-spacing:-.4px}
+#kitStats{margin:11px 0 0;color:#cedff0;font-size:13px}
+.kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.kitGrid h3{margin:15px 0 0;color:#afc8e0;font-size:13px}
+.kitGrid h3.kitArmor{grid-column:1/-1;margin-top:3px}
+.kitGrid h3:first-child{color:#9df2ff}
+.kitGrid section{
+  padding:11px 13px;border-radius:3px;border:1px solid var(--line);background:#25365242;
+  color:#b6cadd;font-size:12px;line-height:1.55;display:flex;flex-direction:column
+}
+.kitGrid section:nth-child(-n+6):nth-child(odd){background:#35606533;border-color:#76d3f342}
+.kitGrid section>div{margin-bottom:auto}
+.kitGrid b{font-size:15px;color:#eff8ff}
+.kitGrid strong{display:block;color:#a6e5f5;font-weight:600;margin-top:3px}
+.kitGrid em{font-style:normal;color:#ffaf85}
+.kitGrid .kitGauge{display:block;height:4px;background:#ffffff20;border-radius:4px;overflow:hidden;margin:6px 0}
+.kitGrid .kitGauge i{display:block;height:100%;background:#79dbc6}
+.kitGrid button{
+  margin-top:9px;width:100%;height:auto;min-height:33px;padding:5px 7px;
+  border-radius:3px;background:var(--brass);color:#251c16;font-size:13px
+}
+.kitGrid button:disabled{background:#d9ebff0a;color:#a5bace;cursor:default;border-color:transparent}
+.kitGrid button:not(:disabled):hover{filter:brightness(1.13)}
+#kitHint{margin-top:13px;color:#abbfd4;line-height:1.45;font-size:12px}
+@media(max-width:410px){
+  .kitGrid{gap:7px}
+  .kitGrid section{padding:9px;font-size:11px}
+  .kitGrid b{font-size:14px}
+  .locker{padding:14px}
+  #kitStats{font-size:12px}
+}
+#kitFace,.statusFace{flex:none;border-radius:4px;box-shadow:0 0 0 1px #eac99448;background-color:#191c20}
+#kitFace{display:block;width:52px;height:52px}
+.statusFace{float:left;width:76px;height:76px;margin:0 10px 6px 0}
+@media(max-width:500px){
+  #kitFace{width:37px;height:37px}
+  .kitHeading h2{font-size:17px}
+}
+.locker button{border-radius:3px}
+.kitGrid .itemIcon{float:right;width:29px;height:29px}
+.kitGrid .kitRole{margin-top:4px}
+@media(max-height:730px){
+  .locker{padding:14px}
+  .kitGrid{gap:6px}
+  .kitGrid section{padding:7px 10px;line-height:1.35}
+  .kitGrid h3{margin-top:7px}
+}

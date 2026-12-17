@@ -1,0 +1,17 @@
+#slotPanel h3{margin:0;color:var(--gold);font:500 24px/1.2 Georgia,serif}
+#slotDetails{white-space:pre-line;font-size:15px;line-height:1.55;color:var(--quiet);margin:.65em 0}
+#slotPanel button{font-size:17px;min-height:44px;padding:10px 24px}
+#slotPanel #slotDelete:enabled{color:#ffb194}
+/* A second click confirms an operation. Keep its target still when a
+   two-line confirmation replaces a shorter message. */
+#titleScreen:has(#slotPanel:not([hidden])) #titleNotice{display:block;min-height:2.7em}
+#boardingMenu{margin:8px auto 0;height:32px;border-color:transparent;background:none;color:#b9c9de}
+#boardingMenu:hover{color:#fceacf}
+@media(max-width:899px){
+  #titleScreen:has(#titleSlots:not([hidden])) .titleDock{padding-top:34vh}
+  #titleScreen:has(#slotPanel:not([hidden])) .titleDock{padding-top:22vh}
+}
+@media(max-width:899px) and (max-height:760px){
+  #titleScreen:has(#titleSlots:not([hidden])) .titleRule svg{height:28px}
+  #titleScreen:has(#slotPanel:not([hidden])) :is(.titleRule,#mainTitle){display:none}
+}

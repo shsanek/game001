@@ -1,0 +1,177 @@
+#shipOpen{position:relative;overflow:hidden;color:#f5dcad}
+#shipGauge{height:3px;position:absolute;bottom:0;left:0;background:#91d6cc}
+#shipOpen.crafted:after{content:'';position:absolute;top:4px;right:4px;width:6px;height:6px;background:#a5f4c7;transform:rotate(45deg)}
+#boardingNotice #boardingWorkshop{white-space:pre-line;color:#e8c793;margin-bottom:8px;font-size:13px;
+  height:auto;min-height:36px;width:100%;padding:6px;line-height:1.55;background:#211e20}
+#boardingNotice #boardingWorkshop:hover{background:#39312b}
+#kitList .cargoPiece:disabled{opacity:.68;cursor:default}
+@media(max-width:1050px){
+  body:not(.training) #shipOpen svg{display:none}
+}
+@media(max-width:935px){
+  body:not(.training) :is(#training,#journal) span,body:not(.training) #count{display:none}
+}
+@media(max-width:745px){
+  body:not(.training) #atlas svg{display:none}
+}
+@media(max-width:590px){
+  body:not(.training) #shipOpen svg{display:block}
+  body:not(.training) #shipOpen span{display:none}
+}
+/* One plate stays in place when changing rooms. Only long manifests and
+   medical records scroll at the two supported desktop sizes. */
+#shipDesk[open]{
+  --rail:#bb986e59;--gold:#edc588;--mint:#a2e2c6;--ink:#c2cfd6;--sky:#a5dbed;
+  --brass:linear-gradient(180deg,#f6d79d,#d6a669 70%,#e0b778);
+  --steel:linear-gradient(180deg,#333d44,#1f282e 56%,#252d33);
+  --gap:clamp(11px,1.7dvh,17px);--control:42px;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:var(--gap);
+  width:min(1160px,100vw - 28px);max-width:none;
+  height:min(858px,100dvh - 26px);max-height:none;
+  padding:clamp(15px,2.2dvh,21px);overflow:hidden;
+  color:var(--ink);font-size:15px;line-height:1.32;font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse at 38% -9%,#39505a66,transparent 71%),
+    repeating-linear-gradient(124deg,#ffffff03 0 1px,transparent 1px 5px),
+    linear-gradient(110deg,#1d262c,#13191e 64%,#21282d);
+  border-color:#bca27b;
+  box-shadow:inset 0 0 0 3px #111518,inset 0 0 0 4px #b395674d,inset 0 1px 25px #07090cbb,0 24px 80px #000b
+}
+#shipDesk>section{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#826e52 transparent}
+#shipDesk button{font-size:15px;min-width:0;height:var(--control);gap:7px;line-height:1.2;
+  border-radius:3px;border-color:#acb8bb55;background:var(--steel)}
+#shipDesk button:disabled{cursor:default}
+#shipDesk button:focus-visible{outline:2px solid #fff4b9;outline-offset:-3px}
+#shipDesk button:not(:disabled):hover{filter:brightness(1.15);border-color:#e4bd82}
+#shipDesk .shipGold,#yardAccept{
+  color:#251b0d;background:var(--brass,linear-gradient(#f6d79d,#d6a669));border-color:#e9c691;
+  font-weight:650;min-width:185px;box-shadow:inset 0 0 0 2px #4f351954,0 2px 6px #0006
+}
+#shipDesk .shipGold:disabled,#shipDesk .shipRecipes button:disabled{
+  color:#b3c2ca;background:#191f26;border-color:#87929954;box-shadow:none
+}
+#shipDesk .shipWarn{color:#ffb194}
+#shipDesk h3{margin:0;color:#ffe1b3;font:normal 23px/1.16 Georgia,serif}
+#shipDesk em{font-size:14px;display:block;font-style:normal;font-weight:450;color:var(--ink)}
+.shipHeading,.shipRail,.shipQueueBar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}
+.shipHeading h2{margin:0;font:normal 28px/1.18 Georgia,serif;letter-spacing:0}
+.shipHeading small{font-size:12px;letter-spacing:.04em;font-weight:450;color:#b9b8aa}
+#shipDesk #shipClose{width:var(--control);padding:0;flex-shrink:0}
+#shipDesk #shipBack{white-space:nowrap;flex-shrink:0}
+.shipClock{margin-left:auto;text-align:right;font-size:14px}
+#shipDesk #shipFlight{margin-left:auto;background:none;border:none;color:var(--sky);
+  padding:0;height:auto;font-size:inherit;line-height:1.45;text-align:right}
+#shipDesk #shipFlight:hover{text-decoration:underline}
+#shipDesk #shipFlight:focus-visible{outline-offset:1px}
+#shipTime{display:flex;justify-content:flex-end;align-items:center;gap:7px;color:var(--gold);font-size:16px;margin-bottom:3px}
+#shipTime::before{content:'';width:4px;height:12px;border-inline:3px solid currentColor}
+#shipNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-block:1px solid var(--rail);background:#0b11174d}
+#shipDesk #shipNav button{
+  height:68px;gap:13px;font-size:17px;text-align:left;border:none;background:none;border-radius:0;color:#e3e7e7
+}
+#shipNav svg{width:26px;height:26px;stroke-width:1.45;color:#d9b786}
+#shipDesk #shipNav em{margin-top:3px;color:#b7c8ce}
+#shipDesk #shipNav button:hover{background:#ffffff0b}
+#shipDesk #shipNav button[aria-pressed=true]{
+  color:#ffdd9e;background:linear-gradient(0deg,#dfa04b29,transparent);box-shadow:inset 0 -3px #e6b778
+}
+#shipDesk #shipNav button.attention em{color:#ffb090}
+#shipDesk #shipNav #shipCrewTab{
+  color:#ffe4ae;background:linear-gradient(180deg,#60513744,#56432022);
+  border-inline:1px solid var(--rail);font-weight:650
+}
+#shipDesk #shipNav #shipCrewTab:hover{background:#5b462f66}
+#shipCrewTab b{color:#ffcc7b;padding-left:2px}
+#shipDesk #shipCrewTab svg{display:block;color:#ffce85;flex:none}
+@media(min-width:1000px){
+  #shipDesk #shipNav button{font-size:18px}
+  #shipDesk #shipNav svg{width:26px;height:26px}
+}
+.shipRail{border-top:1px solid var(--rail);padding-top:var(--gap)}
+.shipRail>button{flex-shrink:0}
+#shipWorkshop{display:grid;grid-template-rows:auto auto auto minmax(165px,1fr) auto;gap:var(--gap)}
+#shipStock{display:grid;min-height:67px;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;align-items:start}
+#shipStock>div+div{border-left:1px solid #c8dce11f}
+#shipStock span{display:flex;align-items:center;justify-content:center;gap:5px}
+#shipStock svg,#hullCash svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  width:20px;height:20px;color:#b4cfe2}
+#shipStock>div:nth-child(2) svg{color:#98dded}
+#shipStock>div:nth-child(3) svg{color:#b7d99d}
+#shipStock>div:nth-child(4) svg{color:#a8e8b3}
+#shipStock>div:nth-child(5) svg{color:#ff9e7f}
+#shipStock b{color:#f3ecdc;font-weight:550;font-size:22px}
+#shipStock em{color:var(--gold);font-size:13px}
+.shipRecipes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.shipRecipes article{
+  display:grid;grid-template-rows:auto 1fr auto;align-items:center;gap:12px;min-width:0;
+  padding:clamp(10px,1.4vw,16px);border:1px solid var(--rail);border-radius:3px;
+  background:radial-gradient(ellipse at 12% -2%,#344b57a6,transparent 67%),#10161dd4;
+  box-shadow:inset 0 0 0 2px #0e161c,inset 0 0 0 3px #b2966630
+}
+.craftProduct{display:flex;align-items:center;gap:12px;line-height:1.55}
+.craftProduct svg,#cellGlyph{width:50px;height:50px;flex-shrink:0;stroke-width:1.4;stroke-linejoin:round}
+#recycleCell{min-width:0;width:100%;padding:5px;color:#e5e9ec;background:#131a1f;border:1px solid #ad936e80;border-radius:3px;font:inherit}
+#recycleCell:disabled{opacity:1;color:#acbdc5}
+#shipDesk .shipRecipes button{border-color:#ba9b69a1;color:#ffe1ac;background:linear-gradient(180deg,#433f39,#252728)}
+.shipQueueBar span{font-size:14px}
+#craftQueue{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px}
+#craftQueue .craftEmpty{margin:0;display:grid;place-items:center;align-content:center;gap:8px;
+  border-block:1px solid #aec1cd24;background:linear-gradient(95deg,#090f13a1,#12192177);grid-row:1/-1}
+.craftEmpty::before{content:'';height:13px;width:13px;transform:rotate(45deg);border:1px solid #cfa474;box-shadow:inset 0 0 0 3px #10181c,inset 0 0 0 5px #83694a}
+.craftRow{display:grid;gap:var(--gap);grid-template-columns:32% 1fr auto;align-items:center;padding:0 12px;border-bottom:1px solid #bbc3cf23}
+.craftRow>span{font-size:16px;font-weight:550;color:#f6eee0}
+#craftQueue button{height:35px;font-size:14px}
+.craftRow:first-child{background:linear-gradient(90deg,#263942,#172029);box-shadow:inset 2px 0 #91c8be}
+.craftRow:first-child .craftMeter{color:#c3e6e1}
+.craftMeter progress{display:block;appearance:none;border:0;width:95%;height:4px;margin-top:5px;background:#ced4dd30}
+.craftMeter progress::-webkit-progress-bar{background:transparent}
+.craftMeter progress::-webkit-progress-value{background:#9cdcd4}
+#shipDesk #shipToHold{color:var(--gold)}
+@media(max-width:850px),(max-height:765px){
+  #shipDesk[open]{--gap:9px;--control:36px;width:calc(100vw - 16px);height:calc(100dvh - 16px);padding:13px;font-size:13px}
+  #shipDesk button{font-size:13px;padding-inline:8px}
+  #shipDesk .shipGold{min-width:146px}
+  #shipDesk em,.shipQueueBar span{font-size:12px}
+  #shipDesk h3{font-size:18px}
+  .shipHeading h2{font-size:19px}
+  .shipHeading small,.shipClock{font-size:12px}
+  #shipTime{font-size:14px}
+  #shipBack svg{width:15px}
+  #shipDesk #shipNav button{height:58px;font-size:16px;gap:7px;padding:0}
+  #shipDesk #shipNav em{font-size:13px}
+  #shipNav svg{width:19px;height:19px}
+  #shipWorkshop{grid-template-rows:auto auto auto minmax(144px,1fr) auto}
+  #shipStock{min-height:58px}
+  #shipStock b{font-size:19px}
+  #shipStock span{gap:4px}
+  #shipStock svg{width:17px;height:17px}
+  #shipStock em{font-size:12px}
+  .shipRecipes article{gap:7px;padding:10px}
+  #shipWorkshop h3{font-size:17px}
+  .craftProduct{gap:6px;line-height:1.4}
+  .craftProduct svg,#cellGlyph{width:34px;height:34px}
+  .craftRow{padding:0 7px;grid-template-columns:34% 1fr auto}
+  .craftRow>span{font-size:14px}
+  #craftQueue button{height:32px;font-size:13px}
+}
+@media(max-width:700px){
+  #shipNav{grid-template-columns:1fr .95fr 1.15fr 1.05fr .85fr}
+  #shipDesk #shipNav button{text-align:center;font-size:14px;gap:4px}
+  #shipNav svg{display:none}
+}
+@media(max-width:560px){
+  #shipDesk[open]{--gap:7px;padding:10px}
+  #shipBack svg,#shipDesk #shipClose,#shipDesk #shipNav em{display:none}
+  #shipDesk #shipNav button{height:48px;font-size:12px}
+  #shipDesk #shipCrewTab{flex-direction:column;gap:1px}
+  #shipNav{grid-template-columns:1fr 1fr 1.15fr 1.4fr .84fr}
+  .shipHeading h2{font-size:16px}
+  .shipClock{max-width:42%}
+  #shipTime{font-size:12px}
+  #shipStock span{flex-direction:column;font-size:11px}
+  #shipStock em{font-size:10px}
+  .shipRecipes{grid-template-columns:1fr}
+  .shipRecipes article{grid-template-rows:auto;grid-template-columns:1.25fr 1fr 1fr;padding:6px}
+  #shipWorkshop h3{font-size:15px}
+  .craftProduct svg,#cellGlyph{display:none}
+  #craftQueue button{font-size:12px}
+}

@@ -1,0 +1,64 @@
+<dialog id="titleScreen" aria-labelledby="mainTitle">
+  <section class="titleDock">
+    <div class="titleRule" aria-hidden="true">
+      <svg viewBox="0 0 96 76" fill="none">
+        <circle cx="48" cy="38" r="26"/>
+        <circle cx="48" cy="38" r="30" stroke-dasharray="1 3.71"/>
+        <ellipse cx="48" cy="38" rx="46" ry="12" transform="rotate(-27 48 38)"/>
+        <path d="M48 1 51 35 71 38 51 41 48 75 45 41 25 38 45 35Z" fill="#171c24"/>
+        <path d="M48 16 50 36 58 38 50 40 48 60 46 40 38 38 46 36Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <h2 id="mainTitle">Пояс Астеры</h2>
+    <div class="titleLinks" id="titleLinks">
+      <button id="titleContinue"><span>Продолжить</span><small id="titleVoyage"></small><small id="titleLocation"></small></button>
+      <button id="titleNew"><span>Новая игра</span></button>
+      <button id="titleTraining"><span>Учения</span><small>Отдельный учебный бой</small></button>
+      <button id="titleSlots" hidden><span>Сохранения</span></button>
+    </div>
+    <div id="slotPanel" hidden>
+      <h3>Ручное сохранение</h3>
+      <p id="slotDetails"></p>
+      <div class="titleLinks">
+        <button id="slotLoad">Загрузить</button>
+        <button id="slotSave">Сохранить текущий рейс</button>
+        <button id="slotDelete">Удалить сохранение</button>
+        <button id="slotBack">Назад</button>
+      </div>
+    </div>
+    <div id="titleNotice" role="status"></div>
+  </section>
+  <small id="releaseNumber">28</small>
+</dialog>
+<dialog id="newWorld" class="worldPanel" aria-labelledby="newTitle">
+  <section class="launchColumn">
+    <div id="launchHeader">
+      <small id="launchCategory">ПОЯС АСТЕРЫ</small>
+      <h2 id="newTitle">Новая кампания</h2>
+    </div>
+    <p id="legacyStart">Лев, Ида и Ниа начинают рейс. Текущая кампания будет заменена. Ручное сохранение и учения останутся.</p>
+    <div id="originPreview" hidden>
+      <p id="armistice">Война с пришельцами Ирт затихла. Огонь прекратили, но мир не подписали. Люди и Ирт по-прежнему не доверяют друг другу.</p>
+      <div id="originChoices" role="group" aria-label="Стартовый сценарий">
+        <button id="originFounders"><b>Основатели</b><small id="founderSize"></small></button>
+        <button id="originCouriers"><b>Курьеры</b><small id="courierSize"></small></button>
+        <button id="originSettlers"><b>Колонисты</b><small id="settlerSize"></small></button>
+      </div>
+      <p id="originStory" aria-live="polite"></p>
+      <div class="departureLine"><strong id="originShip"></strong><span id="originCost"></span></div>
+      <div id="originPeople"></div>
+      <div id="originStock"></div>
+    </div>
+    <div class="originSeed">
+      <label for="worldSeed">Ключ мира</label>
+      <div class="seedRow">
+        <input id="worldSeed" type="text" inputmode="numeric" pattern="[0-9]{1,10}" required aria-describedby="seedHint">
+        <button id="rollSeed">Случайный</button>
+        <button id="previousSeed" hidden>Текущий</button>
+      </div>
+    </div>
+    <p id="seedHint">Один ключ всегда даёт один и тот же мир.</p>
+    <div id="replaceWarning" role="status" hidden></div>
+    <div class="worldButtons"><button id="keepWorld">Отмена</button><button id="startWorld">Начать рейс</button></div>
+  </section>
+</dialog>

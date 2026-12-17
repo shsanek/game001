@@ -1,0 +1,160 @@
+/* A matching diamond marks the assignment on the chart and its course key. */
+#jobRoute{position:fixed;right:var(--pad);bottom:calc(var(--pad) + 84px);z-index:2;
+  background:linear-gradient(115deg,#372d23f7,#15181bf7);border:1px solid #c9a16c;
+  box-shadow:inset 0 0 0 3px #201c19,0 2px 14px #0009;border-radius:4px;
+  padding-inline:13px;font-size:14px;color:#ffe1ad;gap:8px;min-height:42px}
+#jobRoute:hover{background:#533d2c;color:#fff4d8}
+#jobRoute svg{width:19px;height:22px;stroke-width:1.35;stroke:#f6bf66}
+#jobRoute span{font-weight:550}
+.jobDesk{font-size:15px;line-height:1.4;color:#e3e7e9}
+.jobStats,.jobSeal{display:flex;align-items:center;gap:12px;color:#cad6da;margin:4px 0 15px}
+.jobStats{justify-content:space-between}
+.jobStats b{font-weight:550;color:#f9deb1}
+.jobStats:has(+.jobTrack){margin-bottom:2px}
+.jobTrack{margin:0 0 7px}
+.jobRoad summary,.jobDesk .jobRoad summary{cursor:pointer;color:#a8e0cd;font-size:14px;line-height:1.55}
+.jobRoad[open]{margin-bottom:12px}
+.jobRoad[open] summary{margin-bottom:5px}
+.jobDesk p.jobReward{color:#abdcca}
+.jobDesk p.jobSituation{color:#efcc9a;border-left:2px solid #c29765;padding-left:9px}
+.jobDesk p.jobBudget,.jobDesk p.jobSupply{color:#bfd1e0;font-size:14px}
+.jobList{display:grid;gap:8px}
+.jobList .jobChoice{display:grid;grid-template-columns:37px minmax(0,1fr) 92px 81px 10px;
+  min-height:84px;gap:14px;padding:12px 15px;height:auto;text-align:left;background:#10171ecc;
+  border:1px solid #b397685e;color:#f4e3c9;font:normal 21px Georgia,serif}
+.jobChoice:hover{border-color:#e4ba79;background:linear-gradient(110deg,#473827,#212128);box-shadow:inset 3px 0 #f1c783}
+.jobChoice small{display:block;color:#b9c9cf;letter-spacing:0;font:14px/1.35 -apple-system,sans-serif;margin-top:3px}
+.jobChoice b{font:550 16px -apple-system,sans-serif;color:#f5d399;text-align:right}
+.jobDesk svg{stroke:#d9bd8f;stroke-width:1.35;width:35px;height:35px;fill:none;stroke-linejoin:round;flex-shrink:0}
+.jobDesk .risk{font:normal 14px -apple-system,sans-serif;color:#f5bb78;white-space:nowrap;margin-left:auto}
+.jobSheet{padding:3px 7px}
+.jobSheet h3.jobHeading{margin:8px 0 9px;font:normal clamp(23px,2.1vw,28px)/1.16 Georgia,serif;color:#ffebc9}
+.jobDesk p,.jobHistory p{font-size:14px;line-height:1.42;margin:0 0 8px;color:#d3dce2}
+.jobDesk .jobBody{font-size:16px;line-height:1.52;color:#d9e3eb}
+.jobPrice{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;padding:13px 0;border-block:1px solid #b394664e}
+.jobPrice span{display:grid;gap:2px;color:#bdc7d0;font-size:14px}
+.jobPrice span+span{border-left:1px solid #b394664e;padding-left:17px}
+.jobPrice b{font-size:18px;font-weight:550;color:#f4e3c9}
+.jobPrice span:last-child b{color:#f4ca83}
+.jobControls{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.jobControls button{height:40px;font-size:14px;padding:0 14px;color:#e6edf2}
+.jobControls .jobMain{background:#edc58b;border-color:#edc58b;color:#211912}
+.jobControls .jobMain:hover{background:#ffdfa8}
+.jobSheet .jobHelp{color:#ffc19d;font-size:14px}
+.jobHistory{padding-top:7px;border-top:1px solid #b394664e;margin:12px 0 3px}
+.jobDesk details summary,#records .jobHistory summary{cursor:pointer;font-size:14px;line-height:1.5;color:#abc2cf;padding:3px 0}
+.jobDesk details[open] summary,#records .jobHistory summary{margin-bottom:5px}
+.jobDesk summary:hover,#records .jobHistory summary:hover{color:#fff3dd}
+.jobDesk details p,#records .jobHistory p{font-size:13px;color:#c1ced5}
+.jobReceipt{margin:8px 0 12px;border-left:2px solid #d4ae70;padding:7px 10px;background:#d3b47a0b;
+  font-size:14px;line-height:1.45;color:#ffe1b6}
+@media(max-width:720px),(max-height:740px){
+  .jobStats,.jobSeal{margin:2px 0 9px}
+  .jobList .jobChoice{padding:9px 10px;gap:8px;min-height:75px}
+  .jobControls button{padding-inline:10px;height:38px}
+  .jobSheet{padding:0 3px}
+  .jobPrice{padding:9px 0;margin:13px 0}
+}
+@media(max-width:585px){
+  #jobRoute{bottom:calc(var(--pad) + 141px);padding-inline:8px;gap:5px;font-size:13px;max-width:57vw}
+  .jobList .jobChoice{grid-template-columns:1fr 74px 64px;gap:6px;min-height:64px;font-size:16px}
+  .jobChoice svg,.jobChoice i{display:none}
+  .jobChoice b,.jobDesk .risk,.jobStats{font-size:13px}
+  .jobPrice b{font-size:15px}
+  .jobPrice span+span{padding-left:9px}
+  .jobControls{gap:4px}
+  .jobControls button{padding-inline:7px;font-size:13px}
+}
+
+/* Radio calls and the day board share a commission slot. */
+#portType .storyNews{opacity:1;display:block;max-width:28em;color:#ffe4ae;letter-spacing:0;font:500 clamp(12px,1vw,15px)/1.35 system-ui}
+.storyTitle{display:flex;align-items:center;gap:12px;margin:12px 0 7px;font:20px/1.2 Georgia,serif;color:#fce4bf}
+.storyTitle:after{content:'';flex:1;height:1px;background:var(--rule)}
+.storyTitle small,.storyHeading small,.storyCard small,.storyStep small,.storyOption small{display:block;
+  color:#bed1d6;font:normal 14px/1.3 system-ui;letter-spacing:0}
+.storyList,.storyFork,.storyRadio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.storyList .storyCard,.storyPanel .storyOption{height:auto;justify-content:start;padding:11px 9px;
+  background:linear-gradient(115deg,#20363b,#12232c);border:1px solid #799e9f99;border-radius:5px;
+  font:19px/1.2 Georgia,serif;color:#e5efeb;text-align:left}
+.storyCard:hover,.storyOption:hover{background:#294349;border-color:#d7e8da}
+.storyCard small,.storyStep small,.storyOption small{font-size:13px;margin-top:3px}
+.storyList svg,.storyBadge svg{stroke:#94d0c0;stroke-width:1.55;stroke-linecap:round}
+.storyHeading,.storyStep{display:flex;align-items:center;gap:13px;margin:6px 0 16px}
+.storyBadge{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid #84bcaa70;
+  border-radius:50%;background:#162d30;box-shadow:inset 0 0 0 4px #274047}
+.storyPanel h3.jobHeading{margin:2px 0 0}
+.storyPanel .jobBody{line-height:1.45}
+.storyStep{justify-content:space-between;margin:16px 0;padding:13px 0;border-block:1px solid var(--rule);font-size:16px}
+.storyStep b,.storyOption b{color:#fdd79c;text-align:right;font:550 16px system-ui}
+.storyFork,.storyRadio{grid-template-columns:1fr;margin:15px 0 10px}
+.storyPanel .storyOption{display:flex;justify-content:space-between;padding:13px}
+.storyFork .storyOption{display:grid;grid-template-columns:1fr auto;gap:0 6px}
+.storyFork .portEffect{grid-column:1/-1;color:#e3c89d}
+.storyFork .storyOption b{align-self:start}
+.storyRadio .storyOption{font-size:17px}
+.storyAbandon{border:0;height:32px;padding:0;background:none;color:#b1c0c6;font-size:13px}
+.storyAbandon:hover{color:#ffce90}
+@media(max-width:720px),(max-height:740px){
+  .storyList .storyCard{font-size:17px;padding:8px;gap:8px}
+  .storyList svg{width:29px;height:29px}
+  .storyCard small{font-size:12px}
+  .storyTitle{margin:9px 0 5px}
+  .storyPanel .storyOption{padding:9px 11px}
+  .storyHeading,.storyStep{margin-bottom:11px}
+  .storyHeading{margin-top:0}
+  .storyStep{margin-top:11px;padding-block:9px}
+  .jobList .jobChoice{min-height:65px}
+}
+@media(max-width:555px){
+  .storyList .storyCard,.storyPanel .storyOption{font-size:16px}
+  .storyCard svg{display:none}
+  .storyStep,.storyStep b,.storyOption b{font-size:14px}
+  .storyHeading{gap:9px}
+  .storyBadge{width:42px;height:42px}
+  .storyBadge svg{width:28px;height:28px}
+  .storyTitle small,.storyHeading small{font-size:12px}
+  .storyPanel h3.jobHeading{font-size:21px}
+}
+
+/* Six stories and the daily contracts fit on one board. Preserve the full
+   article typography once an offer has been opened. */
+.jobDesk:has(.storyList) .storyCard{padding-block:7px}
+.jobDesk:has(.storyList) .jobChoice{min-height:62px;padding-block:6px}
+.jobDesk:has(.storyList) .jobList{gap:6px}
+@media(max-width:720px),(max-height:740px){
+  .jobDesk:has(.storyList) .storyCard{padding-block:5px}
+  .jobDesk:has(.storyList) .jobChoice{min-height:47px;padding-block:4px;font-size:17px}
+  .jobDesk:has(.storyList) :is(.jobList,.storyList){gap:4px}
+  .jobDesk:has(.storyList) :is(.jobChoice,.storyCard) small{margin-top:1px}
+  .jobDesk:has(.storyList) .jobChoice small{font-size:13px}
+  .jobDesk:has(.storyList) .storyTitle{margin-block:5px}
+  .jobDesk:has(.storyList) .jobTrack{margin-bottom:3px}
+  .storyPanel .clinicFork .storyOption{padding:7px 11px;font-size:17px}
+  .storyPanel .clinicFork{margin-top:10px}
+}
+@media(min-width:586px){
+  .jobDesk:has(.storyList) .jobChoice{grid-template-columns:37px minmax(0,1fr) max-content 77px 10px;column-gap:8px}
+}
+.jobDesk .jobSpecial{margin:8px 0}
+.jobDesk .jobSpecial summary{border:1px solid #c09f7261;background:#332a21b0;padding:8px 12px;color:#ffdb9c}
+
+@media(max-width:720px),(max-height:740px){
+  .jobDesk:has(.jobSpecial) .storyCard{padding-block:3px}
+  .jobDesk:has(.storyList):has(.jobSpecial) .jobChoice{min-height:45px;padding-block:3px}
+  .jobDesk .jobSpecial{margin:5px 0 0}
+  .jobDesk .jobSpecial summary{padding-block:5px}
+}
+#portNav #portUrban{left:50%;top:36%;font-size:clamp(14px,1.08vw,18px);height:40px;
+  background:linear-gradient(#29454a,#0b2228);color:#bfebda;border-color:#96c1af}
+#portNav #portUrban:before{content:"";width:8px;height:8px;border:1px solid;transform:rotate(45deg)}
+.jobStats .urbanLink{color:#9eebd5;background:#0e272c;border:1px solid #96c1af66;order:-1;
+  padding:5px 10px;height:auto;font-size:14px;border-radius:3px}
+.jobStats .urbanLink:hover{background:#264647}
+.urbanSelect{display:flex;align-items:center;gap:12px;margin:12px 0;color:#9eebd5}
+.urbanSelect select{font:inherit;background:#0d252b;color:#e1fff6;border:1px solid #89e4ce75;
+  appearance:none;font-size:16px;min-height:38px;cursor:pointer;padding:7px 36px 7px 10px;min-width:0;max-width:100%;border-radius:3px}
+.urbanSelect:after{content:"▾";margin-left:-38px;pointer-events:none}
+@media(max-width:600px){
+  .jobStats:has(.urbanLink){flex-wrap:wrap;gap:6px}
+  #portNav #portUrban{top:29%;font-size:13px;height:32px}
+}
