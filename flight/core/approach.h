@@ -18,18 +18,10 @@ inline bool assigned(const world::Clock& clock) {
 inline world::Meeting meeting(const world::Clock& clock) {
     auto place=clock.contact();
     if (place.site!=DECK || !assigned(clock)) return place;
-    const auto& system=clock.cluster;
-    const auto& map=system.atlas[system.here].map;
-    const auto& group=system.local[system.here].fleet.band[place.group];
-    if (intercept::distance(group.pos,map.routes[place.group].base)>chart::baseRadius) return place;
-    const int refuge=jobs::hideout(map,place.group);
-    if (refuge<0) return place;
-    const int id=jobs::localOf(refuge);
-    if (((refuge>>8)&255)==TILE) {
-        if (intercept::distance(group.pos,geography::position(map.ports[id]))>chart::dockingRadius(map,id)+4.) return place;
-        place.site=SURFACE;
-    } else place.site=ASTEROID;
-    place.location=id;
+    const int refuge=clock.shelter(place.group);
+    if(refuge<0)return place;
+    place.site=((refuge>>8)&255)==TILE ? SURFACE : ASTEROID;
+    place.location=jobs::localOf(refuge);
     return place;
 }
 

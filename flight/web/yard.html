@@ -14,6 +14,7 @@
   <button id="yardRight" aria-label="Повернуть вправо" title="Повернуть вправо">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0 0 5m0-12v7h-7"/></svg>
   </button>
+  <span id="yardProducer"></span>
   <span id="yardControls">Поворот мышью или стрелками</span>
 </div>
 <div id="yardRepairs" role="group" aria-label="Ремонт своего корабля" hidden>
@@ -28,7 +29,58 @@
 </div>
 <div class="shipRail yardActions">
   <div><b id="yardNotice" role="status" aria-live="polite"></b><div id="yardCarry"></div></div>
+  <button id="yardRig" aria-controls="rigShop"></button>
   <button id="yardReview" class="shipGold" aria-haspopup="dialog"></button>
   <button id="yardDock" class="shipGold" hidden>Стыковка →</button>
   <button id="yardHull" hidden>К корпусу →</button>
+</div>
+<div id="rigShop" hidden>
+  <div id="rigRack" role="group" aria-label="Установлено на корабле">
+    <h3>Системы</h3>
+    <button id="rigDrive"></button>
+    <button id="rigManeuver"></button>
+    <button id="rigReactor"></button>
+    <button id="rigCell"></button>
+    <button id="rigCap"></button>
+    <button id="rigShield"></button>
+    <button id="rigCloak"></button>
+    <h3>Орудия</h3>
+    <button id="rigBow"></button>
+    <button id="rigLeft"></button>
+    <button id="rigRight"></button>
+    <button id="rigStern"></button>
+  </div>
+  <div id="rigOffer">
+    <div><h3 id="rigTitle"></h3><div id="rigMaker"></div></div>
+    <div id="rigGuns" role="group" aria-label="Тип орудий">
+      <button id="rigKinetic">БК-1 · Кинетика</button>
+      <button id="rigEnergy">КБ-2 · Импульс</button>
+    </div>
+    <div>
+      <div id="rigGrades" role="group" aria-label="Класс и цена нового комплекта">
+        <button id="rigOne"></button>
+        <button id="rigTwo"></button>
+        <button id="rigThree"></button>
+      </div>
+      <div id="rigFit"></div>
+    </div>
+    <div id="rigSpecs"></div>
+    <div id="rigTools">
+      <button id="rigRepair"></button>
+      <button id="rigRemove">Снять маскировку</button>
+      <button id="rigSwap"></button>
+    </div>
+  </div>
+  <div id="rigPower">
+    <h3>Энергобаланс</h3>
+    <div id="rigSupply"></div>
+    <div id="rigStress"></div>
+    <div id="rigBurst"></div>
+  </div>
+  <div class="shipRail">
+    <button id="rigReset">Сбросить выбор</button>
+    <div id="rigTerms" aria-live="polite"></div>
+    <button id="rigDock" class="shipGold">Стыковка →</button>
+    <button id="rigAccept" class="shipGold"></button>
+  </div>
 </div>

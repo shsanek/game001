@@ -44,12 +44,15 @@ struct Port {
     unsigned seed, generation;
     double relation;
     bool modern=!pace::historical, workshop=false;
+    // Derived only for live ports. The validator uses the original daily
+    // shipment as an upper bound, including orders from earlier saves.
+    int product=-1, damage=0;
     unsigned key() const {return ground::marketKey(seed,index);}
     int size() const {return int(key()%3);}
     int facilities() const {return 3+int((key()>>8)%6);}
-    int quote(int base,bool buy,int quantity=1,int maximum=1) const {
+    int quote(int base,bool buy,int quantity=1,int maximum=1,int supplyRate=100) const {
         const int rate=marketRate(size(),facilities(),relation,buy);
-        const auto amount=1LL*base*quantity*rate*(buy ? 100 : 15)/(400000LL*maximum);
+        const auto amount=1LL*base*quantity*rate*(buy ? 100 : 15)*supplyRate/(40000000LL*maximum);
         return amount ? int(amount) : 1;
     }
     // A rotating subset from every product line, stable across inspection,
@@ -58,12 +61,43 @@ struct Port {
     unsigned stockKey(int line) const {
         return mix(key()+generation*2654435761u+unsigned(line+1)*0xf58883a3u);
     }
+    // Local tooling offsets freight. Recovered gear uses spare parts from
+    // the damaged districts. Remote ports import new factory runs.
+    bool localProduction(int kind) const {
+        const auto item=gear::spec(kind);
+        if((item.tier==1 && kind!=POWER_CELL) || kind==MOD_TIDE)
+            return workshop || damage>=WAR_RAVAGED;
+        if(item.slot==BATTERY || (item.slot==MODULE && gear::role(kind)>=ROLE_RANGED))
+            return product==PHOTOFIBER || product==HELIOCLUSTER;
+        if(item.slot==MODULE || (kind>=HELM_7 && kind<=HELM_10) || (kind>=SUIT_7 && kind<=SUIT_10))
+            return product==TITANATE;
+        return product==THERMOCLOTH || product==LUMINRESIN;
+    }
+    int equipmentRate(int kind) const {
+        if(product<0 || !gear::known(kind))return 100;
+        if(localProduction(kind))return 88;
+        const int tier=gear::spec(kind).tier;
+        if(tier==1)return 100;
+        return 100+damage*(tier==3 ? 10 : 5);
+    }
     bool carries(int offer) const {
         if(unsigned(offer)>=goods || offer==supplies+EMPTY_GEAR)return false;
         if(offer<firstModel)return true;
         const int kind=offer-supplies;
-        if(kind==MOD_PIKE || kind==MOD_GUARD)return true;
+        if(kind==MOD_PIKE || kind==MOD_GUARD || kind==MOD_FAN)return true;
         const auto item=gear::spec(kind);
+        // Shortages only remove imports from a shipment, never add a
+        // second sale of an item already bought today. Basic kits, the
+        // pike and shield remain available even on the former front.
+        if(product>=0 && item.tier>1 && !localProduction(kind)){
+            const int shortage=item.tier==3 ? (damage ? damage*30 : !size() ? 25 : 0) :
+                damage>=WAR_RAVAGED ? (damage-1)*25 : 0;
+            if(int(stockKey(200+kind)%100)<shortage)return false;
+        }
+        // Surplus D-1 is universal. The two newer patterns rotate
+        // through shipments and share shortages with their tier.
+        if(kind==MOD_SHEAR)return facilities()>=6 || stockKey(kind)%3==0;
+        if(kind==MOD_BEAM)return size()==2 && facilities()>=5 && stockKey(kind)%2==0;
         int start=kind,end=kind+1;
         while(start>MOD_TICK && gear::spec(start-1).slot==item.slot &&
               gear::spec(start-1).tier==item.tier)--start;
@@ -86,13 +120,13 @@ struct Port {
         if(offer==TOOL_PACK && workshop)return quote(worth[offer]*3/4,true);
         if(offer<supplies)return quote(worth[offer],true);
         const auto item=gear::spec(offer-supplies);
-        return quote(gear::info(offer-supplies,BASE_PRICE,modern),true,condition(offer-supplies),item.maximum);
+        return quote(gear::info(offer-supplies,BASE_PRICE,modern),true,condition(offer-supplies),item.maximum,equipmentRate(offer-supplies));
     }
     int resale(const Cargo& cargo,int i) const {
         const int kind=cargo.read(i,KIND);
         if(!gear::known(kind))return -1;
         const auto item=gear::spec(kind);
-        return quote(gear::info(kind,BASE_PRICE,modern),false,cargo.read(i,CONDITION),item.maximum);
+        return quote(gear::info(kind,BASE_PRICE,modern),false,cargo.read(i,CONDITION),item.maximum,equipmentRate(kind));
     }
     unsigned applicant(int i) const {return mix(key()+generation*2654435761u+unsigned(i)*0xd38c19e7u);}
     Candidate candidate(int i,int start) const {
@@ -422,7 +456,7 @@ struct Account {
         if(!crew.slot(slot) || !gear::validSlot(target) || !canStow(cargo))return false;
         auto& m=crew.at(slot);
         auto& item=m.kit.items[target];
-        if(serial<0 || serial!=item.serial)return false;
+        if(serial==-1 || serial!=item.serial)return false;
         cargo.items[cargo.count++]={serial,condition(m,target)};
         item=gear::empty;
         condition(m,target)=0;
@@ -437,10 +471,10 @@ struct Account {
         auto& item=m.kit.items[target];
         auto& box=cargo.items[i];
         const Cargo::Entry former{item.serial,condition(m,target)};
-        item={box.source,cargo.read(i,KIND),0};
+        item={box.source,int(cargo.read(i,KIND)),0};
         condition(m,target)=box.condition;
         m.kit.roundLoad=m.kit.load();
-        if(former.source<0)remove(i,cargo);
+        if(former.source==-1)remove(i,cargo);
         else {box=former;mark(i,false);}
         return true;
     }
@@ -450,7 +484,7 @@ struct Account {
         mark(i,!marked(i));return true;
     }
 
-    int market(const Port& p,int i,int key,const Company& crew,const Stores& stores,bool hiringDesk) const {
+    double market(const Port& p,int i,int key,const Company& crew,const Stores& stores,bool hiringDesk) const {
         if(hiringDesk){
             if(unsigned(i)>=applicants)return -1;
             const auto applicant=candidate(p,i);
@@ -481,6 +515,8 @@ struct Account {
         }else if(p.carries(i)){
             switch(key){
                 case BUY_PRICE:return p.price(i);
+                case BASE_PRICE:return i<supplies ? worth[i] : gear::value(i-supplies,modern);
+                case EQUIPMENT_RATE:return i<supplies ? -1 : p.equipmentRate(i-supplies);
                 case LOT_SIZE:return amount(i,stores);
                 case STOCK:return local[p.index].stock(i,p.workshop);
                 case CAN_BUY:return affordable(p,i,stores);

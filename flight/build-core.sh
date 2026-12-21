@@ -23,12 +23,14 @@ compile() {
 
 compile game core/game.cpp
 compile runtime core/runtime.cpp
-set -- "$objects/game.o" "$objects/runtime.o"
+compile naval31 core/naval31.cpp
+set -- "$objects/game.o" "$objects/runtime.o" "$objects/naval31.o"
 if [ -f view/view.cpp ] && [ "${CORE_ONLY:-0}" != 1 ]; then
     compile view view/view.cpp
     set -- "$@" "$objects/view.o" --export=draw --export=actionDuration --export=actionCells --export=mesh --export=opaqueCount --export=groundRay --export=drawPortrait --export=drawFitting --export=drawTitle --export=drawYard --export=groundRay --export=drawPort --export=worldView
 fi
 "$ZIG" wasm-ld "$@" --no-entry -z stack-size=524288 --export-memory --strip-all \
+    --export=startNaval --export=startNavalGroup --export=navalOrder --export=navalStep --export=readNaval --export=readPower \
     --export=start --export=startEncounter --export=startBattle --export=restartBattle --export=itemInfo --export=act --export=readGame --export=pick --export=probe \
     --export=startUrban --export=startFormation --export=restartApproach --export=startCampaign --export=startCrew --export=restartEncounter --export=attributeInfo --export=personItem --export=applicantItem --export=traitInfo --export=fitInfo --export=injuryInfo --export=perkInfo --export=exercise --export=voyageAuto \
     --export=hexAt --export=neighbor --export=hexDistance --export=contact --export=sight \

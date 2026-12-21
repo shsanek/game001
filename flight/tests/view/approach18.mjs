@@ -1,3 +1,4 @@
+import {signedHunt31} from './patrol31.mjs'
 import {loadPage,store} from './packed.mjs'
 import assert from 'node:assert/strict'
 
@@ -46,7 +47,12 @@ for(const [w,h] of [[612,672],[1440,900]]){
   click('dock');click('portOrders')
   order('Перехват')
   assert.match(nodes($('portJobs')).map(n=>n.innerHTML).join(' '),/скрытно/)
-  order('Принять заказ');order('Вылететь к цели')
+  order('Принять заказ')
+  assert.equal(game.readGame(F.JOB,-1,F.JOB_KIND),F.JOB_HUNT)
+  click('portBack');click('leavePort')
+  signedHunt31(game,F,13)
+  page.paint();click('dock');click('portOrders')
+  order('Вылететь к цели')
   for(let n=0;n<550&&!$('boardingNotice').open;n++){
     if(get(0,F.FLEET_VISIBLE)===1&&get(-1,F.FLEET_TRACK)!==0)click('jobRoute')
     if(game.readGame(F.SHIP,0,F.PAUSED))click('pause')

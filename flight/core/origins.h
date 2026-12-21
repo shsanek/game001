@@ -36,7 +36,7 @@ constexpr const Manifest& manifest(int id,bool modern=!pace::historical){
 struct Outfit {
     int main,helmet,suit,backup=EMPTY_GEAR,spare=EMPTY_GEAR;
     gear::Loadout preview() const {
-        const int ranged=~itemskills::contactMask;
+        const auto ranged=~itemskills::contactMask;
         const bool powered=(gear::spec(main).actions|gear::spec(backup).actions)&ranged;
         const int types[]={main,backup,powered ? POWER_CELL : EMPTY_GEAR,spare,helmet,suit};
         gear::Loadout kit{{},-1,0};

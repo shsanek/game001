@@ -1,0 +1,179 @@
+<div id="nhStatus">
+  <button id="nhOwn" title="Корабли и управление (H)"><span></span><i></i></button>
+  <button id="nhCompass" aria-label="Направление носа. Вернуть вид за корму" title="Нос корабля относительно камеры">
+    <svg viewBox="0 0 42 42" aria-hidden="true">
+      <g id="nhNeedle">
+        <circle cx="21" cy="21" r="18" stroke-width="2.5" stroke-dasharray="1 3.71"/>
+        <path d="M21 7 28 31 21 26 14 31Z" fill="currentColor" stroke="none"/>
+        <path d="M21 12V24L25 27Z" fill="#243e51" stroke="none"/>
+      </g>
+    </svg>
+  </button>
+  <button id="nhEnemy" title="Следить за целью (T)"><span></span><i></i></button>
+</div>
+<button id="nhHelp" aria-label="Управление и настройки учений" title="Управление (H)">?</button>
+<div id="nhSizes" role="group" aria-label="Число противников в учениях">
+  <button id="nhSize1" title="Один против одного">1 × 1</button>
+  <button id="nhSize2" title="Один против двух">1 × 2</button>
+  <button id="nhSize3" title="Один против трёх">1 × 3</button>
+</div>
+<aside id="nhCourse" aria-label="Движение относительно носа">
+  <svg viewBox="-54 -54 108 108" aria-hidden="true">
+    <circle r="49" stroke="#64829a" fill="none" stroke-dasharray="1 3.28" stroke-width="3"/>
+    <path d="M0 -46V46M-46 0H46" stroke="#446079" stroke-width=".8" fill="none"/>
+    <g id="nhOthers"></g>
+    <path id="nhBearing" d="M-5 -54H5L0 -47Z" fill="#ffb170"/>
+    <path id="nhVelocity" stroke="#81ddff" fill="none" stroke-width="2.3"/>
+    <path id="nhRoute" stroke="#84ffba" fill="none" stroke-width="2" stroke-dasharray="3 2"/>
+    <path id="nhBow" d="M0 -6L4 4L0 2L-4 4Z" fill="#84ffba"/>
+    <path d="M0 -8L5 6L0 4L-5 6Z" fill="#fff"/>
+  </svg>
+  <div>
+    <b id="nhCourseNow"></b>
+    <span id="nhTurn"></span>
+    <span id="nhMotion"></span>
+    <b id="nhFuture"></b>
+  </div>
+  <section id="nhJets" aria-label="Маневровые двигатели">
+    <div id="nhJetsHead" class="nhPair"></div>
+    <div class="nhPair"><span id="nhJetsFlow"></span><span id="nhJetsRate"></span></div>
+  </section>
+</aside>
+<aside id="nhContact" aria-label="Условия стыковки и отрыва">
+  <section id="nhPursuit" hidden>
+    <div class="nhPair"><b>Цели · G</b><span id="nhHeld"></span></div>
+    <div id="nhRoster"></div>
+  </section>
+  <b id="nhInitiative"></b>
+  <div id="nhRisk"></div>
+  <div class="nhPair">До стыковки<b id="nhGap"></b></div>
+  <div class="nhPair">Разность скоростей<b id="nhRelative"></b></div>
+  <div class="nhPair"><span id="nhRange"></span><b id="nhClock"></b></div>
+  <div class="nhPair" id="nhTimeout"></div>
+</aside>
+<dialog id="nhConfirm" aria-labelledby="nhQuestion">
+  <h2 id="nhQuestion"></h2>
+  <p id="nhTerms"></p>
+  <div><button id="nhStay" autofocus>Остаться в бою</button><button id="nhAccept"></button></div>
+</dialog>
+<div id="nhDeck">
+  <div id="nhLine">
+    <div id="nhSignal" role="status"></div>
+    <button id="nhSave" hidden>Сохранить</button>
+  </div>
+  <section id="nhHelm" aria-label="Управление движением">
+    <label for="nhSpeed">Ход <b id="nhActual"></b><span id="nhSet"></span></label>
+    <div id="nhThrottle">
+      <button id="nhBack" title="Полный назад" aria-label="Полный назад">Назад</button>
+      <input id="nhSpeed" type="range" min="-30" max="100" step="1" aria-label="Задать тягу" title="Тяга вперёд и назад (W / S)">
+      <button id="nhAhead" title="Полный вперёд">Вперёд</button>
+    </div>
+    <div id="nhEngine">
+      <button id="nhCoast" title="Отключить тягу и двигаться по инерции (N)">Нейтраль</button>
+      <button id="nhStop" title="Тормозить до остановки (X)">Стоп</button>
+      <span id="nhSetting"></span>
+    </div>
+    <div id="nhSteer" title="Удерживайте A или ← для поворота влево, D или → для поворота вправо. Отпустите, чтобы выровнять руль.">
+      <kbd>A / ←</kbd><span id="nhRudder">Зажмите для поворота</span><kbd>→ / D</kbd>
+    </div>
+  </section>
+  <section id="nhGuns" aria-label="Артиллерия">
+    <div id="nhGroups" role="group" aria-label="Выберите группу орудий"></div>
+    <div id="nhForecast"><span id="nhArc"></span><b id="nhPrediction"></b></div>
+    <div id="nhAttack">
+      <button id="nhAction" aria-disabled="true"></button>
+      <button id="nhFire" title="Разовый залп выбранной группы (F)"></button>
+      <button id="nhAuto" aria-keyshortcuts="Z"><b id="nhFireMode"></b><span id="nhFireOrder"></span></button>
+    </div>
+  </section>
+  <section id="nhGuard" aria-label="Щиты и питание">
+    <div id="nhShield">
+      <div id="nhShieldTitle">Щиты<small id="nhMax"></small></div>
+      <button id="nhEqualize" title="Поровну по 25% на каждый щит">Поровну</button>
+    </div>
+  </section>
+  <section id="nhSupply" aria-label="Конденсатор и маскировка">
+    <div class="nhPair"><b id="nhStored"></b><button id="nhRefill">Зарядить</button></div>
+    <div class="nhPair"><span id="nhFree"></span><span id="nhFull"></span></div>
+    <div class="nhPair"><b id="nhPeak"></b><span id="nhPulse"></span></div>
+    <div class="nhPair"><span id="nhConsumption"></span><b id="nhWait"></b></div>
+    <div id="nhVeil">
+      <button id="nhCloak" title="Маскировка (C)"></button>
+      <button id="nhFirst5" title="Сначала запитать маскировку, затем распределить остаток (P)">Приоритет</button>
+    </div>
+    <div class="nhPair"><span id="nhReserve"></span><span id="nhVeilSlot"></span></div>
+  </section>
+  <section id="nhGrid" aria-label="Распределение мощности">
+    <div id="nhReactor">
+      <div class="nhPair" id="nhHead1"></div>
+      <div class="nhPair"><b id="nhProduction"></b><span id="nhNominal"></span></div>
+      <div class="nhPair"><span id="nhLoad"></span><span id="nhDeficit"></span></div>
+    </div>
+    <div id="nhBattery">
+      <div class="nhPair" id="nhHead2"></div>
+      <div class="nhPair"><b id="nhLevel"></b><span id="nhCapacity"></span></div>
+      <div class="nhPair"><span id="nhFlow"></span><span id="nhTime"></span></div>
+    </div>
+  </section>
+</div>
+<section id="nhResult" hidden aria-labelledby="nhOutcome">
+  <small id="nhFinish"></small>
+  <h2 id="nhOutcome"></h2>
+  <div id="nhNote"></div>
+  <div id="nhScore"></div>
+  <div><button id="nhReturn">В меню</button><button id="nhAgain">Повторить</button></div>
+</section>
+<dialog id="nhSheet" aria-labelledby="nhHeading">
+  <div id="nhBar">
+    <h2 id="nhHeading">Управление</h2>
+    <button id="nhDismiss" aria-label="Закрыть">×</button>
+  </div>
+  <div id="nhDetails">
+    <section id="nhManual">
+      <div id="nhDrill">
+        <label>Формат<select id="nhCount">
+          <option value="1">1 × 1</option><option value="2">1 × 2</option><option value="3">1 × 3</option>
+        </select></label>
+        <label>Мой корабль<select id="nhVessel"></select></label>
+        <label>Цель 1<select id="nhRival"></select></label>
+        <label>Цель 2<select id="nhRival2"></select></label>
+        <label>Цель 3<select id="nhRival3"></select></label>
+        <button id="nhRestart">Новые учения</button>
+      </div>
+      <p id="nhGroupGuide">Для выбора цели нажмите G, корпус, метку или строку справа. Стрелки справа показывают направления от носа. Красные указывают, откуда ведут огонь. Заказанный залп сохраняет свою цель. Победа требует уничтожить все корабли. Стыковка с выбранной целью завершает учения сразу.</p>
+      <h3>Первый заход</h3>
+      <p>Нажмите «В бой». Батареи сами стреляют по выбранной цели, если она в секторе и в пределах дальности, орудия заряжены и хватает пиковой мощности. Выберите правый борт и удерживайте A для поворота влево. Под батареями видно, сколько градусов осталось до входа цели в сектор. В пересечении дуг заряд расходуется по порядку от носа по часовой стрелке.</p>
+      <p>Чтобы взять маяк или высадиться на борт, нажмите «Прекратить огонь» (Z). Заказы на залп отменятся, выпущенные снаряды продолжат полёт. Повторное нажатие вернёт автоогонь. Клавиша F приказывает выбранной батарее дать один залп, даже в ручном режиме. На паузе повторный F снимает заказ.</p>
+      <p>Импульс снимает щит, кинетика сильнее бьёт по корпусу. Бортовые пары мощнее одиночных установок на носу и корме. Прогноз показывает урон при попадании, пока цель держит ход.</p>
+      <h3>Манёвр и защита</h3>
+      <p>Держите A или ← для поворота влево, D или → для поворота вправо. При отпускании клавиши, нажатии обеих сторон или переходе на паузу руль выравнивается. На паузе можно зажать клавишу и посмотреть прогноз манёвра. На полном ходу радиус поворота больше. «Нейтраль» сохраняет движение по инерции. «Стоп» расходует энергию на торможение. Задний ход сначала гасит скорость, затем разгоняет корабль кормой вперёд.</p>
+      <p>На левом приборе нос всегда сверху, оранжевая метка показывает направление на цель. Голубая стрелка в сцене и на приборе показывает движение, зелёный пунктир — путь при текущих приказах, зелёная стрелка — курс через четыре секунды. Попадания, столкновения и смена питания меняют прогноз.</p>
+      <p>Подойдите к цели, выровняйте скорость и направление. Для стыковки нужен зазор между корпусами до 1,8&nbsp;км и разность скоростей не более 1,2&nbsp;км/с с учётом бокового скольжения. Условия видны справа. Когда станет доступна стыковка, нажмите «Стыковка» и подтвердите абордаж.</p>
+      <p>Для отрыва держитесь не ближе 29,5&nbsp;км от всех противников в течение 4 с. Под маскировкой достаточно 13,5&nbsp;км. Уход нужно подтвердить. Через 180 с контакт будет потерян независимо от дистанции.</p>
+      <p>Нос вверху, корма внизу. У каждого щита видны запас, прирост за секунду и доля подпитки. Увеличьте одну долю за счёт трёх остальных. Чтобы защитить оба борта, уберите питание носа и кормы. «Поровну» вернёт по 25%. Жёлтая рамка предупреждает о залпе, красная отмечает попадание. Пока работает маскировка, автоогонь ждёт. Ручной залп или попадание выдаст вас.</p>
+      <h3>Распределение мощности</h3>
+      <p>Три нижние шкалы делят 100% доступной мощности реактора и батареи. Потяните одну, чтобы изменить долю за счёт двух остальных. Шкала «Ход» делит питание между маршевым приводом и маневровыми двигателями пропорционально их запросам. На нейтрали можно поворачивать. После отпускания руля двигатели постепенно гасят вращение. Если они разрушены или обесточены, вращение сохранится. Заданная скорость остаётся прежней. «Оружие» питает зарядку конденсатора. «Щиты» питают восстановление повреждённых секторов.</p>
+      <p>Под шкалой видны полученные и запрошенные МВт. Дефицит — часть запроса, которой не хватило мощности или выделенной доли. Системы берут только нужное. Избыток реактора заряжает батарею. Кнопка «Приоритет» питает маскировку перед делением мощности, без неё используется остаток.</p>
+      <p>Конденсатор даёт пик сверх мощности реактора на один импульс. На пульте видна свободная добавка после вычета заказа и текущих импульсов. Заряд возвращается автоматически от шкалы «Оружие». «Зарядить» берёт недостающую долю у хода и щитов до полного заряда. Приоритет маскировки сохраняется. Повторное нажатие возвращает обычную подачу. Наведите мышь на кнопку для прогноза.</p>
+      <p>Залпы и форсаж расходуют заряд конденсатора и занимают пиковую мощность. Время подготовки залпа учитывает очередь, перезарядку и питание при текущей нагрузке. Учитывайте также дальность и дугу. Форсаж на кнопке с молнией расходует МДж и изнашивает узел. Наведите мышь для подробностей.</p>
+      <h3>Обзор и команды</h3>
+      <p>Ведите по сцене для поворота. Колесо и щипок меняют масштаб. Нажмите на дистанцию для слежения. Стрелка между корпусами показывает нос. Нажмите на неё для вида за кормой.</p>
+      <dl>
+        <dt>Пробел</dt><dd>Пауза для приказов / в бой</dd>
+        <dt>W S X N</dt><dd>Увеличить тягу / уменьшить и дать задний ход / стоп / нейтраль</dd>
+        <dt>A D / ← →</dt><dd>Удерживайте для поворота, отпустите для выравнивания руля</dd>
+        <dt>1 2 3 4</dt><dd>Левый борт / нос / корма / правый борт</dd>
+        <dt>Z</dt><dd>Прекратить огонь / возобновить автоогонь</dd>
+        <dt>F</dt><dd>Разовый залп выбранной группы или отмена в паузе</dd>
+        <dt>Q E</dt><dd>Выбрать орудия левого / правого борта</dd>
+        <dt>P C</dt><dd>Приоритет маскировки / маскировка</dd>
+        <dt>B V</dt><dd>Запросить стыковку / выход, когда выполнены условия</dd>
+        <dt>Shift + ← →</dt><dd>Поворот камеры в стороны. ↑ и ↓ меняют наклон. На ползунке стрелки меняют его значение</dd>
+        <dt>G</dt><dd>Следующая цель в учениях</dd>
+        <dt>T Home</dt><dd>Следить за целью / за корму</dd>
+        <dt>H Esc</dt><dd>Справка / закрыть</dd>
+      </dl>
+    </section>
+  </div>
+  <div id="nhAlert" role="status"></div>
+</dialog>

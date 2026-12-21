@@ -31,6 +31,10 @@
 .jobChoice:nth-child(even){background:#6e8fa00c}
 .jobChoice:is(:hover,:focus-visible){background:linear-gradient(110deg,#473827,#212128);box-shadow:inset 3px 0 #f1c783}
 .jobChoice small{display:block;color:#beced5;letter-spacing:0;font:13px/1.25 system-ui;margin-top:1px}
+.jobList .jobNeed,.jobDesk p.jobNeed{color:#e2c697}
+.jobList .jobNeed{margin-top:4px}
+.jobDesk p.jobTip{margin-top:14px;color:#bfced7}
+.jobDesk .jobTip b{font-weight:550;color:#a8e0cd}
 .jobChoice b{font:550 16px system-ui;color:#f5d399;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jobChoice i{font:22px/1 Georgia;color:#ad9d85}
 .jobDesk svg{stroke:#d9bd8f;stroke-width:1.35;width:32px;height:32px;fill:none;stroke-linejoin:round;flex-shrink:0}
@@ -107,3 +111,4 @@
   .jobSheet .storyOption{font-size:16px}
   .storyStep,.storyStep b,.storyOption b{font-size:14px}
 }
+.jobDesk .repLink{min-height:36px}

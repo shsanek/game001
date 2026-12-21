@@ -67,7 +67,7 @@ function update(){
   if(ground.active&&!pending&&!moving)title=id>=0?'В порту':paused?'Пауза':'Над поверхностью'
   if(campaign&&!legacy&&!ground.active&&!pending&&paused&&!moving&&id>=0)title='На орбите'
   if(id>=0)title+=' · '+ground.name(id)
-  else if(ground.active&&!pending&&!moving&&game.readGame(F.JOB,-1,F.JOB_ACTION)===F.JOB_LAND)title='У места высадки'
+  else if(ground.active&&!pending&&!moving&&chartOrder(F.JOB_ACTION)===F.JOB_LAND)title='У места высадки'
   const remaining=ground.active?ground.remaining():Math.hypot(gx-x,gz-z)
   const ended=campaign&&!pending&&!read(F.ROSTER_COUNT)
   if(ended)title='Экипаж потерян'
@@ -294,7 +294,7 @@ function journal(show=$('records').hidden){
   if(campaign&&!tactical&&!roster.open()){
     game.act(F.DIALOGUE,+(show||atlas.planning),0,0)
     if(show){
-      if(ground.active&&jobUsesPad(key=>game.readGame(F.JOB,-1,key))){revision=-1;update()}
+      if(ground.active&&jobUsesPad(chartOrder)){revision=-1;update()}
       journey.save()
     }
   }

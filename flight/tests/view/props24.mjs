@@ -1,3 +1,4 @@
+import {signedJob31} from '../view/demand31.mjs'
 // Exercise the browser Wasm through the public gameplay commands.
 // The one raw coordinate below verifies a genuinely concealed sentry. No
 // injected positions, actor replacements, fixed rolls or test-only commands.
@@ -238,8 +239,7 @@ assert.ok(g.startCampaign(11,F.START_FOUNDERS))
 act(F.SELECT,0)
 for(let n=0;n<20&&g.readGame(F.SHIP,0,F.UNDERWAY);n++)act(F.ADVANCE,3600)
 act(F.PORT,1)
-const job=g.readGame(F.JOB,F.JOB_DOWNLOAD,F.JOB_ID)
-act(F.JOB_ORDER,F.JOB_ACCEPT,job)
+const job=signedJob31(g,F,F.JOB_DOWNLOAD)
 act(F.JOB_ORDER,F.JOB_LAND,job)
 const posts=()=>[F.DATA_CELL,F.DATA_GATE_A,F.DATA_GATE_B].map(k=>g.readGame(F.JOB,-1,k))
 const before=posts()

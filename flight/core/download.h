@@ -2,10 +2,12 @@
 #include "world.h"
 #include "objective_ai.h"
 
-// One local sortie from a docked ship. There is no travelling fleet to
-// capture, replace or erase. The signed quotation fixes the site and watch.
+// Timed control of a terminal. A data contract uses its assigned venue,
+// a relay assault uses the orbit of a surveyed pirate hideout. The latter
+// has guards on duty before the reserve responds to the alarm.
 namespace download {
 inline bool ready(const world::Clock& clock,const orbit::Flight& ship) {
+    if(clock.jobs.active.kind()==JOB_RAID)return jobs::base31::ready(clock,ship);
     return jobs::dropzone::ready(clock,ship,JOB_DOWNLOAD);
 }
 inline world::Meeting meeting(const world::Clock& clock){
@@ -14,7 +16,9 @@ inline world::Meeting meeting(const world::Clock& clock){
     const jobs::DownloadTerms terms(job);
     m.site=terms.site;
     m.location=jobs::localOf(job.client());
-    m.seed=geography::mix(clock.cluster.atlas[clock.cluster.here].map.key^unsigned(job.id));
+    // A later visit to this hideout finds the same deck and guard posts.
+    const int key=job.kind()==JOB_RAID ? job.target : job.id;
+    m.seed=geography::mix(clock.cluster.atlas[clock.cluster.here].map.key^unsigned(key));
     m.mask=(1u<<terms.count)-1;
     return m;
 }
@@ -128,7 +132,9 @@ struct Raid {
     }
     bool valid(const field::Board& b,const turns::Schedule& s,const jobs::DownloadTerms& terms,bool retreating) const {
         if((arrived>>2)&~arrived)return false;
-        if(!linked)return !progress && !arrived;
+        const unsigned garrison=(1u<<terms.posted)-1;
+        if((arrived&garrison)!=garrison)return false;
+        if(!linked)return !progress && arrived==garrison;
         if(linked>s.round || unsigned(progress)>unsigned(terms.rounds) || unsigned(progress)>s.round-linked ||
            (arrived && unsigned(terms.after(31-__builtin_clz(arrived)))>s.round-linked))return false;
         return progress<terms.rounds || holder(b,retreating)>=0;

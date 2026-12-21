@@ -157,6 +157,7 @@ struct Board : Grid {
     bool planned = false; // v58 or later, regenerated on load
     bool lowScreens = false; // v63 internal splinter screens on human ships
     int deckModel = DECK_LEGACY;
+    int deckKeel = -1;
     bool district() const { return columns == estateGrid.columns || tower(); }
     bool explored(int id) const { return validCell(id) && (!district() || tiles[id].explored); }
     bool selectable(int id) const { return explored(id) && (!district() || tiles[id].part!=LOT_VOID); }

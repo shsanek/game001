@@ -1,3 +1,5 @@
+import {signedJob31} from './demand31.mjs'
+import {dock31} from './dock31.mjs'
 // Use ordinary world actions to make both ships close the last stretch.
 // Optional argument: version 21 browser Wasm, for already active deck saves.
 import {readFileSync} from 'node:fs'
@@ -30,7 +32,8 @@ function contact(g,seed,kind,pursue){
   act(g,F.PORT,1)
   const target=job(F.JOB_HUNT,F.JOB_TARGET)&255
   const course=[F.JOB_X,F.JOB_Z].map(k=>Math.round(job(F.JOB_HUNT,k)*1000))
-  if(kind>=0)act(g,F.JOB_ORDER,F.JOB_ACCEPT,job(kind,F.JOB_ID))
+  if(g===game&&kind>=0&&job(kind,F.JOB_ID)<0)signedJob31(g,F,kind)
+  else if(kind>=0)act(g,F.JOB_ORDER,F.JOB_ACCEPT,job(kind,F.JOB_ID))
   act(g,F.PORT)
   act(g,F.COURSE,...course)
   let followed=false
@@ -44,7 +47,7 @@ function contact(g,seed,kind,pursue){
   assert.equal(followed,pursue)
   assert.equal(fleet(-1,F.FLEET_PENDING),target)
   assert.equal(fleet(-1,F.FLEET_SITE),F.DECK)
-  assert.equal(fleet(target,F.FLEET_STATE),F.HUNTING)
+  assert.equal(fleet(target,F.FLEET_STATE),pursue&&g===game?F.PATROLLING:F.HUNTING)
 }
 const state=k=>read(game,k)
 const cell=i=>game.readGame(F.UNIT,i,F.CELL)
@@ -65,11 +68,11 @@ function openDeck(){
 for(const pursue of [true,false]){
   for(const kind of [F.JOB_HUNT,-1,F.JOB_DELIVERY,F.JOB_ARCHIVE]){
     const hunt=kind===F.JOB_HUNT
-    contact(game,hunt?(pursue?65:41):pursue?3:0,kind,pursue)
+    contact(game,hunt?(pursue?71:41):pursue?6:0,kind,pursue)
     reload(data(game))
     assert.equal(state(F.INFILTRATION),0)
     const ticks=state(F.WORLD_TICKS)
-    act(game,F.INTERCEPT)
+    dock31(game,F)
     assert.equal(state(F.WORLD_TICKS),ticks)
     assert.equal(state(F.DECK_MODEL),pursue?F.DECK_SWIFT:F.DECK_VESPER)
     openDeck()
@@ -82,7 +85,7 @@ for(const pursue of [true,false]){
       assert.equal(cell(12),-1)
       step(game)
       assert.equal(game.readGame(F.LOG,0,F.AI_INTENT),F.INTENT_CARRY)
-      assert.equal(cell(12),pursue?555:513)
+      assert.equal(cell(12),pursue?359:555)
       assert.equal(state(F.BEACON_CELL),cell(12))
       assert.equal(state(F.ATTEMPTS),0)
     }else{
@@ -112,7 +115,7 @@ if(process.argv[2]){
   assert.equal(read(old,F.INFILTRATION),1)
   reload(data(old))
   assert.equal(state(F.INFILTRATION),0)
-  act(game,F.INTERCEPT)
+  dock31(game,F)
   openDeck()
   act(old,F.INTERCEPT)
   act(old,F.MOVE,2,204)

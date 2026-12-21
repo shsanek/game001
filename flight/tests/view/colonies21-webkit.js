@@ -83,9 +83,12 @@ window.uiTest=(()=>{
     click('#portShip')
     click('#hullCabins')
     const oldRoom=$('hullPreview').toDataURL()
+    const quote=game.readGame(F.HULL,F.QUARTERS,F.MODULE_PRICE)
+    const expected=read(F.CREDITS)-quote
+    check(quote===1400&&expected>=0,'Quoted price')
     click('#hullInstall')
     check($('hullPreview').toDataURL()!==oldRoom,'Old room still on screen')
-    check(read(F.CREDITS)===366,'Install receipt')
+    check(read(F.CREDITS)===expected,'Install receipt '+read(F.CREDITS))
     check(read(F.ROSTER_LIMIT)===24&&$('hullLog').textContent.includes('Четыре'),'Residential upgrade')
     yield 'quarters'
     click('#shipClose')

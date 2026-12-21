@@ -77,7 +77,8 @@ function trainingMaps(){
     const id=read(F.LOCATION),site=read(F.SITE)
     const worlds=read(F.ROSTER_ORIGIN)===F.TRAINING?exercises:names
     const moon=read(F.GROUND_PLANET)>=0&&[1,4].includes(read(F.GROUND_KIND))
-    const title=read(F.URBAN_KIND)>=0?urbanAreas[read(F.URBAN_KIND)][0]:game.readGame(F.JOB,-1,F.SALVAGE_PAD)>=0?'Сухогруз «Иней»':game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)>=0?'Склад · '+worlds[id]:game.readGame(F.JOB,-1,F.DATA_CELL)>=0?worlds[id]:site===F.REEF?'Причал «Риф»':site===F.SURFACE?(moon?'Луна · ':'Планета ')+worlds[id]:
+    const brief=supplyBrief(supplyField())||echoBrief(echoField())||convoyBrief(convoyStage())
+    const title=brief?brief.place:read(F.URBAN_KIND)>=0?urbanAreas[read(F.URBAN_KIND)][0]:game.readGame(F.JOB,-1,F.SALVAGE_PAD)>=0?'Сухогруз «Иней»':game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)>=0?'Склад · '+worlds[id]:game.readGame(F.JOB,-1,F.DATA_CELL)>=0?(game.readGame(F.JOB,-1,F.JOB_KIND)===F.JOB_RAID?'База '+patrol.den(game.readGame(F.JOB,-1,F.JOB_TARGET)&255):worlds[id]):site===F.REEF?'Причал «Риф»':site===F.SURFACE?(moon?'Луна · ':'Планета ')+worlds[id]:
       site===F.ASTEROID?'Пояс «'+chart.regions[id]+'»':
       defendingDeck()?shipNames[hullStatus(F.HULL_ID)]:
       irtAboard()>=0?'Ирт '+patrol.irt.vessel(irtAboard()):

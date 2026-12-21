@@ -36,6 +36,10 @@ const designMarks=[
   ['#aec4c9','M1 10 6 4l5 2 1-4h8l1 4 5-2 5 6v12h-6v7H7v-7H1Z','M5 9l11 6 11-6M6 13l6 5v6l4 2 4-2v-6l6-5M14 20h4M4 16v3m24-3v3'],
   // Second line and guard
   ['#cfb3ff','M2 12 9 5l6 2 6-4 9 12-9 14-6-4-6 2-7-7 4-4Z','M7 10l6 6-6 6M16 9l7 7-7 7M12 16h7'],
-  ['#68ddce','M2 8 16 2l14 6-2 12-5 6-7 4-7-4-5-6Z','M6 10l10-4 10 4-2 9-8 7-8-7ZM16 11v9M11 15h10']
+  ['#68ddce','M2 8 16 2l14 6-2 12-5 6-7 4-7-4-5-6Z','M6 10l10-4 10 4-2 9-8 7-8-7ZM16 11v9M11 15h10'],
+  // Photonic scatter modules, D series
+  ['#ffc46d','M2 7l7 3 7-7 7 7 7-3-7 18-7 4-7-4Z','M6 12l10 12 10-12M16 8v16'],
+  ['#74e3dc','M6 4h8v9h4V4h8l-2 17-8 9-8-9Z','M10 8v10l6 7 6-7V8M11 15h10'],
+  ['#e1acff','M1 14 8 4l5 4 3-7 3 7 5-4 7 10-7 11-8 5-8-5Z','M5 15l11 10 11-10M10 10l6 15 6-15M16 9v14']
 ].map(([ink,cut,inlay])=>[ink,'<path d="'+cut+'" fill="currentColor" fill-opacity=".29"/>'+
   '<path d="'+inlay+'" stroke-width="2.1" fill="none" stroke="#131d28"/><path d="'+inlay+'" fill="none" stroke-width="1.25" stroke="#eee0bf"/>'])

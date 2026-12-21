@@ -3,9 +3,11 @@
 #include "pace.h"
 #include "landing.h"
 #include "economy.h"
+#include "factions31.h"
 #include "jobs.h"
 #include "studies.h"
 #include "hull.h"
+#include "mine_claim31.h"
 
 namespace world {
 // K1. The published estimate is 1 min 45 s per day at ordinary speed.
@@ -37,6 +39,7 @@ struct Clock {
     studies::School school{};
     hull::Vessel hull{};
     ward::Ward ward{};
+    mine31::Claim mine{};
     bool onboard(const roster::Company& crew,const voyage::Stores& stores) const {
         return hull.valid(crew,bank) && bank.valid(crew,stores,jobs.producer()) && school.valid(crew)
             && ward.valid(crew,hull.working(INFIRMARY));
@@ -67,6 +70,45 @@ struct Clock {
     }
     bool irtContact() const {
         return !ground.active() && cluster.local[cluster.here].fleet.alien(pending());
+    }
+    // A marked patrol can withdraw to its actual warehouse or mine.
+    // Previewing a pursuit and moving a patrol use the same test.
+    int shelter(int id) const {
+        return shelter(id,cluster.local[cluster.here].fleet,jobs.active);
+    }
+    int shelter(int id,const intercept::Fleet& fleet,const jobs::Order& order) const {
+        if(id<0 || !bank.pressure || !cluster.enabled || ground.active() || order.id<=0 ||
+           order.returning || order.kind()!=JOB_HUNT)return -1;
+        const auto& map=cluster.atlas[cluster.here].map;
+        const auto& g=fleet.band[id];
+        if(g.contract!=order.id || order.target!=map.uid(FLEET,id) ||
+           intercept::distance(g.pos,map.routes[id].base)>chart::baseRadius)return -1;
+        const int refuge=jobs::hideout(map,id);
+        if(refuge>=0 && ((refuge>>8)&255)==TILE){
+            const int port=jobs::localOf(refuge);
+            if(intercept::distance(g.pos,geography::position(map.ports[port]))>chart::dockingRadius(map,port)+4.)return -1;
+        }
+        return refuge;
+    }
+    bool orbitalPursuit(int id,const orbit::Flight& ship) const {
+        return orbitalPursuit(id,ship,cluster.local[cluster.here].fleet,jobs.active);
+    }
+    bool orbitalPursuit(int id,const orbit::Flight& ship,const intercept::Fleet& fleet,const jobs::Order& order) const {
+        if(!cluster.enabled || pace::historical || id<0 || id>=fleet.groups())return false;
+        // Already detected ships cannot disappear by ordering pursuit.
+        // Keep the existing inbound trajectory until combat range.
+        const auto& g=fleet.band[id];
+        return g.state==PATROLLING && chart::mediumAt(ship.x,ship.z)!=ASTEROIDS &&
+               chart::mediumAt(g.pos.x,g.pos.z)!=ASTEROIDS && shelter(id,fleet,order)<0;
+    }
+    // Stable across losses and reinforcements, shared by the exterior
+    // and interior of the same vessel, even during a defence on our deck.
+    int opponentHull() const {
+        const int group=pending();
+        if(group<0 || ground.active())return -1;
+        if(irtContact())return intercept::irt::hull(group)==IRT_MANTLE ? NAV_MANTLE : NAV_NEEDLE;
+        return group<3 ? NAV_SWIFT :
+            group==4 || group==5 || group==6 || group==10 ? NAV_ARGOS : NAV_VESPER;
     }
     bool irtDefending() const {
         const auto& fleet=cluster.local[cluster.here].fleet;
@@ -145,13 +187,24 @@ struct Clock {
         return int(2*count*chart::terrain[terrain].food)+(hull.broken(QUARTERS) ? count : 0);
     }
 #include "forecast.inc"
+    double tariff(int index) const {
+        const int owner=reputation31::port(*this,ground::identity(index));
+        return jobs.reputation.standing(owner,jobs.standing(index));
+    }
     economy::Port market() const {
         const int index=marketIndex();
-        return {index,orbit::state.seed,ticks/day,jobs.standing(index),bank.modern,jobs.workshop(index)};
+        economy::Port port{index,orbit::state.seed,ticks/day,tariff(index),bank.modern,jobs.workshop(index)};
+        if(bank.pressure && index>=0){
+            const int uid=ground::identity(index);
+            const auto& map=cluster.atlas[uid>>16].map;
+            port.product=commerce::District(map,index).makes;
+            port.damage=war28::port(map,uid).state;
+        }
+        return port;
     }
     commerce::Market tradePort(int index,unsigned seed,unsigned date) const {
         const auto& map=cluster.atlas[ground::identity(index)>>16].map;
-        return {map,economy::Port{index,seed,date,jobs.standing(index)},bank.goodsBook.flow[index],bank.pressure};
+        return {map,economy::Port{index,seed,date,tariff(index)},bank.goodsBook.flow[index],bank.pressure};
     }
     commerce::Market tradePort() const {return tradePort(marketIndex(),orbit::state.seed,ticks/day);}
     int tradeInfo(int id,int key) const {
@@ -185,7 +238,15 @@ struct Clock {
         if(pending()>=0)return 0;
         if(!port || dialogue || cluster.flying())return 0;
         const auto shop=market();
-        if(cmd==SELL_CARGO && debrief::Cargo::crate(b))return bank.goodsBook.sell(tradePort(),a,b,bank,stores.cargo);
+        if(cmd==SELL_CARGO && debrief::Cargo::crate(b)){
+            if(jobs.stories.reserved(b))return 0;
+            const auto market=tradePort();
+            const int owner=reputation31::port(*this,dockUID());
+            const int reason=jobs.reputation.shipment(market,stores.cargo,a,owner);
+            if(!bank.goodsBook.sell(market,a,b,bank,stores.cargo,jobs.stories.saltLoad(b)))return 0;
+            jobs.reputation.add(owner,reason,1+ticks/day);
+            return 1;
+        }
         if(cmd==SELL_CARGO)return bank.sell(shop,a,b,stores.cargo);
         if(cmd==TRYOUT)return bank.tryout(shop,a,b);
         if(cmd==HIRE)return bank.hire(shop,a,crew,b);
@@ -293,9 +354,11 @@ struct Clock {
         // tick clears tracking on contact. Compare the actual intercepted
         // vessel, since another group can cut across a pursuit.
         const int pursued=fleet.tracking;
-        if (fleet.tick(ship,ticks,docked(ship),wave())) {
+        const double signature=orbitalPursuit(pursued,ship) ? hull::Cloak(hull.armory.rig).signature : -1;
+        if (fleet.tick(ship,ticks,docked(ship),wave(),signature,jobs.reputation.pursuit(),jobs.reputation.passage())) {
             ship.paused=1;
-            hull.defending=cluster.enabled && !pace::historical && fleet.site()==DECK && !fleet.alien(fleet.pending()) && pursued!=fleet.pending();
+            hull.defending=cluster.enabled && !pace::historical && fleet.site()==DECK && !fleet.alien(fleet.pending()) &&
+                (pursued!=fleet.pending() || fleet.band[fleet.pending()].state==HUNTING);
         }
         // A tracking order is one course, even as the goal changes every tick.
         if (ship.gx != x || ship.gz != z) orbit::logEvent(COURSE_SET);
@@ -318,9 +381,16 @@ struct Clock {
         if(cmd==IRT_CLASH){
             if(a || b || !irtContact() || !fleet.clash())return 0;
             hull.defending=irtDefending();
+            jobs.reputation.add(FCT_CHOIR,REP_ATTACK,1+ticks/day);
             return 1;
         }
-        if(cmd==IRT_REPLY)return !b && (a==0 || a==1) && irtContact() && fleet.reply(a,ship.survey);
+        if(cmd==IRT_REPLY){
+            if(b || (a!=0 && a!=1) || !irtContact())return 0;
+            const bool first=a && !fleet.links[pending()-intercept::irt::first].accepted;
+            if(!fleet.reply(a,ship.survey))return 0;
+            if(first)jobs.reputation.add(FCT_CHOIR,REP_PARLEY,1+ticks/day);
+            return 1;
+        }
         if(cmd==AVOID)return !a && !b && ground.active() && ground.packs.avoid();
         if (pending()>=0)return 0;
         if (cmd==ADVANCE) {

@@ -52,7 +52,7 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
   const reasons=['',teams[1][1]?'Противник покинул поле.':'Противник разбит.',
     teams[0][1]?'Отряд покинул поле.':'Весь отряд выбыл из боя.',
     teams[0][2]?'Часть отряда добралась до края поля.':'Весь отряд покинул поле.']
-  const wildlife=read(F.GROUND_PLANET)>=0&&read(F.URBAN_KIND)<0
+  const wildlife=read(F.GROUND_PLANET)>=0&&read(F.URBAN_KIND)<0&&!convoyStage()&&!echoField()&&!supplyField()
   if(wildlife)reasons[F.VICTORY]=teams[1][1]?'Стая рассеялась.':'Стая побеждена.'
   if(read(F.URBAN_KIND)>=0&&game.readGame(F.JOB,-1,F.DATA_CELL)<0&&game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)<0){
     labels[F.VICTORY]='Район под контролем'
@@ -60,9 +60,10 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
     if(outcome!==F.VICTORY)reasons[outcome]+=' Пульт остался у пиратов.'
   }
   if(game.readGame(F.JOB,-1,F.DATA_CELL)>=0){
-    labels[F.VICTORY]='Данные получены'
-    reasons[F.VICTORY]='Копия готова · 100%. В порту сдайте заказ за '+game.readGame(F.JOB,-1,F.JOB_DUE)+' кр.'
-    if(outcome!==F.VICTORY)reasons[outcome]+=' Выгрузка сорвана.'
+    const raid=game.readGame(F.JOB,-1,F.JOB_KIND)===F.JOB_RAID
+    labels[F.VICTORY]=raid?'Узел связи отключён':'Данные получены'
+    reasons[F.VICTORY]=(raid?'База больше не выпускает патрули.':'Копия готова · 100%.')+' В порту сдайте заказ за '+game.readGame(F.JOB,-1,F.JOB_DUE)+' кр.'
+    if(outcome!==F.VICTORY)reasons[outcome]+=raid?' Узел связи уцелел. Заказ сорван.':' Выгрузка сорвана.'
   }
   if(game.readGame(F.JOB,-1,F.SHUTTLE_CRATE)>=0){
     labels[F.VICTORY]='Груз вывезен'
@@ -84,6 +85,14 @@ function battleReport(outcome,teams,stale,gear,pilot,roster){
   }
   if(salvageRead(F.SALVAGE_PAD)>=0)salvageDebrief(outcome,labels,reasons)
   storyAftermath(outcome,labels,reasons)
+  if(oreRead(F.ORE_ACTIVE)===1){
+    const amount=oreRead(F.ORE_AMOUNT)
+    if(outcome===F.VICTORY){
+      labels[outcome]='Иридий вывезен · '+amount+' ед.'
+      reasons[outcome]='Штольни обрушились. В столице партия стоит '+amount*oreRead(F.ORE_QUOTE)+
+        ' кр. Откройте «Рынок» → «Руда» для продажи или переработки.'
+    }else reasons[outcome]+=' Иридий остался в шахте. Координаты сохранились.'
+  }
   hullReport()
   const wreck=defendingDeck()&&!hullStatus(F.HULL_AFTER)
   if(wreck)labels[outcome]='Корабль потерян'

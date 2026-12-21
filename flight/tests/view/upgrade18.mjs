@@ -2,6 +2,7 @@
 // through the current packaged title menu. Only gameplay state is checked.
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {dock31} from './dock31.mjs'
 import assert from 'node:assert/strict'
 import {loadPage} from './packed.mjs'
 
@@ -70,7 +71,7 @@ for(const origin of [old.START_FOUNDERS,old.START_COURIERS,old.START_SETTLERS]){
     verify(pending,Number(quiet))
     assert.ok(pending.$('boardingNotice').open)
     assert.equal(pending.$('boardingApproach').hidden,!quiet)
-    pending.click('boardingStart')
+    dock31(pending.game,pending.F,id=>pending.click(id.slice(1)),pending.paint)
     assert.equal(pending.read(pending.F.INFILTRATION),Number(quiet))
     // A pending encounter enters the new field. A battle already in
     // progress must finish on the archived layout with its order intact.
@@ -114,6 +115,6 @@ for(const origin of [old.START_FOUNDERS,old.START_COURIERS,old.START_SETTLERS]){
     assert.equal(r(F.DOCKED),0)
     assert.equal(r(F.CAMPAIGN_ORIGIN),origin)
     assert.equal(game.readGame(F.JOB,-1,F.JOB_ID),job(old.JOB_ID))
-    console.log(release+' → 30 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
+    console.log(release+' → 31 origin',origin,'delivery, archive, hunt, intercept, battle, return and manual slot OK')
   }
 }

@@ -1,3 +1,4 @@
+import {signedJob31,starts31} from '../view/demand31.mjs'
 // The Wasm embedded in the packed game. Optionally supply an earlier
 // game.wasm to exercise migration of a signed contract and legacy combat.
 import assert from 'node:assert/strict'
@@ -35,11 +36,16 @@ function invalid(tail,value){
 function dock(seed,origin=F.START_FOUNDERS,port=0){
   assert.ok(game.startCampaign(seed,origin))
   act(F.SELECT,port)
-  for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)act(F.ADVANCE,3600)
+  for(let n=0;n<40&&game.readGame(F.SHIP,0,F.UNDERWAY);n++){
+    if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)return false
+    if(game.readGame(F.SHIP,0,F.PAUSED))act(F.PAUSE_FLIGHT)
+    act(F.ADVANCE,3600)
+  }
   assert.equal(read(F.DOCKED),port)
   act(F.PORT,1)
 }
-function sign(){
+function sign(archive=false){
+  if(archive)return signedJob31(game,F,F.JOB_SALVAGE)
   const id=offer(F.JOB_ID),price=offer(F.JOB_TOTAL),before=read(F.CREDITS)
   assert.ok(id>0&&price>0)
   refused(F.JOB_ORDER,F.JOB_LAND,id)
@@ -127,7 +133,7 @@ function tomorrow(){
   for(let n=0;n<20&&read(F.WORLD_DAY)===day;n++)act(F.ADVANCE,3600)
   assert.equal(read(F.WORLD_DAY),day+1)
   act(F.PORT,1)
-  const id=sign()
+  const id=sign(true)
   launch(id)
   reload()
   until(()=>!read(F.AUTOMATIC))
@@ -155,7 +161,7 @@ if(process.argv[2]){
 // A neutral encounter. The agreement is binding, but the rival still has
 // to move the pump to its own shuttle. Watch both live carriers on reload.
 dock(1)
-let id=sign()
+let id=sign(true)
 launch(id)
 assert.deepEqual(cells(),[514,674,599])
 invalid(40,5) // trust
@@ -225,7 +231,7 @@ assert.equal(hull(F.MODULE_INSTALLED,F.INFIRMARY),1)
 // Sale and fitting are alternatives. A contested extraction has a
 // different sequel. A day later the rivals attack from the first round.
 dock(1)
-id=sign()
+id=sign(true)
 launch(id)
 turn(0,1);move(554)
 turn(0,2);move(558)
@@ -283,8 +289,7 @@ refused(F.JOB_ORDER,F.JOB_CLAIM,id)
 for(const shiftFirst of [true,false]){
   dock(1)
   if(shiftFirst){
-    const shift=job(F.JOB_ID,F.JOB_SHIFT)
-    act(F.JOB_ORDER,F.JOB_ACCEPT,shift)
+    const shift=signedJob31(game,F,F.JOB_SHIFT)
     act(F.JOB_ORDER,F.JOB_LAND,shift)
     assert.ok(game.voyageAuto())
     assert.equal(read(F.OUTCOME),F.VICTORY)
@@ -294,7 +299,7 @@ for(const shiftFirst of [true,false]){
     reload()
     act(F.PORT,1)
   }
-  id=sign()
+  id=sign(true)
   launch(id)
   reload()
   assert.ok(game.voyageAuto())
@@ -302,8 +307,7 @@ for(const shiftFirst of [true,false]){
   redeem(0,false)
   claim(id)
   act(F.PORT,1)
-  const other=job(F.JOB_ID,shiftFirst?F.JOB_SHUTTLE:F.JOB_SHIFT)
-  act(F.JOB_ORDER,F.JOB_ACCEPT,other)
+  const other=signedJob31(game,F,shiftFirst?F.JOB_SHUTTLE:F.JOB_SHIFT)
   act(F.JOB_ORDER,F.JOB_LAND,other)
   reload()
   assert.equal(data()[4],57)
@@ -312,8 +316,7 @@ for(const shiftFirst of [true,false]){
 
 for(const origin of [F.START_FOUNDERS,F.START_SETTLERS]){
   let success=0,stowed=0
-  for(let seed=0;seed<100;seed++){
-    dock(seed,origin)
+  for(const seed of starts31(game,F,F.JOB_SALVAGE,n=>dock(n,origin),100)){
     if(seed===0)act(F.ARRANGE_ROLES)
     id=sign()
     launch(id)

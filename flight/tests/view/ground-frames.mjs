@@ -1,4 +1,5 @@
 import {loadPage,store} from './packed.mjs'
+import {dock31} from './dock31.mjs'
 import {renderFrame} from './render-frame.mjs'
 import assert from 'node:assert/strict'
 
@@ -18,7 +19,7 @@ function surface(id,w,h,seed=42){
     game.act(F.PAUSE_FLIGHT,0,0,0)
     game.act(F.ADVANCE,3000,0,0)
     if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
-      assert.ok(game.act(F.INTERCEPT,0,0,0))
+      dock31(game,F)
       assert.ok(game.voyageAuto())
       assert.ok(game.act(F.RETURN_CREW,0,0,0))
     }

@@ -3,6 +3,7 @@
 #include "stories.h"
 #include "roster.h"
 #include "ground.h"
+#include "reputation31.h"
 
 namespace world { struct Clock; }
 namespace orbit { struct Flight; }
@@ -54,12 +55,18 @@ constexpr int portAt(int uid){return ground::index(uid);}
 // Keep the three original daily slots and both planetary strides stable.
 constexpr int downloadOffset=1500000000,shuttleOffset=1700000000;
 constexpr int shiftOffset=1850000000,salvageOffset=2000000000,urbanOffset=2070000000;
-constexpr bool sortie(int kind){return kind>=JOB_DOWNLOAD && kind<=JOB_URBAN;}
+// Ordinary orbital commissions use <129M IDs over a full 32-bit clock.
+// Reserve one additional daily slot per orbital port, below localOffset.
+constexpr int raidOffset=200000000;
+constexpr bool baseOrder(int id){return id>raidOffset && id<=250000000;}
+constexpr bool sortie(int kind){return kind>=JOB_DOWNLOAD && kind<=JOB_RAID;}
 constexpr int sortieOffset(int kind){
+    if(kind==JOB_RAID)return raidOffset;
     return kind==JOB_URBAN ? urbanOffset : kind==JOB_SALVAGE ? salvageOffset : kind==JOB_SHIFT ? shiftOffset :
            kind==JOB_SHUTTLE ? shuttleOffset : downloadOffset;
 }
 constexpr int category(int id){
+    if(baseOrder(id))return JOB_RAID;
     return id>urbanOffset ? JOB_URBAN : id>salvageOffset ? JOB_SALVAGE : id>shiftOffset ? JOB_SHIFT :
            id>shuttleOffset ? JOB_SHUTTLE : id>downloadOffset ? JOB_DOWNLOAD : (id-1)%kinds;
 }
@@ -70,7 +77,7 @@ inline int hideout(const chart::Chart& map,int group){
     // The local port variant decides whether this base uses a warehouse
     // or a mobile hold. The offer is stable before the patrol sets out.
     for(int i:ground::bodies)
-        if(!(map.variant[i]&1) && intercept::distance(base,geography::position(map.ports[i]))<=chart::dockingRadius(map,i)+1.)
+        if((!i && !group ? geography::capitalWarehouse(map) : !(map.variant[i]&1)) && intercept::distance(base,geography::position(map.ports[i]))<=chart::dockingRadius(map,i)+1.)
             return map.uid(TILE,i);
     return -1;
 }
@@ -80,12 +87,12 @@ constexpr int localOffset=300000000,sphereOffset=600000000;
 static_assert(localOffset%kinds==0 && sphereOffset%kinds==0);
 constexpr bool legacy(int id){return id>localOffset && id<=sphereOffset;}
 constexpr int date(int id){
-    if(id>downloadOffset)return (id-1-sortieOffset(category(id)))/towns;
+    if(baseOrder(id) || id>downloadOffset)return (id-1-sortieOffset(category(id)))/towns;
     if(id>sphereOffset)return (id-1-sphereOffset)/(ground::extraTowns*kinds);
     return legacy(id) ? (id-1-localOffset)/(ground::legacyTowns*kinds) : (id-1)/(towns*kinds);
 }
 constexpr int source(int id){
-    if(id>downloadOffset)return (id-1-sortieOffset(category(id)))%towns;
+    if(baseOrder(id) || id>downloadOffset)return (id-1-sortieOffset(category(id)))%towns;
     if(id>sphereOffset)return towns+(id-1-sphereOffset)/kinds%ground::extraTowns;
     return legacy(id) ? towns+(id-1-localOffset)/kinds%ground::legacyTowns : (id-1)/kinds%towns;
 }
@@ -166,15 +173,16 @@ struct ShuttleTerms {
         rounds(o.district()<0 ? 12 : o.farDistrict() ? 32 : 24){}
 };
 struct DownloadTerms {
-    int site,risk,rounds,waves,interval,perWave,count,specialist=RAIDER_NONE;
+    int site,risk,rounds,waves,interval,perWave,count,specialist=RAIDER_NONE,posted=0;
     DownloadTerms(int area,int level):site(area),risk(level),
         rounds(2+risk),waves(risk==3 ? 3 : 2),
         interval(site==DECK ? 1 : risk==2 ? 3 : 2),
         perWave(risk==1 ? 1 : 2),count(waves*perWave){}
-    DownloadTerms(const Order& o):DownloadTerms(chart::station(localOf(o.client())) ? DECK : SURFACE,o.risk){
+    DownloadTerms(const Order& o):DownloadTerms(o.kind()==JOB_RAID || chart::station(localOf(o.client())) ? DECK : SURFACE,o.risk){
         specialist=o.specialist();
+        if(o.kind()==JOB_RAID){posted=perWave;rounds=1+risk;}
     }
-    int after(int berth) const {return interval*(berth/perWave);}
+    int after(int berth) const {return berth<=posted ? 0 : interval*((berth-posted)/perWave);}
 };
 struct Entry {
     int event=0,id=0,day=0,money=0,fame=0,change=0;
@@ -183,23 +191,27 @@ struct Entry {
         v(event);v(id);v(day);v(money);v(fame);v(change);
     }
 };
+struct Hunt { double path=-1; int ticks=-1; };
 struct Board {
+    reputation31::Ledger reputation{}; // nested v70, separate from port goodwill
     Stories stories{}; // optional trailer, outside the legacy layout
     int renown=0;
     int goodwill[allTowns]{}; // signed quarter points relative to neutral 50
     int offers[allTowns*kinds]{}; // -2 supplied, -1 closed today, else negotiation sequence
-    int raids[towns]{},shuttles[towns]{},shifts[towns]{},salvages[towns]{},streets[towns]{};
+    int raids[towns]{},shuttles[towns]{},shifts[towns]{},salvages[towns]{},streets[towns]{},assaults[towns]{};
     int salvageTrust=0,salvageCargo=0,salvageManifest=0,salvageSpent=0;
     int rescued=0,master=-1; // unique completed order, permanent employee number or workshop
     int producer() const {return rescued && master<0 ? source(rescued) : -1;}
     bool workshop(int index) const {return index>=0 && producer()==index;}
     int posted(int kind,int index) const {
+        if(kind==JOB_RAID)return assaults[index];
         return kind==JOB_URBAN ? streets[index] : kind==JOB_SALVAGE ? salvages[index] : kind==JOB_SHIFT ? shifts[index] :
                kind==JOB_SHUTTLE ? shuttles[index] : kind==JOB_DOWNLOAD ? raids[index] :
                offers[index*kinds+kind];
     }
     int& posting(int id){
         const int kind=category(id),index=source(id);
+        if(kind==JOB_RAID)return assaults[index];
         if(kind==JOB_URBAN)return streets[index];
         if(kind==JOB_SALVAGE)return salvages[index];
         if(kind==JOB_SHIFT)return shifts[index];
@@ -220,16 +232,13 @@ struct Board {
             if(i%kinds==JOB_HUNT || i%kinds==JOB_ARCHIVE){
                 int& raid=(i%kinds==JOB_HUNT ? raids : shuttles)[i/kinds];
                 int& special=(i%kinds==JOB_HUNT ? salvages : shifts)[i/kinds];
-                // The fourth nibble belongs to the city dispatch desk.
-                const bool urban=i%kinds==JOB_HUNT;
-                int street=urban ? streets[i/kinds] : 0;
+                // The fourth nibble holds a city dispatch or a base raid.
+                int& street=(i%kinds==JOB_HUNT ? streets : assaults)[i/kinds];
                 int word=4096*(street<0 ? 9 : street)+offers[i]+16*(raid<0 ? 9 : raid)+256*(special<0 ? 9 : special);
                 v(word);
                 int extra=int((unsigned(word)+1)/16);
-                if(urban){
-                    streets[i/kinds]=extra/256==9 ? -1 : extra/256;
-                    extra%=256;
-                }
+                street=extra/256==9 ? -1 : extra/256;
+                extra%=256;
                 special=extra/16==9 ? -1 : extra/16;
                 raid=extra%16==9 ? -1 : extra%16;
                 offers[i]=int((unsigned(word)+1)%16)-1;
@@ -263,8 +272,18 @@ struct Board {
     void advance(world::Clock&,const roster::Company&);
     void resolve(world::Clock&,const roster::Company&,int group,int outcome,bool localBattle=false);
     int command(world::Clock&,roster::Company&,int cmd,int a,int b,int c);
+    int readReputation(const world::Clock&,const roster::Company&,const debrief::Cargo&,int id,int key) const;
     double read(const world::Clock&,const roster::Company&,int id,int key) const;
 private:
+    struct Forecast {
+        int order=-1;
+        unsigned revision,ticks;
+        double signature;
+        int pursuit,passage;
+        Hunt trip;
+    };
+    mutable Forecast hunts[chart::routeLimit]{};
+    Hunt interception(const world::Clock&,const Order&) const;
     Order offer(const world::Clock&,const roster::Company&,int kind) const;
     void record(const world::Clock&,int event,int id,int credits=0,int fame=0,int quarters=0);
     void release(world::Clock&);

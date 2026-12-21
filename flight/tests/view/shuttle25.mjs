@@ -1,3 +1,4 @@
+import {signedJob31,starts31} from '../view/demand31.mjs'
 import {surfaceLeg30} from '../view/landing30.mjs'
 // The Wasm embedded in the packed game. Optionally supply an earlier
 // game.wasm to exercise migration of a signed contract and legacy combat.
@@ -36,11 +37,16 @@ function invalid(tail,value){
 function dock(seed,origin=F.START_FOUNDERS,port=0){
   assert.ok(game.startCampaign(seed,origin))
   act(F.SELECT,port)
-  for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)act(F.ADVANCE,3600)
+  for(let n=0;n<40&&game.readGame(F.SHIP,0,F.UNDERWAY);n++){
+    if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)return false
+    if(game.readGame(F.SHIP,0,F.PAUSED))act(F.PAUSE_FLIGHT)
+    act(F.ADVANCE,3600)
+  }
   assert.equal(read(F.DOCKED),port)
   act(F.PORT,1)
 }
-function sign(){
+function sign(archive=false){
+  if(archive)return signedJob31(game,F,F.JOB_SHUTTLE)
   const id=offer(F.JOB_ID),price=offer(F.JOB_TOTAL),before=read(F.CREDITS)
   assert.ok(id>0&&price>0)
   refused(F.JOB_ORDER,F.JOB_LAND,id)
@@ -99,25 +105,25 @@ if(process.argv[2]){
 }
 
 // Independent negotiations, rejections and the daily posting lock.
-dock(3)
+dock(7)
 const posting=offer(F.JOB_ID)
 act(F.JOB_ORDER,F.JOB_MORE,posting)
-act(F.JOB_ORDER,F.JOB_DECLINE,job(F.JOB_ID,F.JOB_ARCHIVE))
+act(F.JOB_ORDER,F.JOB_DECLINE,job(F.JOB_ID,F.JOB_HUNT))
 reload()
 act(F.PORT,1)
 assert.equal(offer(F.JOB_TALKS),1)
-assert.equal(job(F.JOB_ID,F.JOB_ARCHIVE),-1)
+assert.equal(job(F.JOB_ID,F.JOB_HUNT),-1)
 act(F.JOB_ORDER,F.JOB_DECLINE,posting)
 reload()
 act(F.PORT,1)
 assert.equal(offer(F.JOB_ID),-1)
-assert.ok(job(F.JOB_ID,F.JOB_DOWNLOAD)>0)
+assert.equal(job(F.JOB_ID,F.JOB_HUNT),-1)
 
 // A dropped case has no owner. Returning to the exact cell is necessary.
 // Viewing a different portrait cannot transfer the crate to a bystander.
 for(const recover of [false,true]){
   dock(3)
-  const before=read(F.CREDITS),id=sign(),price=job(F.JOB_TOTAL)
+  const before=read(F.CREDITS),id=sign(true),price=job(F.JOB_TOTAL)
   reload()
   act(F.PORT,1)
   launch(id)
@@ -197,7 +203,7 @@ for(const recover of [false,true]){
 // An actual kill with the settlers' ranged weapons. Clearing the site
 // does not grant the crate, the objective, an evac, or the remaining fee.
 dock(52,F.START_SETTLERS)
-const cleared=sign()
+const cleared=sign(true)
 launch(cleared)
 for(let i=0;i<200&&unit(12,F.HP)>0;i++){
   if(read(F.AUTOMATIC)||cell(12)<0||!game.act(F.ATTACK,active(),cell(12)))step()
@@ -219,7 +225,7 @@ refused(F.JOB_ORDER,F.JOB_CLAIM,cleared)
 reload()
 
 dock(3)
-const abandoned=sign()
+const abandoned=sign(true)
 launch(abandoned)
 turn(0,1)
 move(706)
@@ -240,8 +246,7 @@ reload()
 // planned step remain readable inside the v53 warehouse envelope.
 if(F.STORY_DEBT!==undefined){
   dock(4,F.START_SETTLERS)
-  const origin=job(F.JOB_ID,F.JOB_DOWNLOAD)
-  act(F.JOB_ORDER,F.JOB_ACCEPT,origin)
+  const origin=signedJob31(game,F,F.JOB_DOWNLOAD)
   surfaceLeg30(game,F)
   act(F.JOB_ORDER,F.JOB_LAND,origin)
   assert.ok(game.voyageAuto())
@@ -253,7 +258,7 @@ if(F.STORY_DEBT!==undefined){
   act(F.STORY_ORDER,F.STORY_ECHO,F.STORY_NEW,F.STORY_GIVE_UP)
   assert.equal(data()[4],61)
   act(F.ARRANGE_ROLES)
-  launch(sign())
+  launch(sign(true))
   reload()
   move(981)
   act(F.USE_PANEL,active(),982)
@@ -275,8 +280,7 @@ for(const origin of [F.START_FOUNDERS,F.START_SETTLERS]){
   for(const port of [0,2]){
     const results=[0,0,0,0],risks=new Set()
     let alive=0
-    for(let seed=0;seed<50;seed++){
-      dock(seed,origin,port)
+    for(const seed of starts31(game,F,F.JOB_SHUTTLE,n=>dock(n,origin,port),50)){
       if(!seed)act(F.ARRANGE_ROLES)
       launch(sign())
       assert.equal(read(F.SITE),port===2?F.DECK:F.SURFACE)

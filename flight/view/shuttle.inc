@@ -2,6 +2,9 @@
 // edge delineates the whole embarkation area, including reserve berths.
 struct ShuttleBay {
     int crate=int(readGame(JOB,-1,SHUTTLE_CRATE));
+    int kind=crate<0 ? -1 : int(readGame(STORY,-1,STORY_STAGE));
+    bool medical=kind==STORY_STAGE_COLD || kind==STORY_STAGE_BEDS || kind==STORY_STAGE_RESERVE;
+    int spare=medical ? int(readGame(STORY,-1,STORY_SUPPLY_EXTRA)) : -1;
     int pad=crate<0 ? -1 : int(readGame(JOB,-1,SHUTTLE_PAD));
     int owner=crate<0 ? -1 : int(readGame(JOB,-1,SHUTTLE_CARRIER));
     bool ready=crate>=0 && readGame(JOB,-1,SHUTTLE_READY)>0;
@@ -27,13 +30,17 @@ struct ShuttleBay {
                 depthBias=0;
             }else if(ready)glow(0,0,.15f,.97f,teal,38);
         }
+        if(id==spare)supplyCargo(kind,true,false,coord(id,OCCUPANT)>=0,lights,time);
         if(id!=crate || (owner>=0 && mover==owner))return;
+        if(medical)return supplyCargo(kind,false,owner>=0,coord(id,OCCUPANT)>=0,lights,time);
         const float h=owner>=0?.82f:.36f,x=owner>=0?.5f:0;
         if(lights){
             glow(x,0,h,.97f,amber,78+25*fsin(time*4));
             return;
         }
         stripe(.89f,.816f,.055f,amber);
+        if(echoCargo(kind,owner,x,h))return;
+        if(distressCargo(kind,owner,x,h,time))return;
         // Steel corners, retaining bands, black gasket and numbered seal.
         const float scale=owner>=0?.53f:.86f;
         box(x,0,h,1.26f*scale,.82f*scale,.78f*scale,0xa65424);

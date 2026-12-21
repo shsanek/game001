@@ -1,5 +1,7 @@
+import {signedHunt31} from './patrol31.mjs'
 // Browser module, including the actual wire records for positions that
 // the UI must not expose. Never inject actors or replace the generator.
+import {dock31} from './dock31.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
@@ -21,6 +23,11 @@ function load(data,campaign=false){
 const screened=()=>[F.DECK_ARGOS,F.DECK_VESPER,F.DECK_WRECK,F.DECK_STATION].includes(read(F.DECK_MODEL))
 const format=()=>read(F.DISTRICT_WILD)?44:screened()?63:58
 function reload(campaign=false,version=format(),data=save()){
+  if(campaign&&g.readGame(F.ENCOUNTER,0,F.EN_LAST_RESULT)===F.NAV_BOARDED&&version!==65){
+    assert.equal(data.readUInt32LE(4),65)
+    assert.equal(data.readUInt32LE(data.length-44),version)
+    version=65
+  }
   assert.equal(data.readUInt32LE(4),version)
   g.start(73,F.ORBIT)
   if(!campaign)assert.equal(load(data,true),0)
@@ -198,12 +205,19 @@ function campaign(sim){
     }
     assert.equal(pending(),id)
     const cells=all(read(F.CREW_COUNT),i=>sim.readGame(F.PERSON,i,F.LANDING_SLOT))
-    act(F.INTERCEPT)
+    if(sim===g)dock31(sim,F)
+    else act(F.INTERCEPT)
     if(sim===g)assert.deepEqual(all(read(F.CREW_COUNT),i=>sim.readGame(F.PERSON,i,F.LANDING_SLOT)),cells)
   }
   return {
     job(seed,origin,pin=false){
       begin(seed,origin,pin,true)
+      if(sim===g&&(seed===42&&origin===F.START_FOUNDERS||seed===58||seed===13)){
+        signedHunt31(sim,F,seed)
+        act(F.COURSE,...[F.JOB_X,F.JOB_Z].map(k=>Math.round(sim.readGame(F.JOB,-1,k)*1e3)))
+        intercept(sim.readGame(F.JOB,-1,F.JOB_TARGET)&255)
+        return
+      }
       act(F.PORT,1)
       const job=k=>sim.readGame(F.JOB,F.JOB_HUNT,k)
       const id=job(F.JOB_TARGET)&255

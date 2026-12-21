@@ -11,8 +11,7 @@
 namespace gear {
 constexpr int swapAP = 4;
 constexpr int wear(int armorBefore) { return armorBefore >= 50 ? 3 : 0; }
-// Equipment grants stop before MINE_CHIP. The union with a crew
-// technique can exceed 32 bits and travels losslessly via readGame.
+// New stock actions follow the specialist techniques above bit 32.
 constexpr unsigned long long bit(int action) { return 1ull << action; }
 constexpr bool bag(int slot) { return slot == BACKUP || slot == SPARE; }
 constexpr bool validSlot(int slot) { return slot >= MODULE && slot < SLOT_COUNT; }
@@ -66,10 +65,10 @@ struct Loadout {
     int role() const {
         return items[MODULE].condition ? gear::role(items[MODULE].kind) : ROLE_NONE;
     }
-    int actions() const {
+    itemskills::Mask actions() const {
         if (species) return bit(CONTACT) | (charges() ? bit(species == SUNCROWN && phase != WILD_RELEASE ? FOCUSED : PULSE) : 0);
         if (!items[MODULE].condition) return 0;
-        const int offered = spec(items[MODULE].kind).actions;
+        const auto offered = spec(items[MODULE].kind).actions;
         return charges() ? offered : offered & itemskills::contactMask;
     }
     unsigned long long technique(int role) const {
@@ -164,7 +163,7 @@ struct Patrol {
     // lone scouts and veteran flagships keep their original assignments.
     // Walk the mask, not the headcount, for non-contiguous formations.
     int berth=-1, local=RAIDER_NONE;
-    int choir=-1;
+    int choir=-1, sweep=-1;
     void assign(int site,unsigned mask){
         if(!specialists || !formations || count<2 || count>=9 || !mask)return;
         if(site==ASTEROID)local=RAIDER_MINER;
@@ -264,6 +263,10 @@ struct Patrol {
                 k.stats={43,50,45,57,1,5};k.speed=94;
             }
         }
+        if(id==sweep){
+            k.backup=k.module;
+            k.module=count>=9 ? MOD_BEAM : count>=5 ? MOD_SHEAR : MOD_FAN;
+        }
         if(watch){
             k.stats.health-=6;
             k.stats.will-=6;
@@ -276,6 +279,24 @@ struct Patrol {
             k.stats.rangedSkill+=4;
         }
         return k;
+    }
+    // A flanker in a district or a boarding party carries a light
+    // scatter module. Do not displace a specialist or a Choir assignment.
+    // Grant selection is deterministic and independent of roster strength.
+    void assignSweep(unsigned mask){
+        if(!specialists || !formations || choir>=0 || count<3)return;
+        for(int i=0;i<field::slots-field::crew;++i){
+            if(!(mask&(1u<<i)))continue;
+            const int id=field::crew+i;
+            if(id!=berth && member(id).role==RAIDER_FLANK){
+                sweep=id;
+                break;
+            }
+        }
+    }
+    void matchSweep(const Loadout& saved){
+        const int first=saved.items[MODULE].serial==sweep*SLOT_COUNT ? MODULE : BACKUP;
+        if(saved.items[first].kind!=member(sweep).module)sweep=-1;
     }
     // Old campaigns may already be on this field. Infer the grant from
     // both serials, even after a swap or break. The ordinary validator then
@@ -348,7 +369,7 @@ inline bool Loadout::valid(int id, bool fallen, int owner, bool traded, const Lo
         for(int i=0;i<SLOT_COUNT;++i){
             const auto& item=items[i];
             if(item.kind==EMPTY_GEAR && item.serial==-1 && !item.condition)continue;
-            if(item.serial<0 || !fits(i,item.kind) || item.condition<0 ||
+            if(item.serial==-1 || !fits(i,item.kind) || item.condition<0 ||
                item.condition>(i>=HELMET ? 0 : spec(item.kind).maximum))return false;
         }
         for(int mask=0;mask<4;++mask){

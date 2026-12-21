@@ -198,7 +198,7 @@ struct Queue {
             }
             if(!constructed(o.serial) || o.serial<=lastCell)return false;
             for(int j=0;j<i;++j)if(orders[j].type==CRAFT_CELL && orders[j].serial>=o.serial)return false;
-            auto aliases=[&](int s){return s>=Cargo::trophyBase && !Cargo::crate(s) && Cargo::number(s)==Cargo::number(o.serial);};
+            auto aliases=[&](int s){return Cargo::issuedGear(s) && !Cargo::crate(s) && Cargo::number(s)==Cargo::number(o.serial);};
             for(int j=0;j<stores.cargo.count;++j)if(aliases(stores.cargo.items[j].source))return false;
             for(int j=0;j<crew.count;++j)
                 for(auto& item:crew.members[j].kit.items)if(aliases(item.serial))return false;

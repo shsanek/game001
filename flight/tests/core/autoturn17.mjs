@@ -35,7 +35,9 @@ function verify(){
 }
 g.start(42,F.TACTICAL)
 const entry=save()
-for(const [id,ap,cmd] of [[82,0,F.END_TURN],[44,1,F.END_TURN],[29,2,F.MOVE],[43,3,F.MOVE]]){
+// Current routes leave five points at 29. At 94 and 30 the actor has
+// two points left, but only at 30 can they still move.
+for(const [id,ap,cmd] of [[82,0,F.END_TURN],[44,1,F.END_TURN],[29,5,F.MOVE],[94,2,F.END_TURN],[30,2,F.MOVE],[43,3,F.MOVE]]){
   load(entry)
   assert.ok(g.act(F.MOVE,0,id,0))
   assert.equal(unit(0,F.AP),ap)
@@ -45,7 +47,7 @@ for(const [id,ap,cmd] of [[82,0,F.END_TURN],[44,1,F.END_TURN],[29,2,F.MOVE],[43,
   assert.deepEqual(save(),bytes)
   assert.equal(option()[0],cmd)
 }
-for(const [seed,id,ap,cmd] of [[34,329,2,F.END_TURN],[42,244,2,F.MOVE],[42,215,0,F.END_TURN]]){
+for(const [seed,id,ap,cmd] of [[34,160,1,F.END_TURN],[2,279,2,F.MOVE],[1,358,0,F.END_TURN]]){
   assert.ok(g.startBattle(seed,F.SURFACE,0))
   assert.ok(g.act(F.MOVE,0,id,0))
   assert.equal(unit(0,F.AP),ap)

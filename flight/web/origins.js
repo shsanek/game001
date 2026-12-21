@@ -11,7 +11,7 @@ function titleScreen(){
   ]
   const choices=['originFounders','originCouriers','originSettlers'].map($)
   const sizes=['founderSize','courierSize','settlerSize'].map($)
-  const actions=['titleContinue','titleNew','titleTraining','titleSlots'].map($)
+  const actions=['titleContinue','titleNew','titleTraining','titleNaval','titleSlots'].map($)
   const controls=['slotLoad','slotSave','slotDelete','slotBack'].map($)
   const panel=$('slotPanel')
   let confirming=''
@@ -21,7 +21,13 @@ function titleScreen(){
   const get=k=>preview.readGame(F.GAME,0,k)
   const active=()=>!!(title.open||setup.open)
   const set=(id,value)=>$(id).textContent=value
+  const naval=sternView(overview)
   function draw(now){
+    if(naval.active){
+      naval.draw(now)
+      if(naval.encounter)saveEngagement()
+      return
+    }
     if(now!==undefined){
       if(document.hidden){stamp=undefined;return}
       if(!dirty&&(reduced||now-stamp<32))return
@@ -51,7 +57,7 @@ function titleScreen(){
     actions[0].disabled=!journey.source||wreck
     hull=journey.source?game.readGame(F.HULL,-1,F.HULL_ID):F.VESPER
     if(journey.source){
-      const where=wreck?'Корабль потерян':journey.pending()?'Бой':game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0?'Перехват':
+      const where=wreck?'Корабль потерян':engagement(F.EN_RESULT)>F.NAV_IDLE?'Бой кораблей':journey.pending()?'Бой':game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0?'Перехват':
         ground.active?names[ground.planet]:atlas.name(read(F.SYSTEM_ID))
       const report=journey.source==='Ручное сохранение'?'Ручное · ':''
       set('titleVoyage',report+labels[read(F.CAMPAIGN_ORIGIN)]+' · День '+read(F.WORLD_DAY)+' · '+where)
@@ -81,7 +87,7 @@ function titleScreen(){
       if(version){
         const info=k=>copy.readGame(F.GAME,0,k)
         const stage=copy.readGame(F.HULL,-1,F.HULL_HP)===0?'Корабль потерян':info(F.SCENARIO)===F.TACTICAL?(info(F.OUTCOME)?'Итоги боя':'Бой · Раунд '+info(F.ROUND)):
-          copy.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0?'Перехват':info(F.GROUND_PLANET)>=0?'На планете':'В космосе'
+          copy.readGame(F.ENCOUNTER,0,F.EN_RESULT)>F.NAV_IDLE?'Бой кораблей':copy.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0?'Перехват':info(F.GROUND_PLANET)>=0?'На планете':'В космосе'
         const time=[F.WORLD_HOUR,F.WORLD_MINUTE].map(k=>String(info(k)).padStart(2,'0')).join(':')
         details=labels[info(F.CAMPAIGN_ORIGIN)]+' · Мир '+info(F.WORLD_SEED)+' · v'+version+'\n'+
           'День '+info(F.WORLD_DAY)+' · '+time+' · '+stage
@@ -138,6 +144,46 @@ function titleScreen(){
     if(journey.pending())journey.resume()
     else paint()
   }
+  let checkpoint='',replaceUntil=0
+  function saveEngagement(){
+    const n=k=>game.readNaval(0,0,k)
+    const point=[n(F.NAV_RESULT),n(F.NAV_PAUSED),n(F.NAV_AUTO_ENABLED),Math.floor(n(F.NAV_SECONDS)/5)].join('/')
+    if(checkpoint!==point){
+      checkpoint=point
+      if(!journey.save())note($('voyageWarning').textContent)
+    }
+  }
+  function manualEngagement(){
+    journey.save()
+    if(journey.slots.hasManual&&performance.now()>=replaceUntil){
+      replaceUntil=performance.now()+4000
+      return 'Заменить ручной слот? Нажмите ещё раз.'
+    }
+    replaceUntil=0
+    return journey.saveManual()?'Схватка записана в ручной слот':$('voyageWarning').textContent
+  }
+  function engage(){
+    if(naval.active||!game.act(F.RESUME_NAVAL,0,0,0))return
+    if(engagement(F.EN_RESULT)===F.NAV_LIVE&&!game.readNaval(0,0,F.NAV_PAUSED))
+      game.navalOrder(F.NAV_PAUSE,1,0)
+    checkpoint=''
+    replaceUntil=0
+    document.body.classList.add('titleOpen')
+    if(!title.open)title.showModal()
+    naval.openEncounter(result=>{
+      if(!game.act(F.END_NAVAL,result,0,0))return overview()
+      exit()
+      revision=-1
+      journey.save()
+      if(read(F.SCENARIO)===F.TACTICAL)return journey.launch()
+      if(!hullStatus(F.HULL_HP))return show()
+      paint()
+      const loot=engagement(F.EN_LAST_LOOT),cost=engagement(F.EN_LAST_REPAIR)
+      note((loot>=0?'Трофей · '+itemNames[loot]+' · ':'')+'Корпус '+hullStatus(F.HULL_HP)+'/100'+
+        (cost?' · Ремонт на верфи '+cost+' кр.':'')+' · Итог в журнале')
+    },manualEngagement,journey.save)
+    saveEngagement()
+  }
   function exercise(){
     exit()
     practice=true
@@ -183,7 +229,7 @@ function titleScreen(){
       const kit=s=>preview.personItem(i,s,F.CONDITION)
       const protection='Голова '+kit(F.HELMET)+' · Корпус '+kit(F.SUIT)
       if(n<=3)portElement(detail,'small','originArmor',protection)
-      member.title=role+' · '+itemNames[preview.personItem(i,F.MODULE,F.KIND)]+' · '+protection+
+      member.title=role+' · '+productTip(products.ItemKind[preview.personItem(i,F.MODULE,F.KIND)])+' · '+protection+
         ' · Здоровье '+person(F.HP)+' · '+person(F.WAGE)+' кр. в сутки'
     }
     const keys=[F.CREDITS,F.PROVISIONS,F.REPAIR_KITS,F.MEDICINE,F.AMMUNITION]
@@ -220,6 +266,7 @@ function titleScreen(){
     draw()
   }
   function cancel(){
+    if(naval.active)return naval.close()
     if(title.open&&!panel.hidden)return overview()
     if(setup.open){
       setup.close()
@@ -241,6 +288,7 @@ function titleScreen(){
     paint()
   }
   function key(e){
+    if(naval.active)return naval.key(e)
     if(e.ctrlKey||e.altKey||e.metaKey)return
     if(e.code==='Escape'){
       e.preventDefault()
@@ -289,7 +337,8 @@ function titleScreen(){
   actions[0].onclick=resume
   actions[1].onclick=configure
   actions[2].onclick=exercise
-  actions[3].onclick=()=>slots()
+  actions[3].onclick=()=>naval.recoverDrill()||naval.start(31,F.NAV_VESPER,F.NAV_SWIFT)
+  actions[4].onclick=()=>slots()
   for(const id of ['slotLoad','slotSave','slotDelete'])$(id).onclick=()=>operate(id)
   $('slotBack').onclick=overview
   choices.forEach((b,i)=>b.onclick=()=>select(i))
@@ -299,5 +348,5 @@ function titleScreen(){
   $('keepWorld').onclick=cancel
   $('startWorld').onclick=launch
   title.oncancel=setup.oncancel=e=>{e.preventDefault();cancel()}
-  return {show,draw,key,overwrite,finishPractice,get active(){return active()},get practice(){return practice}}
+  return {naval,engage,show,draw,key,overwrite,finishPractice,get active(){return active()},get practice(){return practice}}
 }

@@ -26,9 +26,7 @@ window.uiTest=(()=>{
       update()
       paint()
     }
-    click('#dock')
-    click('#portOrders')
-    click('[data-job="'+F.JOB_SHUTTLE+'"]')
+    signedJob31(F.JOB_SHUTTLE,check,click)
     check($('portJobs').innerText.includes('Вывезти фильтры на челноке'),'Posting')
   }
   function settle(){
@@ -55,9 +53,8 @@ window.uiTest=(()=>{
   function* scenes(){
     const direct=window.packTrip==='flight'
     arrive(3)
-    const before=read(F.CREDITS)
+    const before=read(F.CREDITS)-job(F.JOB_ADVANCE)
     if(direct)yield 'posting'
-    click('.jobMain')
     const total=job(F.JOB_TOTAL),due=job(F.JOB_DUE)
     check(job(F.JOB_ACTION)===F.JOB_LAND,'Signed')
     click('.jobMain')
@@ -124,6 +121,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_SHUTTLE)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

@@ -44,6 +44,8 @@ struct DataPost {
             return;
         }
 #endif
+        if(readGame(JOB,-1,JOB_KIND)==JOB_RAID)relayMast(time,total-done);
+        else if(readGame(STORY,-1,STORY_STAGE)==STORY_STAGE_AIR)relayMast(time,done);
         // Cast pedestal, split casing, luminous screen and progress keys.
         box(0,-.65f,.14f,.80f,.37f,.28f,0x394751);
         box(0,-.65f,.49f,.50f,.24f,.62f,0x162530);

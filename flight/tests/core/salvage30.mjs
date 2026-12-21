@@ -1,3 +1,4 @@
+import {signedJob31,starts31} from '../view/demand31.mjs'
 // Browser Wasm only. Pass older game.wasm files to replay signed wrecks,
 // unfinished turns after the final kill, and already redeemed receipts.
 import assert from 'node:assert/strict'
@@ -44,7 +45,7 @@ function sign(){
 }
 function land(seed){
   dock(seed)
-  const id=sign()
+  const id=g===current?signedJob31(g,F,F.JOB_SALVAGE):sign()
   order(F.JOB_LAND)
   return id
 }
@@ -227,7 +228,7 @@ assert.equal(hold(),0)
 dock(40)
 act(F.BUY_CARGO,F.SUPPLY_COUNT+F.MOD_CORE)
 act(F.FIT_CARGO,0,F.MODULE,g.readGame(F.CARGO,0,F.SERIAL))
-sign();order(F.JOB_LAND)
+signedJob31(g,F,F.JOB_SALVAGE,F.START_FOUNDERS,true);order(F.JOB_LAND)
 move(1,0,668);turn(11,0)
 act(F.ATTACK_SKILL,0,669,F.CORE_LOCK)
 reload()
@@ -290,8 +291,7 @@ for(const pact of [true,false]){
 // translating the whole hull alone cannot satisfy the variation check.
 const variants=[new Set(),new Set(),new Set()],counts=[0,0,0],zones=[F.BAY_SICKBAY,F.BAY_DRIVE,F.BAY_CORE]
 let chased=0
-for(let seed=0;seed<60;seed++){
-  dock(seed)
+for(const seed of starts31(g,F,F.JOB_SALVAGE,dock,60)){
   const priority=job(F.SALVAGE_PRIORITY,F.JOB_SALVAGE),race=job(F.SALVAGE_RACE,F.JOB_SALVAGE)
   assert.ok(priority>=0&&priority<3&&race>=3&&race<=5)
   counts[priority]++

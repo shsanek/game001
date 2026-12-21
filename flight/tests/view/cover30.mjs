@@ -1,3 +1,4 @@
+import {signedJob31} from '../view/demand31.mjs'
 // Play through real browser commands. Cell numbers here are zero-based.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -21,6 +22,7 @@ function wreck(seed,game=g){
   assert.ok(game.act(F.SELECT,0))
   for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)assert.ok(game.act(F.ADVANCE,3600))
   assert.ok(game.act(F.PORT,1))
+  if(game===g)return assert.ok(game.act(F.JOB_ORDER,F.JOB_LAND,signedJob31(game,F,F.JOB_SALVAGE)))
   const id=game.readGame(F.JOB,F.JOB_SALVAGE,F.JOB_ID)
   for(const cmd of [F.JOB_ACCEPT,F.JOB_LAND])assert.ok(game.act(F.JOB_ORDER,cmd,id))
 }

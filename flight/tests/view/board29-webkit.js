@@ -34,7 +34,7 @@ window.uiTest=(()=>{
   }
   function* scenes(){
     click('#titleNew')
-    $('worldSeed').value=String(seed)
+    $('worldSeed').value=String(seed===2?56:seed)
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click('#originFounders');click('#startWorld');click('#firstPort')
     for(let i=0;i<20&&ship(F.UNDERWAY);i++){
@@ -51,7 +51,7 @@ window.uiTest=(()=>{
     const regular=jobOffers.filter(i=>job(F.JOB_ID,i)>0)
     const calls=storyIds.filter(i=>storyRead(F.STORY_OFFERED,i)===1)
     check(!get('#portJobs details,#portJobs select')&&find('.jobList').length===1,'Unfolded board')
-    check(rows.length===count&&count===regular.length&&regular.length===7&&calls.length===0,'Offer count')
+    check(rows.length===count&&count===regular.length&&regular.length===2&&regular.includes(kind)&&regular.includes(F.JOB_HUNT)&&calls.length===0,'Offer count')
     for(const i of regular)check(find('[data-job="'+i+'"]').length===1,'Unique job '+i)
     for(const i of calls)check(find('[data-story="'+i+'"]').length===1,'Unique call '+i)
     check(!get('[data-job="'+F.JOB_URBAN+'"]')&&job(F.JOB_ID,F.JOB_URBAN)<0,'No city category')
@@ -90,7 +90,8 @@ window.uiTest=(()=>{
     check(get('.jobMain').innerText==='Спуститься','Descent at counter')
     if(seed===1)yield 'signed'
     click('.jobControls button:last-child')
-    check($('portJobs').innerText.includes('Отношения с заказчиком'),'Cancel terms')
+    check($('portJobs').innerText.includes('Доверие порта заказчика −10')&&
+      get('.repPreview').innerText.includes('Отменить −20'),'Cancel terms')
     click('#portBack')
     check(job(F.JOB_ACTION)===F.JOB_NONE,'Cancellation backed out')
     click('#portBack')

@@ -162,7 +162,7 @@ struct Attempt {
     int elevation(const field::Board& b) const { return b.elevation(from,target); }
     int range(const field::Board& b) const {
         const int base = action(type).range, vision = b.profiles[actor].sight(actorState);
-        return (vision < base ? vision : base) + (itemskills::ranged(type) && elevation(b)>0 ? elevation(b) : 0);
+        return (vision < base ? vision : base) + (itemskills::ranged(type) && !itemskills::spread(type) && elevation(b)>0 ? elevation(b) : 0);
     }
     int distance(const field::Board& b) const { return b.distance(from,target); }
     int penalty(const field::Board& b) const { return distance(b)==1 ? itemskills::penalty(type) : 0; }
@@ -215,6 +215,7 @@ struct Attempt {
             case REASON: return reason;
             case MAX_RANGE: return range(b);
             case DISTANCE: return distance(b);
+            case EFFECT_POWER: return damage::effect(type,distance(b)).power;
             case VALUE: return event == ATTACKED ? cost.ap : 0;
             case EXTRA: return event == ATTACKED ? cost.fatigue : 0;
             case SKILL: return stats(b).skill;
@@ -303,10 +304,10 @@ inline Preview preview(const field::Board& b, int actor, int target, int ap, int
     const bool near = b.inContact(from,target);
     const auto& kit = equipped ? *equipped : gear::fixture(actor);
     const auto& module = kit.items[MODULE];
-    const int actions = kit.species ? kit.actions() : gear::spec(module.kind).actions;
+    const auto actions = kit.species ? kit.actions() : gear::spec(module.kind).actions;
     // The automatic choice is retained for AI, old replays and a direct
     // click on an opponent. A specified skill never falls through to it.
-    const int remote = actions & ~itemskills::contactMask;
+    const auto remote = actions & ~itemskills::contactMask;
     int type = requested;
     if (type == -1) {
         type = itemskills::first(remote && (!near || !(actions & itemskills::contactMask)) ? remote : actions);
@@ -316,7 +317,7 @@ inline Preview preview(const field::Board& b, int actor, int target, int ap, int
             const int sight = b.profiles[actor].sight(b.injuries[actor]);
             const int base = action(type).range;
             const int dh = b.elevation(from,target);
-            if (sight > base && b.distance(from,target) > base + (dh > 0 ? dh : 0)) ++type;
+            if (sight > base && b.distance(from,target) > base + (!itemskills::spread(type) && dh > 0 ? dh : 0)) ++type;
         }
     }
     if (!itemskills::valid(type)) return {{},{},BAD_SKILL};
@@ -327,7 +328,7 @@ inline Preview preview(const field::Board& b, int actor, int target, int ap, int
     else if (!kit.species && !module.condition) p.reason = BROKEN_MODULE;
     else if (!((actions | kit.technique(b.profiles[actor].role)) & gear::bit(type))) p.reason = BAD_SKILL;
     else if (schedule && schedule->people[actor].stunned) p.reason = BAD_ACTOR;
-    else if (drum && !itemskills::ranged(type)) p.reason = NO_PULSE;
+    else if (drum && (!itemskills::ranged(type) || itemskills::spread(type))) p.reason = NO_PULSE;
     else if (stance) {
         if (schedule && (schedule->people[actor].deflecting || schedule->people[actor].guarding))
             p.reason = ACTIVE_STANCE;
@@ -375,12 +376,40 @@ inline Preview preview(const field::Board& b, int actor, int target, int ap, int
         else if (!kit.charges()) p.reason = EMPTY_CELL;
         else if (p.attempt.distance(b) > p.attempt.range(b)) p.reason = TOO_FAR;
         else if (line == BLOCKED_LINE || (drum && line!=CLEAR_LINE)) p.reason = OBSCURED;
-        else if (movement::controllers(b,actor,from,movement::dockControl)) p.reason = ENGAGED;
+        else if (!itemskills::spread(type) && movement::controllers(b,actor,from,movement::dockControl)) p.reason = ENGAGED;
     }
     if (schedule) p.attempt.capture(b,*schedule);
     if (p.reason != READY) return p;
     const auto cost = action(p.attempt.type,b.profiles[actor].perks);
     p.reason = ap < cost.ap ? NO_AP : fatigueLeft < cost.fatigue ? TIRED : READY;
     return p;
+}
+// Exact axial dot product. The inclusive edge matters on a hex grid.
+// For 15 degrees the rational threshold lies between the same two
+// lattice rays as cos²(15°) at every distance up to four.
+inline bool inSector(const field::Board& b,const Attempt& a,int cell){
+    const int range=b.distance(a.from,cell);
+    if(range<1 || range>a.range(b))return false;
+    const int v=b.r(a.aim)-b.r(a.from), u=2*(b.q(a.aim)-b.q(a.from))+v;
+    const int y=b.r(cell)-b.r(a.from), x=2*(b.q(cell)-b.q(a.from))+y;
+    const int dot=u*x+3*v*y;
+    if(dot<=0)return false;
+    const int norm=(u*u+3*v*v)*(x*x+3*y*y);
+    const int angle=itemskills::angle(a.type);
+    return angle==120 ? 4*dot*dot>=norm : angle==60 ? 4*dot*dot>=3*norm :
+           angle==30 && 1000LL*dot*dot>=933LL*norm;
+}
+// A blocked ray is never tested. Figures and low objects screen each
+// individual ray. Every exposed figure gets exactly one independent test.
+inline bool sectorRay(const field::Board& b,const turns::Schedule& s,const Attempt& axis,
+                      int cell,Attempt& ray) {
+    if(!inSector(b,axis,cell) || b.tiles[cell].cover!=OPEN)return false;
+    field::Interference cover;
+    if(b.line(axis.from,cell,&cover)==BLOCKED_LINE)return false;
+    const int who=b.tiles[cell].occupant;
+    ray={axis.actor,axis.from,cell,cell,who,axis.type,0,cover.count,
+         axis.attackerSpirit,who<0 ? STEADY : b.spirit[who]};
+    if(who>=0)ray.capture(b,s);
+    return true;
 }
 } // namespace hit

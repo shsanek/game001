@@ -30,7 +30,7 @@ static int laneRisk(const Clock& clock,int system,Point from,Point to){
                     distance(map.routes[i].base,p)<intercept::reach(map.routes[i]) ? HUNTING : PATROLLING;
             }else if(g.state==HUNTING && (safe || distance(g.pos,p)>chart::baseRadius*terrain.sight))
                 g.state=PATROLLING;
-            g.move(map.routes[i],p,terrain,true,1/seconds);
+            g.move(map.routes[i],p,terrain,true,1/seconds,clock.jobs.reputation.pursuit());
             if(safe || distance(map.routes[i].base,p)>intercept::reach(map.routes[i]))continue;
             const double range=distance(g.pos,p);
             if(range<=(clock.bank.pressure ? 2 : 2.9))return 3;

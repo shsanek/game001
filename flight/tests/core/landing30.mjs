@@ -108,7 +108,7 @@ function sign(seed,kind){
   return {id,p,duration,risk}
 }
 const copy=F.JOB_DOWNLOAD,cargo=F.JOB_SHUTTLE
-for(const [seed,jobKind] of [[1,copy],[2,cargo],[3,copy]]){
+for(const [seed,jobKind] of [[1,copy],[56,cargo],[3,copy]]){
   const {id,p,duration,risk}=sign(seed,jobKind)
   const capital=pos(),start=read(F.WORLD_TICKS),food=read(F.PROVISIONS)
   // Interrupt a free course. The pad is still the target after a detour.

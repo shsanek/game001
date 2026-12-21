@@ -3,7 +3,15 @@ const itemNames=['Контур','Волна','Линза','Дуга','Энерг
   'Такт','Гребень','Камертон','Ядро','Вихрь','Блик','Рябь','Призма','Прилив','Нова',
   'Пыль','Роса','Туман','Лёд','Капля','Ореол','Кварц','Полюс','Венец','Зенит',
   'Марля','Лоскут','Мох','Слой','Риф','Кора','Гранит','Базальт','Монолит','Титан',
-  'Пика','Щит']
+  'Пика','Щит','Дробовик Д-1','Дробовик Д-2','Дробовик Д-3'].map((old,id)=>id===F.EMPTY_GEAR?old:products.ItemKind[id].short)
+// Keep historical labels above for atlas searches. New designs use the
+// manufacturer's index in small controls and the full name on inspection.
+const seriesLabel=card=>card.maker+' · '+card.era+' · '+card.years
+const productTip=card=>card?[card.name,seriesLabel(card),card.note].filter(Boolean).join(' · '):'Пусто'
+function fieldName(actor,kind){
+  const choir=game.readGame(F.UNIT,actor,F.FOE_ROLE)>=F.CHOIR_VOICE
+  return (choir&&products.IrtKit[kind]?.name)||itemNames[kind]
+}
 function equipmentPanel(game,F,read,$,pilot,update,dismiss){
   const button=$('equipment'),dialog=$('loadout')
   const unit=(id,key)=>game.readGame(F.UNIT,id,key)
@@ -28,12 +36,12 @@ function equipmentPanel(game,F,read,$,pilot,update,dismiss){
     const role=unit(active,F.COMBAT_ROLE)
     $('handRole').innerHTML=roleBadge(F,role)
     const wall=unit(active,F.GUARDING)
-    const tip=wall?moduleSkill(game,F,F.GUARD_WALL).effect+' до следующего хода.':roleTip(game,F,role)
+    const tip=wall?moduleSkill(game,F,F.GUARD_WALL).effect+' до следующего хода.':roleTip(game,F,role,kind)
     $('roleHint').textContent=tip
     $('moduleIcon').innerHTML=typeof itemIcon==='function'?itemIcon(kind):''
     $('moduleName').textContent=max?itemNames[kind]+' '+module(F.CONDITION)+'/'+max:'Нет модуля'
-    $('inHand').title=pilot(active)+' · В руках · '+$('moduleName').textContent+' · '+combatRole(F,role).name+' · '+
-      tip+' Сменить снаряжение (I)'
+    const detail=max?productTip(products.ItemKind[kind])+' · '+module(F.CONDITION)+'/'+max:'Нет модуля'
+    $('inHand').title=pilot(active)+' · В руках · '+detail+' · '+combatRole(F,role).name+' · '+tip+' Сменить снаряжение (I)'
     $('inHand').onclick=()=>show(active)
     const energy=role===F.ROLE_RANGED||role===F.ROLE_HYBRID
     const info=energy?(!cell(F.MAX_CONDITION)?'Нет ячейки':'Заряд '+cell(F.CONDITION)+'/'+cell(F.MAX_CONDITION)):
@@ -48,7 +56,7 @@ function equipmentPanel(game,F,read,$,pilot,update,dismiss){
       if(!(hasAction(mask,type)))return ''
       const skill=moduleSkill(game,F,type,id)
       const reach=skillRange(skill.self,skill.min,Math.min(skill.reach,unit(id,F.SIGHT_RANGE)))
-      const effect=skill.charge?(!unit(id,F.CHARGES)?'<em>Нет заряда</em>':unit(id,F.CONTROL_COUNT)?
+      const effect=skill.charge?(!unit(id,F.CHARGES)?'<em>Нет заряда</em>':unit(id,F.CONTROL_COUNT)&&!skill.angle?
         '<em>Под контролем</em>':'−'+skill.charge+' заряд'):skill.effect
       return '<span title="'+skill.hint+'"><strong>'+name+' · '+skill.ap+' ОД · +'+skill.fatigue+' уст.</strong>'+
         skillDistance(reach)+(effect?' · '+effect:'')+'</span>'
@@ -110,7 +118,8 @@ function equipmentPanel(game,F,read,$,pilot,update,dismiss){
       }
       const power=get(F.KIND)===F.POWER_CELL
       const icon=typeof itemIcon==='function'?itemIcon(get(F.KIND)):''
-      $(target).innerHTML='<div>'+icon+'<b>'+itemNames[get(F.KIND)]+'</b> · '+n+'/'+max+
+      const card=products.ItemKind[get(F.KIND)]
+      $(target).innerHTML='<div title="'+productTip(card)+'">'+icon+'<b>'+card.short+'</b> · '+n+'/'+max+
         '<span class="kitGauge"><i style="width:'+(100*n/max)+'%"></i></span>'+
         (power?'':'Нагрузка '+get(F.BURDEN))+details+'</div>'
     }
@@ -174,7 +183,7 @@ function equipmentPanel(game,F,read,$,pilot,update,dismiss){
         const value=returned?get(F.RECOVERED_CONDITION)+'/'+get(F.MAX_CONDITION):
           status===F.NO_STORAGE?'нет места':status===F.BROKEN_ITEM?'поломка':'утрата'
         if(!returned&&status!==F.NO_STORAGE&&id>=read(F.CREW_COUNT))continue
-        bundle.push('<span>'+itemNames[get(F.KIND)]+' <em>'+value+'</em></span>')
+        bundle.push('<span title="'+productTip(products.ItemKind[get(F.KIND)])+'">'+itemNames[get(F.KIND)]+' <em>'+value+'</em></span>')
       }
       if(bundle.length)items.push('<div><b>'+pilot(id)+'</b>'+bundle.join('')+'</div>')
     }

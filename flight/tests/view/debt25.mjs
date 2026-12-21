@@ -1,3 +1,4 @@
+import {dock31} from './dock31.mjs'
 // The packaged game in a fresh Wasm instance for each run. UI handlers open
 // the claim. Direct orders also try stale, remote and repeated submissions.
 import {runInNewContext} from 'node:vm'
@@ -13,7 +14,7 @@ for(const [origin,hull,sale,branch] of [
   ['Couriers','Стриж','',0],['Settlers','Аргос','',1]
 ]){
   const storage=new Map()
-  const {game:g,F,$,click,paint,snapshot,read}=loadPage(612,672,true,'',true,()=>17,storage)
+  const {game:g,F,$,click,paint,snapshot,read}=loadPage(1280,800,true,'',true,()=>17,storage)
   const id=F.STORY_DEBT,get=k=>g.readGame(F.STORY,id,k),job=(k,n=-1)=>g.readGame(F.JOB,n,k)
   const ship=k=>g.readGame(F.SHIP,0,k),own=()=>g.readGame(F.HULL,-1,F.HULL_ID)
   const act=(...args)=>assert.equal(g.act(...args),1,'order '+args)
@@ -56,6 +57,13 @@ for(const [origin,hull,sale,branch] of [
     assert.ok(ship(F.UNDERWAY))
     if(reload)load()
     for(let n=0;n<100&&ship(F.UNDERWAY);n++){
+      if(g.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+        dock31(g,F)
+        assert.ok(g.voyageAuto())
+        assert.equal(read(F.OUTCOME),F.VICTORY)
+        act(F.RETURN_CREW)
+        continue
+      }
       assert.equal(g.readGame(F.FLEET,-1,F.FLEET_PENDING),-1)
       if(ship(F.PAUSED))act(F.PAUSE_FLIGHT)
       act(F.ADVANCE,1800)
@@ -86,16 +94,16 @@ for(const [origin,hull,sale,branch] of [
   click('titleNew');click('origin'+origin);click('startWorld')
   fly(0,false)
   const initial=own()
-  if(sale==='before'){
-    buy()
-    // A closed follow-up cannot re-open when the deed changes hands.
-    play(g,F,F.STORY_ECHO)
-    act(F.STORY_ORDER,F.STORY_ECHO,F.STORY_NEW,F.STORY_GIVE_UP)
-    assert.equal(snapshot()[4],61)
-    load()
-  }
+  if(sale==='before')buy()
   assert.equal(get(F.STORY_OFFERED),0)
   play(g,F,F.STORY_DEBT)
+  if(sale==='before'){
+    // A closed follow-up cannot re-open when the deed changes hands.
+    play(g,F,F.STORY_CONVOY)
+    act(F.STORY_ORDER,F.STORY_CONVOY,F.STORY_NEW,F.STORY_GIVE_UP)
+    assert.equal(snapshot()[4],57)
+    load()
+  }
   const earned=read(F.REWARDS)
   assert.equal(get(F.STORY_OFFERED),1)
   paint();click('dock');click('portOrders')
@@ -121,7 +129,25 @@ for(const [origin,hull,sale,branch] of [
   if(sale==='during')buy()
   route()
   blocked(F.STORY_ORDER,id,F.STORY_SCAN,F.STORY_CHOOSE_A)
-  step(F.STORY_SCAN,F.STORY_CONTINUE,F.STORY_FORK)
+  blocked(F.STORY_ORDER,id,F.STORY_SCAN,F.STORY_CONTINUE)
+  assert.equal(get(F.STORY_STAGE),F.STORY_STAGE_PAPERS)
+  assert.equal(get(F.DEBT_DEADLINE),sale?5:6)
+  act(F.STORY_ORDER,id,F.STORY_SCAN,F.STORY_LAND)
+  if(origin==='Couriers'){
+    for(const to of [554,437,473]){
+      for(let n=0;n<40&&read(F.ACTIVE)!==0;n++)act(read(F.AUTOMATIC)?F.AUTO_STEP:F.END_TURN,read(F.ACTIVE))
+      act(F.MOVE,0,to)
+      act(F.JOB_ORDER,to===473?F.JOB_LIFTOFF:F.JOB_PICKUP,get(F.STORY_SOURCE))
+      if(to===437)act(F.JOB_ORDER,F.JOB_CALL,get(F.STORY_SOURCE))
+      if(to!==473)act(F.END_TURN,0)
+    }
+  }else assert.ok(g.voyageAuto())
+  assert.equal(read(F.OUTCOME),F.VICTORY)
+  act(F.RETURN_CREW)
+  assert.equal(get(F.DEBT_PROOF),2)
+  assert.equal(get(F.STORY_PHASE),F.STORY_FORK)
+  assert.equal(read(F.REWARDS),earned)
+  load()
   assert.equal(get(F.STORY_GOAL),get(F.STORY_FORK_SITE))
   blocked(F.STORY_ORDER,id,F.STORY_FORK,F.STORY_CHOOSE_B)
   route()
@@ -142,7 +168,7 @@ for(const [origin,hull,sale,branch] of [
   assert.equal(get(F.DEBT_BALANCE),0)
   const promised=get(branch?F.STORY_PAY_B:F.STORY_PAY_A)
   step(chosen,F.STORY_CONTINUE,branch?F.STORY_END_B:F.STORY_END_A)
-  if(sale==='before')assert.equal(g.readGame(F.STORY,F.STORY_ECHO,F.STORY_PHASE),F.STORY_CANCELLED)
+  if(sale==='before')assert.equal(g.readGame(F.STORY,F.STORY_CONVOY,F.STORY_PHASE),F.STORY_CANCELLED)
   assert.equal(own(),sale?F.SWIFT:initial)
   assert.equal(read(F.REWARDS),earned+promised)
   assert.equal(get(F.DEBT_BALANCE),branch?240:0)
@@ -152,7 +178,18 @@ for(const [origin,hull,sale,branch] of [
 
   // Cancelling an ordinary trip can only return its advance. The agreement
   // with the clerk is untouched until a genuine claim at the destination.
-  const ending=snapshot(),first=job(F.JOB_ID,F.JOB_DELIVERY)
+  function shipment(){
+    for(let n=0;n<20&&(job(F.JOB_ID,F.JOB_DELIVERY)<1);n++){
+      const day=read(F.WORLD_DAY)
+      act(F.PORT,0)
+      while(read(F.WORLD_DAY)===day){if(ship(F.PAUSED))act(F.PAUSE_FLIGHT);act(F.ADVANCE,1000)}
+      act(F.PORT,1)
+    }
+    assert.ok(job(F.JOB_ID,F.JOB_DELIVERY)>0)
+  }
+  const ending=snapshot()
+  shipment()
+  const first=job(F.JOB_ID,F.JOB_DELIVERY)
   act(F.JOB_ORDER,F.JOB_ACCEPT,first)
   act(F.JOB_ORDER,F.JOB_CANCEL,first)
   load()
@@ -181,6 +218,7 @@ for(const [origin,hull,sale,branch] of [
   load(ending)
   let settled=0
   for(let leg=0;leg<4;leg++){
+    shipment()
     const quote=k=>job(k,F.JOB_DELIVERY),order=quote(F.JOB_ID)
     const delta=quote(F.JOB_SETTLEMENT),advance=quote(F.JOB_ADVANCE),due=quote(F.JOB_DUE)
     const balance=get(F.DEBT_BALANCE),income=read(F.REWARDS)

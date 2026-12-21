@@ -1,3 +1,5 @@
+import {signedJob31} from './demand31.mjs'
+import {dock31} from './dock31.mjs'
 // The module embedded in the packaged game. Optional input is the Wasm
 // from campaign 22, to resume an actual old contact and in-progress deck.
 import assert from 'node:assert/strict'
@@ -29,8 +31,10 @@ function reload(bytes=snapshot()){
 }
 function reject(offset,value){
   const before=snapshot(),bytes=Buffer.from(before)
-  assert.equal(bytes[4],48)
-  bytes.writeUInt32LE(value,bytes.length-offset)
+  assert.equal(bytes[4],65)
+  const report=40
+  assert.equal(bytes.readUInt32LE(bytes.length-report-4),48)
+  bytes.writeUInt32LE(value,bytes.length-report-offset)
   let sum=2166136261
   for(const x of bytes.subarray(0,-4))sum=Math.imul(sum^x,16777619)>>>0
   bytes.writeUInt32LE(sum,bytes.length-4)
@@ -107,7 +111,7 @@ for(const seed of [11,13]){
   board(true)
   assert.equal(fleet(F.FLEET_SITE),seed===11?F.DECK:F.SURFACE)
   assert.equal(h(F.HULL_DEFENDING),0)
-  act(F.INTERCEPT)
+  dock31(g,F)
   assert.equal(r(F.INFILTRATION),seed===11?0:1)
   retreat()
   settle()
@@ -124,7 +128,7 @@ board()
 assert.equal(h(F.HULL_DEFENDING),1)
 assert.equal(h(F.HULL_SURRENDER),50)
 reload()
-act(F.INTERCEPT)
+dock31(g,F)
 assert.equal(r(F.INFILTRATION),0)
 assert.equal(h(F.HULL_AFTER),92)
 reload()
@@ -173,7 +177,7 @@ console.log('Victory 100 → 80, damaged ward, hourly upkeep, partial repairs, l
 start(19)
 act(F.INSTALL,F.INFIRMARY)
 board()
-act(F.INTERCEPT)
+dock31(g,F)
 retreat()
 settle()
 assert.equal(h(F.HULL_HP),50)
@@ -185,7 +189,7 @@ travel()
 assert.equal(fleet(F.FLEET_PENDING),1)
 assert.equal(h(F.HULL_DEFENDING),1)
 assert.equal(h(F.HULL_SURRENDER),0)
-act(F.INTERCEPT)
+dock31(g,F)
 const second=snapshot()
 reload()
 retreat()
@@ -204,10 +208,10 @@ assert.ok(h(F.HULL_HP)>0&&r(F.CAN_DEPART))
 console.log('Second defence from 50/100: loss freezes the campaign, victory leaves '+h(F.HULL_HP)+'/100')
 
 // A rout at the same threshold is final, even without ordering retreat.
-start(6)
+start(10)
 act(F.INSTALL,F.INFIRMARY)
 board()
-act(F.INTERCEPT)
+dock31(g,F)
 retreat()
 settle()
 port(0)
@@ -215,7 +219,7 @@ act(F.PORT)
 act(F.SELECT,3)
 travel()
 assert.equal(h(F.HULL_SURRENDER),0)
-act(F.INTERCEPT)
+dock31(g,F)
 assert.ok(g.voyageAuto())
 assert.equal(r(F.OUTCOME),F.DEFEAT)
 assert.equal(h(F.HULL_AFTER),0)
@@ -227,8 +231,10 @@ console.log('Loss after defeat without issuing retreat OK')
 start(2)
 for(let n=0;n<5;n++){
   if(r(F.PROVISIONS)<20&&g.readGame(F.MARKET,F.FOOD_PACK,F.CAN_BUY))act(F.BUY_CARGO,F.FOOD_PACK)
-  const id=job(F.JOB_ID,F.JOB_DELIVERY),to=job(F.JOB_TARGET,F.JOB_DELIVERY)&255
-  act(F.JOB_ORDER,F.JOB_ACCEPT,id)
+  const quote=job(F.JOB_ID,F.JOB_DELIVERY)
+  const id=quote>0?quote:signedJob31(g,F,F.JOB_DELIVERY)
+  if(quote>0)act(F.JOB_ORDER,F.JOB_ACCEPT,id)
+  const to=job(F.JOB_TARGET,-1)&255
   act(F.PORT)
   port(to)
   act(F.JOB_ORDER,F.JOB_CLAIM,id)
@@ -240,8 +246,15 @@ for(const both of [true,false]){
   reload(quarters)
   act(F.PORT,1)
   if(both)act(F.INSTALL,F.INFIRMARY)
-  board(false,6)
-  act(F.INTERCEPT)
+  // This now-distant course is a free flight, with the old waypoint
+  // rounded to map precision. No job should pay for this patrol.
+  assert.equal(job(F.JOB_ID),-1)
+  act(F.PORT)
+  act(F.COURSE,17863,-44517)
+  travel()
+  assert.equal(fleet(F.FLEET_PENDING),6)
+  assert.equal(h(F.HULL_DEFENDING),1)
+  dock31(g,F)
   retreat()
   settle()
   assert.equal(h(F.HULL_BILL),both?250:190)
@@ -284,12 +297,12 @@ if(process.argv[2]){
   const legacy=snapshot()
   board()
   const pending=snapshot()
-  act(F.INTERCEPT)
+  dock31(g,F)
   const deck=snapshot()
   g=game
   for(const saved of [pending,deck]){
     reload(saved)
-    if(saved===pending)act(F.INTERCEPT)
+    if(saved===pending)dock31(g,F)
     assert.equal(h(F.HULL_DEFENDING),0)
     retreat()
     settle()

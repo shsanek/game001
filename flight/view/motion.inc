@@ -20,12 +20,12 @@ static V turn(V a,V b,float u){
 struct Beat {
     int actor,victim,cell,type,hp,armor,remaining,kind,wear,charge,species,prey;
     bool seen,hit,critical,out,scatter,continued,stance,stunned;
-    bool drum=false;
+    bool drum=false,secondary=false,screened=false;
     int pushed=-1,stagger=0;
     V source,target,axis,side,hand;
     float t,launch,arrival;
     float since()const{return t-arrival;}
-    bool miss()const{return victim>=0&&!hit;}
+    bool miss()const{return victim>=0&&!hit&&!screened;}
     bool near()const{return !itemskills::ranged(type);}
     bool focus()const{return itemskills::mastery(type)==PERK_PRISM;}
     Color color()const{
@@ -255,6 +255,8 @@ struct Play {
             b.source=at(from);b.target=at(to);
             if(b.victim==mover)for(int j=1;j<steps;j++)if(cells[j]==to)b.target=waypoint(j);
             b.scatter=a(EVENT)==SCATTERED;
+            b.secondary=a(EVENT)==SECTOR_IMPACT;
+            b.screened=itemskills::spread(b.type)&&a(COVER_ROLL)>a(PASS_CHANCE);
             if(b.scatter){
                 // A dispersed pulse continues from the primary miss, never
                 // a second discharge. A concealed leg stays concealed.
@@ -354,7 +356,7 @@ struct Play {
                 if(actor==b.actor)g.brace=ramp(0,.29f,b.t)*ramp(.5f,.03f,hit);
                 continue;
             }
-            if(actor==b.actor&&b.seen&&!b.scatter){
+            if(actor==b.actor&&b.seen&&!b.scatter&&!b.secondary){
                 float turnIn=ramp(0,.132f,b.t)*ramp(.44f,.13f,hit);
                 look=turn(look,b.axis,turnIn);
                 float send=ramp(b.launch-.08f,b.launch+(b.near()?.093f:0),b.t);
@@ -363,6 +365,10 @@ struct Play {
                 g.send=send*recover;
                 g.type=b.type;
                 p=offset(p,look,(b.near()?.477f:.089f)*g.send-.112f*g.wind);
+                if(itemskills::spread(b.type)){
+                    const float kick=ramp(0,.063f,b.t-b.launch)*ramp(.38f,.06f,b.t-b.launch);
+                    p=offset(p,look,-(b.kind==MOD_SHEAR?.172f:.097f)*kick);
+                }
             }
             if(b.drum&&(b.stagger&(1<<actor))){
                 g.flinch=ramp(.03f,.12f,hit)*ramp(.45f,.18f,hit);

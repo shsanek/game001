@@ -155,8 +155,11 @@ assert.ok(fly(13,false))
 const scout=resume(13),home=base(13)
 const remote=(s,id)=>{
   const data=save()
-  assert.equal(data[4],46)
-  const position=data.length-8-(14-s*2-(id-13))*80
+  assert.equal(data[4],70)
+  const record=4*(1+4*F.FCT_COUNT)
+  assert.equal(data.readUInt32LE(data.length-record-4),46)
+  assert.equal(g.readGame(F.REPUTATION,F.FCT_CHOIR,F.REP_SCORE),12)
+  const position=data.length-record-8-(14-s*2-(id-13))*80
   return [data.readDoubleLE(position),data.readDoubleLE(position+8)]
 }
 const before=remote(0,13)

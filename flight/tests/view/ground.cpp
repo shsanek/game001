@@ -32,8 +32,23 @@ int main(){
         for(int i=0;i<8&&!readGame(GAME,0,CAN_DESCEND);i++){
             act(PAUSE_FLIGHT,0,0,0);
             act(ADVANCE,3000,0,0);
-            if(readGame(FLEET,-1,FLEET_PENDING)>=0){
-                assert(act(INTERCEPT,0,0,0));
+            const int contact=int(readGame(FLEET,-1,FLEET_PENDING));
+            if(contact>=0){
+                // A patrol may initiate a naval fight before landing.
+                const auto result=[](){return readGame(ENCOUNTER,0,EN_RESULT);};
+                if(result()!=NAV_LIVE){
+                    const bool radio=readGame(FLEET,contact,FLEET_BOARDING)==1;
+                    assert(act(radio?OPEN_NAVAL:INTERCEPT,0,0,0));
+                }
+                if(result()==NAV_LIVE){
+                    assert(navalOrder(NAV_PRIORITY,PW_CLOAK,0));
+                    if(!readPower(0,0,PW_CLOAK_REASON))assert(navalOrder(NAV_CLOAK,1,0));
+                    assert(navalOrder(NAV_BOARD,0,0));
+                    assert(navalOrder(NAV_PAUSE,0,0));
+                    for(int n=0;n<180&&result()==NAV_LIVE;++n)assert(navalStep(1000));
+                    assert(result()==NAV_BOARDED&&act(END_NAVAL,NAV_BOARDED,0,0));
+                }
+                assert(readGame(GAME,0,SCENARIO)==TACTICAL);
                 assert(voyageAuto());
                 assert(act(RETURN_CREW,0,0,0));
             }

@@ -10,5 +10,6 @@ enum ActionType {
     PIKE_REACH, GUARD_TOUCH, GUARD_WALL,
     // Requires the corresponding crew of a mine, dock or deck.
     MINE_CHIP, PORT_HAUL, DECK_TRIP,
-    IRT_CHORD, IRT_SNARE, IRT_BASH, ACTION_COUNT
+    IRT_CHORD, IRT_SNARE, IRT_BASH,
+    FAN_SWEEP, SHEAR_CUT, BEAM_ARC, BEAM_LANE, ACTION_COUNT
 };

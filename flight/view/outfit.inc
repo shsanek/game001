@@ -15,7 +15,7 @@ struct Outfit {
     static Outfit read(int owner,bool battle,bool applicant=false){
         auto get=battle?itemInfo:applicant?applicantItem:personItem;
         auto slot=[&](int s){
-            return GearPart{get(owner,s,KIND),get(owner,s,CONDITION),get(owner,s,MAX_CONDITION)};
+            return GearPart{int(get(owner,s,KIND)),int(get(owner,s,CONDITION)),int(get(owner,s,MAX_CONDITION))};
         };
         return {slot(HELMET),slot(SUIT),slot(MODULE),get(owner,BATTERY,CONDITION)>0};
     }

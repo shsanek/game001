@@ -16,7 +16,17 @@ window.uiTest=(()=>{
   const main=()=>click('.jobMain')
   function flight(){
     for(let i=0;i<100;i++){
-      if(journey.pending())check(ground.active&&game.act(F.AVOID),'Intercept')
+      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+        if(ground.active)check(game.act(F.AVOID),'Wildlife')
+        else{
+          update();paint();dock31(game,F,click)
+          tactical.skipEntry();paint()
+          click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
+          check(read(F.OUTCOME)===F.VICTORY,'Boarding')
+          click('#backToMap')
+        }
+        continue
+      }
       if(!ship(F.UNDERWAY)){update();paint();return}
       if(ship(F.PAUSED))game.act(F.PAUSE_FLIGHT)
       check(game.act(F.ADVANCE,1800),'Travel')
@@ -56,8 +66,8 @@ window.uiTest=(()=>{
     click('#originFounders');click('#startWorld');click('#firstPort')
     flight();click('#dock');click('#portOrders')
     check(!document.querySelector('[data-story]'),'Unsolicited follow-up')
-    click('[data-job="'+F.JOB_DOWNLOAD+'"]')
-    main()
+    click('#portBack');click('#leavePort')
+    signedJob31(F.JOB_DOWNLOAD,check,click)
     const source=job(F.JOB_ID),total=job(F.JOB_TOTAL)
     main()
     if(ground.active){
@@ -99,18 +109,26 @@ window.uiTest=(()=>{
     yield 'captured'
     click('#backToMap');click('#jobRoute')
     if(ground.active){flight();click('#jobRoute')}
-    check(echo(F.STORY_RESULT)===3&&document.querySelectorAll('.storyOption').length===2,'Fork')
+    check(echo(F.STORY_RESULT)===32&&document.querySelectorAll('.storyOption').length===2,'Fork')
     yield 'fork'
     click('.storyOption')
-    arrive();main()
+    arrive()
+    check(echo(F.STORY_STAGE)===F.STORY_STAGE_AIR,'Airwaves')
+    main();tactical.skipEntry();settle()
+    click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
+    check(read(F.OUTCOME)===F.VICTORY&&job(F.DATA_PROGRESS)===3,'Transmission')
+    click('#backToMap');click('#jobRoute')
+    check(echo(F.STORY_AIR_PERCENT)===100&&read(F.REWARDS)===total,'Full transmission')
+    main()
     check(echo(F.STORY_PHASE)===F.STORY_END_A&&read(F.REWARDS)===total+620,'Closing payment')
     yield 'paid'
     main();click('#portBack');click('#leavePort')
-    check(journey.loadManual()&&job(F.DATA_PROGRESS)===1&&echo(F.STORY_RESULT)===0,'Mid-battle reload')
+    check(journey.loadManual()&&job(F.DATA_PROGRESS)===1&&echo(F.STORY_RESULT)===31,'Mid-battle reload')
     settle()
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_DOWNLOAD)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

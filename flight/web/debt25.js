@@ -43,6 +43,10 @@ function debtScene(scene){
     scene.line='«Продано. Расчёт полный». Аренду вписал ночной писарь Вик. Архивист обводит в табеле адрес его новой смены.'
     scene.task='Найти писаря Вика'
   }
+  if(get(F.STORY_STAGE)===F.STORY_STAGE_PAPERS)return echoScene(scene)
+  if(p===F.STORY_FORK&&get(F.DEBT_PROOF)===1)scene.line=here?
+    '«Без моей подписи Рея не примет обвинение. Соглашайтесь на ссуду, и я исправлю запись».':
+    'Из воды вытащили копию. Подпись Вика размыло. С этим листом можно только договориться с писарем о ссуде.'
   if(scene.fork)scene.task='Решить судьбу писаря'
   if(p===F.STORY_LEFT||p===F.STORY_RIGHT)scene.stage=here?'Расчёт':'Возвращение'
   scene.pay=get(F.STORY_PAY_A)+' кр.'+(branch?' и ссуда '+debtLoan()+' кр.':'')
@@ -57,6 +61,7 @@ function debtAccount(){
 function debtEnd(end,branch){
   end.bill+='<br>'+(branch?'За простой '+debtRead(F.STORY_PAY_A)+' кр. · '+debtAccount():debtContact())
   if(branch)end.rumour=debtAccount()
+  if(debtRead(F.DEBT_PROOF)===1)end.text='Копию без подписи Вик подшил к делу. '+end.text
   return end
 }
 function debtPanel({panel,add,button,act,controls,help,mode,route,cancel,accept}){
@@ -69,6 +74,7 @@ function debtPanel({panel,add,button,act,controls,help,mode,route,cancel,accept}
   if(fork){
     const choices=add(panel,'div','storyFork')
     for(let i=0;i<2;++i){
+      if(i===0&&get(F.DEBT_PROOF)===1)continue
       const label=story.branches[i],effect=i?'Новый долг · '+loan+' кр.':debtContact()
       const relation=get(i?F.STORY_CHANGE_B:F.STORY_CHANGE_A),fame=get(i?F.STORY_RENOWN_B:F.STORY_RENOWN_A)
       const reward=get(i?F.STORY_PAY_B:F.STORY_PAY_A)
@@ -79,7 +85,7 @@ function debtPanel({panel,add,button,act,controls,help,mode,route,cancel,accept}
   }else{
     add(panel,'div','storyStep','<span>'+(here&&filing?'Дело о продаже · «'+debtHull()+'»':here?'Разговор с Реей':'При сдаче')+'</span><b>'+(branch?pay+loan:pay)+' кр.</b>')
     if(intro){
-      help((debtSold()?'Спор касается первого корабля. ':'Корабль остаётся у вас. ')+'Полёты и обмен на верфи разрешены. Рея обещает оплатить простой.')
+      help((debtSold()?'Спор касается первого корабля. ':'Корабль остаётся у вас. ')+'Обмен разрешён. В архиве придётся вынести дело под охраной. Промедлите, и подпись Вика пропадёт.')
       accept()
       return
     }

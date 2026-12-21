@@ -1,3 +1,4 @@
+import {dock31} from './dock31.mjs'
 import {loadPage,store} from './packed.mjs'
 import {runInNewContext} from 'node:vm'
 import {readFileSync as file} from 'node:fs'
@@ -10,7 +11,7 @@ const nodes=root=>[root,...root.children.flatMap(nodes)]
 for(const size of [[612,672],[1440,900]]){
   for(const [id,choice] of [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1],[3,0],[3,1],[3,2]]){
     store.clear()
-    const {F,game,$,click,key,advance,read,snapshot,paint}=loadPage(...size,true,'',true)
+    const {F,game,$,click,key,advance,read,snapshot,paint}=loadPage(...size,true,'',true,()=>[42,42,33,4][id])
     const story=(key,i=id)=>game.readGame(F.STORY,i,key)
     const ship=k=>game.readGame(F.SHIP,0,k)
     const rows=name=>nodes($('portJobs')).filter(e=>e.className===name)
@@ -27,10 +28,10 @@ for(const size of [[612,672],[1440,900]]){
     function fly(){
       for(let i=0;i<600;i++){
         advance(1)
-        if($('boardingNotice').open){
+        if($('boardingNotice').open||game.readGame(F.ENCOUNTER,0,F.EN_RESULT)===F.NAV_LIVE){
           if(read(F.GROUND_PLANET)>=0)click('boardingAvoid')
           else{
-            click('boardingStart')
+            dock31(game,F,id=>click(id.slice(1)),paint)
             if(!$('skipLanding').hidden)click('skipLanding')
             click('voyageAuto');click('confirmRetreat')
             assert.equal(read(F.OUTCOME),F.VICTORY)
@@ -67,12 +68,13 @@ for(const size of [[612,672],[1440,900]]){
     click('firstPort');fly();click('dock');click('portOrders')
     const offers=()=>rows('jobChoice').filter(e=>e.getAttribute('data-story')!==undefined)
     assert.equal(rows('jobList').length,1)
-    assert.equal(rows('jobList')[0].children.length,7)
+    const expected=[F.JOB_HUNT,F.JOB_DELIVERY,F.JOB_DOWNLOAD,F.JOB_SHIFT][id]
+    assert.equal(rows('jobList')[0].children.length,2)
     assert.equal(rows('jobSpecial').length,0)
-    const extras=rows('jobChoice').filter(e=>[F.JOB_SHIFT,F.JOB_SALVAGE].includes(e.getAttribute('data-job')))
-    assert.equal(extras.length,2)
-    assert.ok(extras.some(e=>e.innerHTML.includes('Вывести рабочих из цеха')))
-    assert.ok(extras.some(e=>e.innerHTML.includes('Снять детали с сухогруза')))
+    const actual=rows('jobChoice').map(row=>row.getAttribute('data-job'))
+    assert.ok(actual.includes(expected)&&actual.includes(F.JOB_HUNT))
+    for(const kind of actual)assert.ok(game.readGame(F.JOB,kind,F.JOB_NEED)>0)
+    if(expected===F.JOB_SHIFT)assert.ok(rows('jobChoice').some(e=>e.innerHTML.includes('Вывести рабочих из цеха')))
     assert.equal(offers().length,0)
     click('portBack')
     const source=play(game,F,id),earned=read(F.REWARDS)
@@ -89,7 +91,12 @@ for(const size of [[612,672],[1440,900]]){
     assert.deepEqual(snapshot(),before)
     press('jobMain')
     assert.equal(story(F.STORY_ACTIVE),id)
-    assert.equal(snapshot()[4],id===3?56:61)
+    const bytes=snapshot()
+    const naval=game.readGame(F.ENCOUNTER,0,F.EN_LAST_RESULT)
+    if(naval)assert.equal(bytes[4],65)
+    let version=naval?bytes.readUInt32LE(bytes.length-44):bytes[4]
+    if(naval&&version===48)version=bytes.readUInt32LE(bytes.length-68) // Ship damage around the contract
+    assert.equal(version,id===3?56:61)
     resume()
     press('jobCancel');click('portBack')
     assert.equal(story(F.STORY_ACTIVE),id)
@@ -97,6 +104,17 @@ for(const size of [[612,672],[1440,900]]){
     if(id===1){
       press('jobMain')
       assert.equal(read(F.TRADE_LOAD),1)
+      assert.equal(story(F.STORY_STAGE),F.STORY_STAGE_COLD)
+      assert.equal(rows("storyOption").length,0)
+      press("jobMain")
+      assert.equal(read(F.SCENARIO),F.TACTICAL)
+      if(!$("skipLanding").hidden)click("skipLanding")
+      resume()
+      click("voyageAuto");click("confirmRetreat")
+      assert.equal(read(F.OUTCOME),F.VICTORY)
+      click("backToMap");paint();click("jobRoute")
+      assert.equal(story(F.STORY_SUPPLY_COUNT),4)
+      assert.equal(read(F.REWARDS),earned)
     }
     if(id===F.STORY_ECHO){
       assert.equal(story(F.STORY_STAGE),F.STORY_STAGE_ECHO)
@@ -107,21 +125,59 @@ for(const size of [[612,672],[1440,900]]){
       click('voyageAuto');click('confirmRetreat')
       assert.equal(read(F.OUTCOME),F.VICTORY)
       click('backToMap');paint();click('jobRoute')
-      assert.equal(story(F.STORY_RESULT),3)
+      assert.equal(story(F.STORY_RESULT),32)
     }
     assert.equal(rows('storyOption').length,2)
     assert.match(rows('storyOption')[0].innerHTML,/Известность.*Отношения/)
     press('storyOption',choice===1?1:0)
     resume()
-    toGoal()
-    if(!id&&!choice){
-      press('jobMain');toGoal()
+    if(id===F.STORY_ECHO){
+      const tape=choice===1
+      if(!tape)toGoal()
+      assert.equal(story(F.STORY_STAGE),tape?F.STORY_STAGE_TAPE:F.STORY_STAGE_AIR)
+      assert.equal(story(F.STORY_HERE),1)
+      press('jobMain')
+      assert.equal(read(F.SCENARIO),F.TACTICAL)
+      if(!$('skipLanding').hidden)click('skipLanding')
+      resume()
+      click('voyageAuto');click('confirmRetreat')
+      assert.equal(read(F.OUTCOME),F.VICTORY)
+      click('backToMap');paint()
+      assert.equal(read(F.REWARDS),earned)
+      assert.equal(story(F.STORY_STAGE),F.STORY_NO_STAGE)
+      assert.equal(story(F.STORY_RESULT),tape?34:33)
+      click('jobRoute')
+      for(let leg=0;leg<16&&!read(F.PORT_OPEN);leg++){fly();click('jobRoute')}
+      assert.equal(story(F.STORY_HERE),1)
+      assert.equal(read(F.PORT_OPEN),1)
+    }else toGoal()
+    const outing=stage=>{
+      assert.equal(story(F.STORY_STAGE),stage)
+      press('jobMain')
+      assert.equal(read(F.SCENARIO),F.TACTICAL)
+      if(!$('skipLanding').hidden)click('skipLanding')
+      resume()
+      click('voyageAuto');click('confirmRetreat')
+      assert.equal(read(F.OUTCOME),F.VICTORY)
+      assert.ok(story(F.STORY_RESCUE_LOAD)>0)
+      click('backToMap');paint()
+      assert.equal(read(F.REWARDS),earned)
+      assert.equal(story(F.STORY_STAGE),F.STORY_NO_STAGE)
+      click('jobRoute')
     }
+    if(!id&&!choice){
+      outing(F.STORY_STAGE_CRASH)
+      fly()
+      if(!read(F.PORT_OPEN))click('jobRoute')
+    }
+    if(!id&&choice)assert.ok(story(F.STORY_RESCUE_LOAD)>0&&story(F.STORY_PHASE)===F.STORY_HOME_B)
+    if(id===3&&choice===1)outing(F.STORY_STAGE_PROOF)
     if(id===3&&choice!==1){
       const tape=rows('jobReceipt')[0].innerHTML.split(' · ').slice(1).reverse().join(' · ')
       const answer=rows('storyOption').findIndex(e=>e.innerHTML===tape)
       assert.ok(answer>=0)
       press('storyOption',(answer+choice)%3)
+      if(!choice){outing(F.STORY_STAGE_MINE);press('jobMain')}
     }else press('jobMain')
     assert.equal(story(F.STORY_PHASE),[F.STORY_END_A,F.STORY_END_B,F.STORY_WRONG][choice])
     assert.equal(story(F.STORY_ACTIVE),-1)

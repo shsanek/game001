@@ -73,7 +73,7 @@ function shipInventory({person,name,remember,render,prepare}){
   }
   const personal=s=>gearData(k=>get(s,k))
   function draw(item,where){
-    const title=item.cell?'Ячейка':item.title
+    const title=item.title
     const fill=item.empty?'':('<span class="condition '+(item.cell?'charged':item.amount<item.max?'worn':'')+'">'+
       '<i style="width:'+100*item.amount/item.max+'%"></i></span>')
     return itemIcon(item.kind)+'<span class="gearLabel"><small>'+where+'</small><span><b>'+title+'</b>'+

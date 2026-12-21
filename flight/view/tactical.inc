@@ -39,13 +39,17 @@ static void highlight(bool active,bool hover){
 #include "landing.inc"
 #include "staging.inc"
 #include "role-guides.inc"
+#include "echo31.inc"
 #include "download.inc"
+#include "shift26.inc"
+#include "convoy31.inc"
+#include "salt31.inc"
 #include "shuttle.inc"
+#include "mine31.inc"
 #include "salvage26.inc"
 #include "pipes.inc"
 #include "props.inc"
 #include "gallery24.inc"
-#include "shift26.inc"
 static void scene(float time,int hover,float zoom,float entry,float age,int steps,int *path,int record,const int *snapshot){
     int selected=int(readGame(GAME,0,SELECTED)),focus=int(readGame(GAME,0,ACTIVE));
     int n=int(readGame(GAME,0,TILES));
@@ -64,8 +68,11 @@ static void scene(float time,int hover,float zoom,float entry,float age,int step
     if(fieldView::district)district18::locate(play);
     const wildlife::Display signs(entry || play.mover>=0 ? -1 : selected);
     const roles::Reach reach(!entry);
+    const bool sector=!entry && !play.count && !readGame(GAME,0,OUTCOME) &&
+        actionInfo(REASON)==READY && itemskills::spread(int(actionInfo(ACTION_TYPE)));
     const DataPost terminal;
     const ShuttleBay bay;
+    const Quarry mine;
     const Breakers scrap;
     const LiftCrew shift;
     int target=focus>=0 && selected==play.cell(focus)?hover:selected;
@@ -127,6 +134,10 @@ static void scene(float time,int hover,float zoom,float entry,float age,int step
                 shift.draw(id,time,pass==1,play);
                 origin(x,z,h);
             }
+            if(!entry && mine.drill>=0){
+                origin(x,z,h);
+                mine.draw(id,time,pass==1,play.mover);
+            }
             if(!entry && bay.crate>=0){
                 origin(x,z,h);
                 bay.draw(id,time,pass==1,play.mover);
@@ -139,6 +150,20 @@ static void scene(float time,int hover,float zoom,float entry,float age,int step
             const roles::Cover cover(!entry&&actor>=0&&actor!=play.mover&&actor!=play.partner&&
                 coord(id,VISIBLE)==1&&play.cell(actor)==id?actor:-1);
             if(pass==1){
+                if(sector){
+                    const float power=coord(id,SECTOR_POWER);
+                    if(power>0){
+                        origin(x,z,h);
+                        const bool friendly=actor>=0 && readGame(UNIT,actor,SIDE)==CREW;
+                        const Color tone=friendly?0xff2828:0xff9827;
+                        const Color fill=(rgba(tone,1)&0xffffff)|(unsigned(25+.74f*power)<<24);
+                        for(int k=0;k<6;k++)if(countV+3<=MAX_VERTS){
+                            vertex({0,0,.04f},fill);
+                            vertex(corner(k,.95f,.04f),fill);
+                            vertex(corner(k+1,.95f,.04f),fill);
+                        }
+                    }
+                }
                 if(cover.wall){
                     origin(x,z,h);
                     cover.light(time);
@@ -184,7 +209,41 @@ static void scene(float time,int hover,float zoom,float entry,float age,int step
                 }
                 depthBias=0;
             }
-            if(!entry && drum<0 && coord(id,ACTION_ZONE)){
+            if(sector){
+                // Filled, connected hexes are the exact Wasm footprint.
+                // Keep a dark inner keyline over both light and dark decks.
+                const float power=coord(id,SECTOR_POWER);
+                if(power>0){
+                    origin(x,z,h);
+                    const bool friendly=actor>=0 && readGame(UNIT,actor,SIDE)==CREW;
+                    const bool screened=coord(id,SECTOR_PASS)<100;
+                    const Color tint=friendly?0xff594e:screened?0xffb05b:0xffdd84;
+                    depthBias=-.0019f;
+                    stripe(.97f,.941f,.032f,0x51331f);
+                    for(int k=0;k<6;k++){
+                        const int next=neighbor(id,k);
+                        if(next>=0&&coord(next,SECTOR_POWER)>0)continue;
+                        quad(corner(k,.982f,.044f),corner(k+1,.982f,.044f),
+                             corner(k+1,.902f,.044f),corner(k,.902f,.044f),tint);
+                    }
+                    if(actor>=0){
+                        stripe(.851f,.663f,.052f,0x362022);
+                        stripe(.826f,.691f,.058f,tint);
+                        // A red exclamation point stays over allies at risk.
+                        if(friendly){
+                            rc=rx;rs=-ry;
+                            auto bar=[&](float lo,float hi,float w,Color c){
+                                quad({-w,0,lo},{w,0,lo},{w,0,hi},{-w,0,hi},c);
+                            };
+                            bar(1.87f,2.52f,.14f,0x47161a);
+                            depthBias-=.0003f;
+                            bar(1.92f,2.04f,.072f,tint);
+                            bar(2.12f,2.47f,.072f,tint);
+                        }
+                    }
+                    depthBias=0;
+                }
+            }else if(!entry && drum<0 && coord(id,ACTION_ZONE)){
                 // Broken arcs mark reach. Occupied legal targets also get
                 // a full inner ring, distinct from the golden selection.
                 origin(x,z,h);

@@ -42,8 +42,8 @@ window.uiTest=(()=>{
     finish()
   }
   function landing(){
-    check($('boardingNotice').open&&defendingDeck(),'Briefing')
-    click('#boardingStart')
+    check(!$('boardingNotice').open&&menu.naval.encounter&&defendingDeck(),'Automatic attack')
+    dock31(game,F,click)
     tactical.skipEntry()
     paint()
     check(!$('deckState').hidden&&!read(F.INFILTRATION),'Deck readout')
@@ -78,7 +78,7 @@ window.uiTest=(()=>{
     click('.jobMain')
     click('.jobMain')
     fly()
-    check($('boardingHull').innerText.includes('лазарет'),'No warning for ward')
+    check(hullRiskDetail().includes('лазарет'),'No warning for ward')
     if(!loss)yield 'brief'
     landing()
     if(!loss)yield 'field'
@@ -127,7 +127,7 @@ window.uiTest=(()=>{
       click('#leavePort')
       action(F.SELECT,3)
       fly()
-      check($('boardingHull').innerText.includes('уничтожит корабль'),'Critical warning')
+      check(hullRisk().includes('уничтожит корабль'),'Critical warning')
       yield 'danger'
       landing()
       check($('deckFailure').innerText.includes('потеря корабля'),'Critical forecast')

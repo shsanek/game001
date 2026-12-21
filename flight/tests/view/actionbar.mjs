@@ -48,7 +48,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
     const {F,game,$,key,read,snapshot,click}=p
     const {hover,tap,leave,order,action,unit,zone,zoneCount}=controls(p)
     const before=snapshot()
-    assert.match($('moduleName').textContent,/Контур 80\/80/)
+    assert.match($('moduleName').textContent,/Карабин К-2Ш 80\/80/)
     assert.match($('orders').innerHTML,/Контакт.*Импульс/)
     hover(56)
     key('Enter')

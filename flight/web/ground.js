@@ -182,7 +182,7 @@ function surfaceChart(){
       }
     }
     padButton.hidden=padMark.hidden=true
-    const job=key=>game.readGame(F.JOB,-1,key)
+    const job=chartOrder
     if(jobUsesPad(job)&&local(job(F.JOB_CLIENT))){
       layer.append(padButton)
       layer.append(padMark)
@@ -265,7 +265,7 @@ function surfaceChart(){
     const [shipX,shipY,shipScale]=project(pos,1.42)
     $('home').classList.toggle('away',!visible([shipX,shipY]))
     const used=[[shipX,shipY,Math.max(20,shipScale*1.04)]]
-    const get=key=>game.readGame(F.JOB,-1,key)
+    const get=chartOrder
     const outbound=jobUsesPad(get)&&!get(F.JOB_RETURNING)&&local(get(F.JOB_CLIENT))
     const job=outbound?-1:get(F.JOB_GOAL)
     const goal=ship(F.GOAL_ID)
@@ -275,8 +275,9 @@ function surfaceChart(){
     const midX=W/2,midY=(top+bottom)/2
     const options=[]
     padButton.hidden=padMark.hidden=true
+    if(outbound&&!padButton.isConnected)layer.append(padButton,padMark)
     if(outbound&&get(F.JOB_ACTION)!==F.JOB_LAND){
-      const p=padPoint(get),name=urbanAreas[get(F.JOB_DISTRICT)][0]
+      const p=padPoint(get),name=oreTracking()?mineName():urbanAreas[get(F.JOB_DISTRICT)][0]
       const [x,y,z]=project(p,.34)
       const onMap=z&&x>18&&x<W-18&&y>top-14&&y<bottom+14
       if(onMap){

@@ -45,7 +45,7 @@ struct Link {
     // permits one departure, until the two craft separate. Either crew
     // can still be addressed explicitly with PURSUE.
     bool advance(Group& g,const Route& r,int id,const chart::Chart& map,Point player,
-                 double radius,bool safe,bool pursuing,bool& warn){
+                 double radius,bool safe,bool pursuing,bool& warn,int passage=0){
         if(g.state==DISBANDED)return false;
         const bool present=radius>=0;
         const double before=distance(g.pos,player);
@@ -53,7 +53,11 @@ struct Link {
         if(present && home<=scan(radius))g.known=1;
         if(!present || before>scan(radius)+2)clearance=0;
         const bool guard=hull(id)==IRT_MANTLE;
-        const bool challenge=!accepted && !clearance && !safe && present &&
+        // Scouts share a trusted call sign. Nursery guards still require
+        // their own agreement. Hostile crews close faster after a hail,
+        // never beyond sensor range and never through a prior truce.
+        const bool hail=!accepted && !clearance && !safe && (guard || passage<=0);
+        const bool challenge=hail && present &&
             home<=(guard ? 8.5 : 11.) && before<=(guard ? 8. : 7.);
         g.state=challenge ? HUNTING : PATROLLING;
         // A triangular circuit for the fast courier, a figure eight
@@ -63,7 +67,7 @@ struct Link {
         const double d=distance(g.pos,goal);
         if(d>0)g.heading=toward(g.pos,goal);
         const auto terrain=chart::terrain[chart::mediumAt(g.pos.x,g.pos.z,map)];
-        const double speed=challenge ? (guard ? 8.1 : 9.2) : (guard ? 3.2 : 4.7);
+        const double speed=challenge ? (guard ? 8.1 : 9.2)*(passage<0 ? 1.15 : 1.) : (guard ? 3.2 : 4.7);
         const double step=speed*terrain.speed/(60*(present ? pace::system : 1));
         if(d<=step){
             g.pos=goal;
@@ -75,7 +79,7 @@ struct Link {
         if(!present)return false;
         const double separation=distance(g.pos,player);
         g.visible=separation<=scan(radius);
-        if(g.visible && !safe && !g.warned && !accepted && !clearance){warn=true;g.warned=1;}
+        if(g.visible && hail && !g.warned){warn=true;g.warned=1;}
         if(separation>scan(radius)+2)g.warned=0;
         return (challenge || pursuing) && separation<=contactRadius;
     }

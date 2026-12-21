@@ -1,0 +1,54 @@
+#portJobs button.mineLink,.holdTop button.mineLink{color:#ebcbff;border-color:#c699e3a6;background:#32283f;white-space:nowrap}
+#portJobs button.mineLink:hover,.holdTop button.mineLink:hover{background:#4a3860}
+.mineBrief{padding:17px 22px;background:linear-gradient(110deg,#282339ee,#111921ef);border-left:3px solid #be99e6}
+.mineBrief h3,#oreMarket h3{font-size:22px;color:#f4dfad;margin:3px 0 9px}
+.mineBrief small{font-size:13px;color:#d4bde3}
+.mineBrief p{margin:9px 0}
+.mineBrief .oreWarning{color:#ffbf9b}
+.oreQuote{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-block:1px solid #ab8cb755;padding:9px 0}
+.oreQuote b{display:block;color:#fff0ca;font-size:17px}
+.oreCounter,.oreButtons{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:9px 0 3px}
+.oreCounter b{margin-right:auto;color:#d9bbf1}
+.oreCounter button,.oreButtons button,#oreMarket button{height:35px;border:1px solid var(--line);border-radius:3px;background:#25353c;color:#def3f0;padding:0 12px}
+#portJobs :is(.oreBuy,.oreDepart),#oreMarket .oreSell,#quarryAct{background:linear-gradient(#f7d6a3,#dcae70);color:#211811;border:1px solid #efcf91;font-weight:600}
+.oreCounter button:hover,.oreButtons button:hover,#oreMarket button:hover,#quarryPanel button:hover{filter:brightness(1.2)}
+#oreMarket{max-width:calc(100vw - 28px);background:#19202a;color:#def3f0;border:1px solid #a78b71;padding:22px}
+#oreMarket::backdrop{background:#03070aa6}
+#oreMarket .oreBack{margin-top:12px}
+#quarryPanel{position:fixed;z-index:2;left:var(--pad);top:calc(var(--pad) + var(--top) + 6px);
+  font-size:13px;line-height:1.36;display:flex;align-items:center;gap:10px;padding:7px 10px;color:#f4e9f7;
+  background:var(--panel);box-shadow:var(--rivet);border:1px solid #ac95b987;border-left:3px solid #cda0fa;border-radius:3px}
+#quarryTotal{display:block;font-size:15px;color:#e5bfff}
+#quarryHint{color:#f1cead}
+#quarryPanel button{height:35px;padding:0 10px;border-radius:3px}
+#quarryFind{color:#97ecd9;border:1px solid #69a395;background:#163033}
+#quarryMarkers{position:fixed;inset:0;pointer-events:none;z-index:1}
+#quarryMarkers span{position:absolute;transform:translate(-50%,-50%);border:1px solid currentColor;border-radius:3px;font-size:12px;
+  background:#19121aea;color:#ecac9c;font-weight:620;box-shadow:0 2px 6px #000b;padding:2px 6px;white-space:nowrap}
+#quarryMarkers .next{color:#ff855c;background:#451e13}
+#quarryMarkers #quarryDrill{color:#ffce78;background:#342415ef}
+#quarryMarkers #quarryGate{color:#7ff3d9;background:#0e302bef}
+#quarryMarkers span:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
+  transform:rotate(var(--bearing)) translateY(var(--reach,17px));border-inline:5px solid transparent;border-top:6px solid currentColor}
+.training.landing :is(#quarryPanel,#quarryMarkers){display:none}
+.training:has(#quarryPanel:not([hidden])) #latest{max-width:calc(100% - 565px)}
+@media(max-width:880px){
+  .training:has(#quarryPanel:not([hidden])) #latest{top:calc(var(--pad) + var(--top) + 63px);max-width:55%}
+  #quarryPanel{gap:6px;font-size:12px;padding:5px 7px}
+  #quarryTotal{font-size:13px}
+  #quarryPanel button{font-size:12px;padding:0 6px}
+  .jobStats:has(.mineLink){flex-wrap:wrap;gap:6px}
+}
+@media(max-width:585px){
+  #quarryPanel{top:calc(var(--pad) + var(--top)*2 + 9px);max-width:calc(100vw - 2*var(--pad));font-size:11px}
+  #quarryPanel button{height:auto;min-height:31px;max-width:82px;white-space:normal}
+  #quarryTotal{font-size:12px}
+  .training:has(#quarryPanel:not([hidden])) #latest{display:none}
+  .mineBrief{padding:10px}
+  .oreQuote b{font-size:14px}
+  .oreQuote small{font-size:12px}
+  .holdTop:has(.mineLink) b{display:none}
+}
+
+#portJobs .jobStats .mineLink{padding:0 10px;min-height:36px;font-size:14px}
+#portJobs .jobStats:has(.mineLink){gap:8px;flex-wrap:wrap}

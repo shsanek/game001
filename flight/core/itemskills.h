@@ -48,18 +48,29 @@ constexpr Profile profiles[] = {
     {MOD_GLINT,{5,18,5, 0,-4},{16,29,15,35}},
     {MOD_RIPPLE,{5,18,6,8,-3},{17,29,25,48}},
     {MOD_TICK,  {5,16,2,15,0},{0,0,0,0}},
-    {MOD_GUARD, {5,19,1, 0,0},{18,28,18,81}}
+    {MOD_GUARD, {5,19,1, 0,0},{18,28,18,81}},
+    {MOD_FAN,   {4,13,2,18,-10},{22,34,25,48}},
+    {MOD_SHEAR, {6,20,3,14, -6},{41,55,22,105}},
+    {MOD_BEAM,  {5,16,3,15, -9},{32,44,32,55}},
+    {MOD_BEAM,  {7,21,4,22, -5},{40,55,40,78}}
 };
 static_assert(sizeof(profiles)/sizeof(*profiles) == ACTION_COUNT && MINE_CHIP < 31 && ACTION_COUNT <= 53);
 constexpr bool valid(int id) { return unsigned(id) < ACTION_COUNT; }
 constexpr Profile profile(int id) { return valid(id) ? profiles[id] : Profile{}; }
+constexpr bool spread(int id) { return id>=FAN_SWEEP && id<=BEAM_LANE; }
+constexpr int angle(int id) {
+    return id==BEAM_LANE ? 30 : id==SHEAR_CUT ? 60 : spread(id) ? 120 : 0;
+}
+constexpr int falloff(int id) {
+    return id==BEAM_LANE ? 20 : id==FAN_SWEEP ? 30 : spread(id) ? 25 : 0;
+}
 // Reach and ranged are different families. Only a projector spends charge.
 constexpr bool ranged(int id) {
-    return id==PULSE || id==FOCUSED || id==DECK_TRIP || id==IRT_CHORD || (id>=GLINT_PULSE && id<=NOVA_FOCUS);
+    return spread(id) || id==PULSE || id==FOCUSED || id==DECK_TRIP || id==IRT_CHORD || (id>=GLINT_PULSE && id<=NOVA_FOCUS);
 }
 constexpr bool self(int id) { return id==WHIP_RETURN || id==GUARD_WALL; }
 constexpr bool pull(int id){return id==PORT_HAUL || id==IRT_SNARE;}
-constexpr int minimum(int id) { return self(id) ? 0 : ranged(id) || pull(id) ? 2 : 1; }
+constexpr int minimum(int id) { return self(id) ? 0 : spread(id) ? 1 : ranged(id) || pull(id) ? 2 : 1; }
 constexpr int penalty(int id) { return id==PIKE_REACH ? -15 : 0; }
 constexpr int protection(bool active,bool ally) {
     return ally ? (active ? 15 : 5) : (active ? 30 : 15);
@@ -79,21 +90,22 @@ constexpr int technique(int role) {
            role==RAIDER_ELECTRICIAN ? DECK_TRIP : role==CHOIR_VOICE ? IRT_CHORD :
            role==CHOIR_WEAVER ? IRT_SNARE : role==CHOIR_SENTINEL ? IRT_BASH : -1;
 }
-constexpr bool local(int id){return id>=MINE_CHIP && valid(id);}
+constexpr bool local(int id){return id>=MINE_CHIP && id<=IRT_BASH;}
 constexpr bool displacement(int id){return id==TICK_PUSH || pull(id);}
-constexpr int mask(int kind) {
+using Mask=unsigned long long;
+constexpr Mask mask(int kind) {
     if (kind == DUPLEX) return (1<<CONTACT) | (1<<PULSE);
-    int actions = 0;
-    for (int id=0; id<MINE_CHIP; ++id)
-        if (profiles[id].module == kind) actions |= 1<<id;
+    Mask actions = 0;
+    for (int id=0; id<ACTION_COUNT; ++id)
+        if (!local(id) && profiles[id].module == kind) actions |= 1ull<<id;
     return actions;
 }
-constexpr int contactMask = (1<<CONTACT) | mask(MOD_TICK) | mask(MOD_COMB) |
+constexpr Mask contactMask = (1<<CONTACT) | mask(MOD_TICK) | mask(MOD_COMB) |
                             mask(MOD_FORK) | mask(MOD_CORE) | mask(MOD_WHIP) |
                             mask(MOD_PIKE) | mask(MOD_GUARD);
-constexpr int first(int offered) {
-    for (int id=0; id<MINE_CHIP; ++id)
-        if (offered & (1<<id)) return id;
+constexpr int first(Mask offered) {
+    for (int id=0; id<ACTION_COUNT; ++id)
+        if (offered & (1ull<<id)) return id;
     return CONTACT;
 }
 }

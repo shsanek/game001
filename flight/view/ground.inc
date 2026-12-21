@@ -110,7 +110,8 @@ static void generate(){
     int kind=int(readGame(GAME,0,GROUND_KIND));
     unsigned world=unsigned(readGame(GAME,0,GROUND_SEED));
     const int target=int(readGame(JOB,-1,JOB_TARGET));
-    const int area=((target>>8)&255)==URBAN_PAD && readGame(JOB,-1,JOB_CLIENT)==readGame(TOWN,0,UID)
+    const bool mine=readGame(MINE,-1,ORE_TRACK)>0 && readGame(MINE,-1,ORE_SITE)==readGame(TOWN,0,UID);
+    const int area=mine ? 8 : ((target>>8)&255)==URBAN_PAD && readGame(JOB,-1,JOB_CLIENT)==readGame(TOWN,0,UID)
         ? int(readGame(JOB,-1,JOB_DISTRICT)) : -1;
     if(climate==kind&&seed==world&&padArea==area)return;
     padArea=area;
@@ -126,14 +127,15 @@ static void generate(){
         c.seed=unsigned(get(VARIANT));c.links=unsigned(get(NEIGHBORS));
     }
     if(padArea>=0){
-        pad.p={readGame(JOB,-1,JOB_PAD_X),readGame(JOB,-1,JOB_PAD_Y),readGame(JOB,-1,JOB_PAD_Z)};
+        if(mine)pad.p={readGame(MINE,-1,ORE_X),readGame(MINE,-1,ORE_Y),readGame(MINE,-1,ORE_Z)};
+        else pad.p={readGame(JOB,-1,JOB_PAD_X),readGame(JOB,-1,JOB_PAD_Y),readGame(JOB,-1,JOB_PAD_Z)};
         pad.h=maxf(.32,globe::height(seed,climate,pad.p));
     }
     terrain::reset();linkCities();scatter();
 }
 static void guide(Vec pos,Vec dir,double size,float t,int hover){
     const int goal=int(readGame(SHIP,0,GOAL_ID)),job=int(readGame(JOB,-1,JOB_GOAL));
-    const bool outbound=padArea>=0&&!readGame(JOB,-1,JOB_RETURNING);
+    const bool outbound=padArea==8||(padArea>=0&&!readGame(JOB,-1,JOB_RETURNING));
     if(outbound)padGuide(pos,dir,size);
     for(int id=0;id<towns;id++){
         auto &c=cities[id];

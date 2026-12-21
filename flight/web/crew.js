@@ -354,10 +354,10 @@ function crewScreen(){
     $('planDetail').innerHTML=moving?
       '<div><strong>'+name(slot)+'</strong>'+roleBadge(F,role)+'<b>'+
         itemNames[game.personItem(slot,F.MODULE,F.KIND)]+(range?' · '+range:'')+
-        '</b></div><p>'+roleTip(game,F,role)+'</p>':
+        '</b></div><p>'+roleTip(game,F,role,game.personItem(slot,F.MODULE,F.KIND))+'</p>':
       '<div>'+roleBadge(F,F.ROLE_GUARD)+'<span>Прикрывает соседей.</span></div>'+
       '<div>'+roleBadge(F,F.ROLE_REACH)+'<span>Действует через союзника.</span></div>'+
-      '<div>'+roleBadge(F,F.ROLE_RANGED)+'<span>Стреляет от двух гексов.</span></div>'
+      '<div>'+roleBadge(F,F.ROLE_RANGED)+'<span>Дробовик бьёт и вплотную.</span></div>'
     $('planDetail').classList.toggle('picked',moving)
   }
   function prepare(item){

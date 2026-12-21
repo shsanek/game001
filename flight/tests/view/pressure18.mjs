@@ -18,9 +18,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   key('KeyJ')
   click('dock');click('portOrders')
   assert.match(contents(),/известность 0\/30.*спрос \+20%/)
-  order('Забрать звёздный архив')
-  assert.match(contents(),/Прыжки туда и обратно.*провизии.*оклады/)
-  click('portBack')
+  assert.equal(get(F.JOB_ID,F.JOB_ARCHIVE),-1)
   for(const id of [2,0]){
     order('Доставить')
     if(id===2)assert.match(contents(),/Фитогель.*20%.*Прямой путь.*45 кр. на оклады/)
@@ -37,5 +35,11 @@ for(const [w,h] of [[612,672],[1440,900]]){
   order('Доставить')
   assert.match(contents(),/Ставка \+55%/)
   assert.deepEqual(loadPage(w,h).snapshot(),page.snapshot())
+  const archive=loadPage(w,h,true,'',false,()=>30,new Map())
+  archive.click('firstPort');archive.advance(64)
+  archive.click('dock');archive.click('portOrders')
+  const controls=()=>nodes(archive.$('portJobs'))
+  controls().find(n=>n.onclick&&n.innerHTML?.includes('Забрать звёздный архив')).onclick()
+  assert.match(controls().map(n=>n.innerHTML).join(' '),/Прыжки туда и обратно.*провизии.*оклады/)
 }
 console.log('Pressure18: journal, quote, distance, premium and upgrade verified at 612 and 1440')

@@ -12,6 +12,8 @@ static void ribs(const Facade& f){
         profile(f).band(-.75f,.205f,-.141f,.549f,abyss,.054f);
         finish(start);
     }
+    const float hulk=breaches::wall(f);
+    if(hulk>.31f && w>.72f)return breaches::broken(f,hulk,low);
     origin(p.x,p.y);rc=d.x;rs=d.y;
     int n=int(w/1.82f)+1;
     const float span=w/n;

@@ -90,11 +90,12 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     for(const id of abilityNames.keys()){
       if(!hasAction(mask,id))continue
       const skill=moduleSkill(game,F,id,actor)
+      skill.hint=fieldName(actor,game.itemInfo(actor,F.MODULE,F.KIND))+' · '+skill.hint
       const sight=unit(actor,F.SIGHT_RANGE)
       skill.range=skillRange(skill.self,skill.min,Math.min(skill.reach,sight))
       const reason=!game.itemInfo(actor,F.MODULE,F.CONDITION)?F.BROKEN_MODULE:
         skill.charge&&!unit(actor,F.CHARGES)?F.EMPTY_CELL:
-        skill.charge&&unit(actor,F.CONTROL_COUNT)?F.ENGAGED:
+        skill.charge&&!skill.angle&&unit(actor,F.CONTROL_COUNT)?F.ENGAGED:
         skill.self&&(unit(actor,F.DEFLECTING)||unit(actor,F.GUARDING))?F.ACTIVE_STANCE:F.READY
       const family=role===F.ROLE_HYBRID?(skill.charge?F.ROLE_RANGED:F.ROLE_CLOSE):role
       list.push({cmd:F.ATTACK_SKILL,...skill,reason,color:combatRole(F,family).color})
@@ -146,6 +147,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     if(focused)strip.querySelector('[data-order="'+focused+'"]')?.focus()
   }
   function describe(title,subtitle,verb,head,tail,ok=false){
+    intent.classList.remove('ownSector')
     label.innerHTML='<strong>'+title+'</strong><span>'+subtitle+'</span>'
     label.title=title+' · '+subtitle
     button.textContent=verb
@@ -273,6 +275,33 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     const charge=item?.charge?'−'+item.charge+' заряд':''
     const ok=!!ready&&pin
     describe(price,[ready&&read(F.INFILTRATION)===1?'Тревога':ok?'Цель выбрана':'',charge].filter(Boolean).join(' · '),id===F.TICK_PUSH?'Сдвинуть':'Атаковать',title,detail,ok)
+    if(ready&&item?.angle){
+      const enemies=[],friends=[]
+      for(let who=0;who<read(F.UNITS);who++){
+        const cell=unit(who,F.CELL)
+        if(cell<0||who===actor)continue
+        const power=tile(cell,F.SECTOR_POWER)
+        if(!power)continue
+        const ally=who<read(F.BATTLE_LIMIT)
+        const chance=number(tile(cell,F.SECTOR_CHANCE)),pass=tile(cell,F.SECTOR_PASS)
+        const cover=pass<100?' · проход '+pass+'%':''
+        const floor=tile(cell,F.STOREY)!==tile(dest,F.STOREY)?' · другой этаж':''
+        const label=pilot(who)+' <b>'+chance+'%</b> · мощь '+power+'%'+cover+floor
+        const warning=ally?'<em>Свои · '+label+'</em>':label
+        if(ally)friends.push(warning)
+        else if(cell===dest)enemies.unshift(warning)
+        else enemies.push(warning)
+      }
+      const danger=friends.length>0
+      const summary='<strong>'+name+' · '+item.angle+'°</strong> · Враги '+enemies.length+
+        (danger?' · <em>Свои '+friends.length+'</em>':' · Своих нет')
+      const affected=[...friends,...enemies].map(s=>'<span>'+s+'</span>').join('')
+      describe(price,charge+(read(F.INFILTRATION)===1?' · Тревога':''),danger?'Рискнуть':'Атаковать',
+        summary,'<div class="sectorList">'+affected+'</div>',ok)
+      intent.classList.toggle('ownSector',danger)
+      if(danger)button.title='В секторе свои. Выстрелить с риском для отряда (Enter)'
+      details.title+=' · Указан шанс попадания с учётом укрытия и доля мощности на этой дистанции.'
+    }
     if(ready)details.title+=' · '+combat.line(get)+' · Состояния и расчёт (S)'
     else button.title=why
     if(ok)armed={cmd:F.ATTACK_SKILL,actor,dest,id,revision:read(F.REVISION)}
@@ -298,7 +327,7 @@ function orderPanel(game,F,read,$,pilot,combat,locked,selectActive,storage,stora
     const get=game.actionInfo,reason=get(F.REASON),id=chosen?.id??get(F.ACTION_TYPE)
     const skill=choices.find(o=>o.cmd===F.ATTACK_SKILL&&o.id===id)
     const why=!tile(dest,F.VISIBLE)?'Вне обзора':reason===F.OBSCURED?'Помеха на линии':
-      reason===F.NO_PULSE?'Нужен излучатель':reason===F.NO_CONTACT?'Слишком близко':messages[reason]
+      reason===F.NO_PULSE&&skill?.angle?'Дробовик не подрывает бочки':reason===F.NO_PULSE?'Нужен излучатель':reason===F.NO_CONTACT?'Слишком близко':messages[reason]
     const allies=[],foes=[]
     let hidden=false,protectedCount=0
     for(let d=0;d<6;d++){

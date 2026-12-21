@@ -140,7 +140,7 @@ if(!args.includes('--wasm-only')){
 
 // The posted grade, pay and risk survive a new patrol season and a change
 // of crew. During a lapse the company can still take mail with no retainer.
-start(42,F.START_COURIERS)
+start(1,F.START_COURIERS)
 while(r(F.WORLD_DAY)<11){food();camp()}
 let id=job(F.JOB_ID,F.JOB_DELIVERY)
 order(F.JOB_ACCEPT,id)
@@ -227,7 +227,7 @@ for(const upgrade of (survey?[false,true]:[true]))for(const origin of [0,1,2]){
     assert.equal(r(F.HUNGER)+r(F.UNPAID),0)
     if(r(F.WORLD_DAY)>(survey?355:95))break
     const target=job(F.JOB_TARGET,1)&255
-    if(job(F.JOB_RATING,1)>1){
+    if(job(F.JOB_ID,1)<0||job(F.JOB_RATING,1)>1){
       let next=-1,time=Infinity
       for(let k=0;k<9;++k)if(k!==r(F.DOCKED)&&get(F.FORECAST,k,F.ROUTE_RISK)===1&&get(F.FORECAST,k,F.DURATION)<time){
         next=k;time=get(F.FORECAST,k,F.DURATION)

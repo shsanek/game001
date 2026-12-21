@@ -95,13 +95,13 @@ struct Journal {
         for (int i = 0; i < count; ++i) {
             const auto& c = rows[i];
             if (!c.valid() || c.allies+c.enemies>b.edges() || c.actor>=b.extent || c.source>=b.extent || c.sequence > sequence || c.round > round ||
-                c.after() != spirit[c.actor] ||
+                (c.round>=s.people[c.actor].arrival && c.after() != spirit[c.actor]) ||
                 (c.revived && !b.profiles[c.actor].perks.has(PERK_REBIRTH)) ||
                 (c.lone && !b.profiles[c.actor].perks.has(PERK_SOLITUDE)) ||
                 (c.cause == RALLIED && !b.profiles[c.source].perks.has(PERK_RALLY))) return false;
             sequence = c.sequence;
             round = c.round;
-            spirit[c.actor] = c.before;
+            if(c.round>=s.people[c.actor].arrival)spirit[c.actor] = c.before;
         }
         if (count < limit) for (int state : spirit) if (state != STEADY) return false;
         return true;

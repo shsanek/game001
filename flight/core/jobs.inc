@@ -6,6 +6,7 @@ using world::Clock;
 
 #include "route_risk.inc"
 #include "dropzone30.inc"
+#include "local31.inc"
 
 static_assert(number(~0u/world::day,allTowns*kinds-1)<downloadOffset);
 static_assert(downloadOffset+(~0u/world::day+1)*towns<shuttleOffset);
@@ -44,7 +45,7 @@ static double waypointPosition(const Clock& clock,int goal,int key){
 namespace fixture {
 constexpr int combat=1,economy=1;
 constexpr int costs[]={0,40,75,120,155,185,225,260,300,340,380,420,460};
-constexpr int resources[]={80,40,120,125,110,130,200,125};
+constexpr int resources[]={80,40,120,125,110,130,200,125,160};
 constexpr int price(int kind,double distance){
     return kind==JOB_HUNT ? 400 : kind==JOB_DELIVERY ? 100+int(distance*3) : 600;
 }
@@ -91,6 +92,7 @@ static int destination(const Clock& clock,int client,int kind,unsigned key,bool 
 
 #include "risks28.inc"
 #include "pressure.inc"
+#include "reputation31.inc"
 
 struct Terms {
     int rating=0,base=0,total=0,advance=0,attempts=0,last=0;
@@ -131,7 +133,8 @@ struct Terms {
                 position(map.ports[localOf(client)]),position(map.ports[localOf(o.target)]));
             base=fixture::price(kind,distance);
         }
-        if(kind==JOB_URBAN)base=305+90*o.urbanCount();
+        if(kind==JOB_RAID)base=340+110*rating;
+        else if(kind==JOB_URBAN)base=305+90*o.urbanCount();
         else if(kind==JOB_SHUTTLE)base=230+95*rating;
         else if(kind==JOB_SALVAGE)base=120+30*rating;
         else if(kind==JOB_SHIFT)base=240+95*rating;
@@ -162,7 +165,7 @@ struct Terms {
         }
         // Use the reputation on the signed order, even after subsequent
         // victories. The remaining payment always brings the sum to total.
-        if(clock.bank.modern && o.fame<0)advance=0;
+        if(kind==JOB_RAID || (clock.bank.modern && o.fame<0))advance=0;
     }
     int refund(const Clock& clock) const {
         const auto& bank=clock.bank;
@@ -180,9 +183,15 @@ inline SalvageTerms::SalvageTerms(const Clock& clock,const Order& o){
     race=6-o.risk;
 }
 
+#include "demand31.inc"
+#include "raid31.inc"
+
 Order Board::offer(const Clock& clock,const roster::Company& crew,int kind) const{
     const int client=clock.dockUID();
     if(client<0 || !clock.port)return {};
+    if(kind==JOB_RAID)return base31::offer(clock,crew,client);
+    if(unsigned(kind)>=JOB_URBAN || !reputation31::access(clock,client,kind))return {};
+    if(clock.bank.pressure && kind!=JOB_HUNT && !(demand31::Notices(clock,crew,client).open&(1u<<kind)))return {};
     if(sortie(kind)){
         if(kind==JOB_URBAN || !clock.bank.pressure || clock.ground.active())return {};
         const int index=portAt(client);
@@ -235,6 +244,13 @@ Order Board::offer(const Clock& clock,const roster::Company& crew,int kind) cons
             resources=Terms(clock,candidate).resources;
         }
         double preference=0;
+        if(!pace::historical){
+            auto candidate=o;
+            candidate.target=map.uid(FLEET,i);
+            const auto trip=interception(clock,candidate);
+            if(trip.ticks<0)continue;
+            preference=trip.path+double(trip.ticks)*20/world::day;
+        }
         if(varied){
             // Up to half a slot either way. Give a modest premium to
             // tougher roles within a size class, using the same profile
@@ -244,7 +260,7 @@ Order Board::offer(const Clock& clock,const roster::Company& crew,int kind) cons
             const int typical=size<=2 ? 155 : size<=8 ? 170 : size<11 ? 195 : 240;
             cost+=(clock.companyAt(i,g.mask).reward(g.mask)-size*typical)*.08;
             const double range=distance(position(map.ports[localOf(client)]),map.routes[i].base);
-            preference=range*.13+int(mix(posting^mix(i+1))%19);
+            preference+=range*.13+int(mix(posting^mix(i+1))%19);
         }
         const double delta=__builtin_fabs(resources-cost)+preference;
         if(delta<best){
@@ -263,6 +279,8 @@ void Board::record(const Clock& clock,int event,int id,int money,int fame,int qu
         change=int(clamp(balance+quarters,-200,200))-balance;
         balance+=change;
     }
+    if(id>0 && id==active.id && (event==JOB_COMPLETED || event==JOB_CANCELED || event==JOB_DONATED || event==JOB_FAILED))
+        jobEffects(clock,active,event).apply(reputation,today(clock)+1);
     renown+=fame;
     if(count<history)++count;
     for(int i=count-1;i>0;i--)log[i]=log[i-1];
@@ -283,6 +301,7 @@ void Board::advance(Clock& clock,const roster::Company&){
     for(int& terms:shifts)terms=0;
     for(int& terms:salvages)terms=0;
     for(int& terms:streets)terms=0;
+    for(int& terms:assaults)terms=0;
     for(int& terms:offers)if(terms!=freight::supplied || today(clock)%commerce::resupply==0)terms=0;
     for(int& n:goodwill)n+=(n<0)-(n>0);
     if(renown>0)renown=renown<3 ? 0 : renown-3;
@@ -290,6 +309,11 @@ void Board::advance(Clock& clock,const roster::Company&){
 
 void Board::resolve(Clock& clock,const roster::Company& crew,int group,int outcome,bool localBattle){
     stories.resolve(clock,group,outcome,crew.count>0);
+    // A ship destroyed together with its beacon still counts as a lost
+    // raider, even though its client records a failed commission.
+    if(!localBattle && !clock.ground.active() && factions::fleet(group)==FCT_RAIDERS &&
+       clock.cluster.fleet().band[group].result==VICTORY)
+        reputation.add(FCT_RAIDERS,REP_RAID,today(clock)+1);
     if(outcome==VICTORY)record(clock,JOB_WON,0,0,5);
     if(outcome==RETREATED)record(clock,JOB_WITHDREW,0,0,-15);
     if(active.id<0)return;
@@ -301,6 +325,12 @@ void Board::resolve(Clock& clock,const roster::Company& crew,int group,int outco
         release(clock);
     }else if(localBattle){
         active.returning=1;
+        if(active.kind()==JOB_RAID){
+            clock.cluster.fleet().band[localOf(active.target)].disable();
+            reputation.add(FCT_RAIDERS,REP_RAID,today(clock)+1);
+            record(clock,JOB_DISABLED,active.id);
+            return;
+        }
         record(clock,active.kind()==JOB_URBAN ? JOB_REOPENED : active.kind()==JOB_SALVAGE ? JOB_SALVAGED :
                active.kind()==JOB_SHIFT ? JOB_RESCUED : active.kind()==JOB_SHUTTLE ? JOB_EXTRACTED : JOB_COPIED,active.id);
     }else if(matched){
@@ -359,7 +389,7 @@ int Board::command(Clock& clock,roster::Company& crew,int cmd,int action,int id,
     if(action==JOB_DECLINE){
         record(clock,JOB_REFUSED,id);
     }else if(action==JOB_MORE || action==JOB_EARLY){
-        if(action==JOB_EARLY && clock.bank.modern && o.fame<0)return 0;
+        if(action==JOB_EARLY && (o.kind()==JOB_RAID || (clock.bank.modern && o.fame<0)))return 0;
         Order next=o;
         next.talks+=(action==JOB_MORE ? 1 : 2)*(sequence==0 ? 1 : sequence<3 ? 3 : 9);
         const Terms t(clock,next);
@@ -385,6 +415,13 @@ int Board::command(Clock& clock,roster::Company& crew,int cmd,int action,int id,
 }
 
 double Board::read(const Clock& clock,const roster::Company& crew,int id,int key) const{
+    if(id==-1 && key==JOB_RAID_PORT)return base31::desk(clock,crew);
+    if(id==-1 && (key==JOB_TIP_PORT || key==JOB_TIP_KIND)){
+        const int uid=clock.dockUID();
+        if(uid<0 || !clock.port || !clock.bank.pressure || active.id>=0 || stories.active()>=0)return -1;
+        const demand31::Tip tip(clock,crew,uid);
+        return key==JOB_TIP_PORT ? tip.uid : tip.kind;
+    }
     if(id==-1 && key>=JOB_GRADE && key<=JOB_SUPPLY_DAY)return freight::info(clock,crew,renown,key);
     if(key==JOB_SUPPLIED){
         int index=clock.marketIndex();
@@ -415,6 +452,17 @@ double Board::read(const Clock& clock,const roster::Company& crew,int id,int key
     }
     Order o=id==-1 ? active : offer(clock,crew,id);
     if(o.id<0)return -1;
+    if(key==JOB_NEED){
+        if(id<0 || !clock.bank.pressure)return -1;
+        if(id==JOB_RAID)return NEED_RAID;
+        return id==JOB_HUNT ? NEED_BEACON : demand31::Notices(clock,crew,o.client()).reason[id];
+    }
+    if(key>=JOB_SCOUT && key<=JOB_SCOUT_Z)
+        return id==JOB_HUNT ? base31::scan(clock,crew,o,key) : -1;
+    if(key==JOB_HUNT_TICKS || key==JOB_HUNT_DISTANCE){
+        const auto trip=interception(clock,o);
+        return key==JOB_HUNT_TICKS ? trip.ticks : trip.path;
+    }
     if(key>=JOB_PAD_DISTANCE && key<=JOB_PAD_RISK)return dropzone::forecast(clock,o,key);
     if(key>=JOB_PAD_X && key<=JOB_PAD_Z){
         if(!o.viaPad)return -1;
@@ -473,7 +521,14 @@ double Board::read(const Clock& clock,const roster::Company& crew,int id,int key
             case JOB_ACTION:if(clock.ground.active() && !o.returning)return JOB_NONE;
         }
     }
-    if(o.kind()==JOB_DOWNLOAD){
+    if(o.kind()==JOB_RAID && !o.returning){
+        if(key==JOB_ACTION)return id==-1 && base31::ready(clock,orbit::state) ? JOB_LAND : JOB_NONE;
+        if(key==JOB_X || key==JOB_Z){
+            const auto p=clock.cluster.atlas[systemOf(o.target)].map.routes[localOf(o.target)].base;
+            return key==JOB_X ? p.x : p.z;
+        }
+    }
+    if(o.kind()==JOB_DOWNLOAD || o.kind()==JOB_RAID){
         const DownloadTerms terms(o);
         switch(key){
             case JOB_SITE:return terms.site;
@@ -511,6 +566,7 @@ double Board::read(const Clock& clock,const roster::Company& crew,int id,int key
             commerce::District(clock.cluster.atlas[systemOf(o.client())].map,source(o.id)).makes;
         case JOB_NEAR:{
             if(o.kind()!=JOB_HUNT)return o.target;
+            if(id>=0 && !pace::historical)return o.client();
             const auto& map=clock.cluster.atlas[systemOf(o.target)].map;
             auto base=map.routes[localOf(o.target)].base;
             double best=1.e6;
@@ -559,10 +615,11 @@ bool Board::valid(const Clock& clock,const orbit::Flight&) const{
         if(goodwill[i] || !clock.bank.local[i].empty())return false;
         for(int k=0;k<kinds;k++)if(offers[i*kinds+k])return false;
     }
-    for(int kind=JOB_DOWNLOAD;kind<=JOB_URBAN;++kind)for(int i=0;i<towns;i++){
+    for(int kind=JOB_DOWNLOAD;kind<=JOB_RAID;++kind)for(int i=0;i<towns;i++){
         const int n=posted(kind,i);
         if(!n)continue;
         if(kind==JOB_URBAN && chart::station(i%chart::portCount))return false;
+        if(kind==JOB_RAID && n>0 && n!=1 && n!=4)return false;
         if(!clock.bank.pressure || !(clock.cluster.visited&(1u<<(i/chart::portCount))) ||
            n< -1 || n>8 || n==3 || n==6)return false;
         int id=sortieOffset(kind)+today(clock)*towns+i+1;
@@ -579,16 +636,21 @@ bool Board::valid(const Clock& clock,const orbit::Flight&) const{
     }
     for(int i=0;i<count;i++){
         const Entry& e=log[i];
-        if(unsigned(e.event)>JOB_REOPENED || e.day<1 || e.day>today(clock)+1 ||
+        if(unsigned(e.event)>JOB_DISABLED || e.day<1 || e.day>today(clock)+1 ||
            (i && e.day>log[i-1].day) || e.money<0 || e.money>100000 ||
            e.fame< -200 || e.fame>25 || e.change< -400 || e.change>60 ||
            e.id<0 || (e.id>0 && date(e.id)>=e.day))return false;
-        if((e.event==JOB_REOPENED && category(e.id)!=JOB_URBAN) ||
+        if((e.event==JOB_DISABLED && category(e.id)!=JOB_RAID) ||
+           (e.event==JOB_REOPENED && category(e.id)!=JOB_URBAN) ||
            (e.event==JOB_COPIED && category(e.id)!=JOB_DOWNLOAD) ||
            (e.event==JOB_EXTRACTED && category(e.id)!=JOB_SHUTTLE) ||
            (e.event==JOB_RESCUED && category(e.id)!=JOB_SHIFT) ||
            (e.event==JOB_SALVAGED && category(e.id)!=JOB_SALVAGE))return false;
-        if(e.id>downloadOffset){
+        if(baseOrder(e.id) && (e.event==JOB_DISABLED || e.event==JOB_COMPLETED)){
+            const int client=ground::identity(source(e.id)),i=base31::nearest(clock,client);
+            if(i<0 || !clock.cluster.local[systemOf(client)].fleet.band[i].disabled())return false;
+        }
+        if(baseOrder(e.id) || e.id>downloadOffset){
             if(!clock.bank.pressure || !(clock.cluster.visited&(1u<<(source(e.id)/chart::portCount))))return false;
         }else if(e.id>localOffset &&
            (category(e.id)==JOB_HUNT || !clock.ground.visited(ground::identity(source(e.id)))))return false;
@@ -628,7 +690,12 @@ bool Board::valid(const Clock& clock,const orbit::Flight&) const{
         }
         const int system=systemOf(a.client());
         const auto& map=clock.cluster.atlas[system].map;
-        if(sortie(a.kind())){
+        if(a.kind()==JOB_RAID){
+            if(!base31::valid(clock,a))return false;
+            int i=0;
+            while(i<count && log[i].id!=a.id)++i;
+            if(i<count && log[i].event!=(a.returning ? JOB_DISABLED : JOB_SIGNED))return false;
+        }else if(sortie(a.kind())){
             if(a.kind()==JOB_URBAN && chart::station(localOf(a.client())))return false;
             if(a.viaPad){
                 if(a.returning && !clock.ground.visited(a.client()))return false;
@@ -666,6 +733,7 @@ bool Board::valid(const Clock& clock,const orbit::Flight&) const{
     }
     for(int s=0;s<stars;s++)for(int n=0;n<clock.cluster.local[s].fleet.groups();n++){
         const auto& group=clock.cluster.local[s].fleet.band[n];
+        if(group.disabled() && !clock.bank.pressure)return false;
         if(group.contract==0){
             if(stories.band!=n || systemOf(stories.row[STORY_CONVOY].issuer)!=s)return false;
         }else if(group.contract!=-1 && (group.contract!=a.id || a.kind()!=JOB_HUNT ||

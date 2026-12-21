@@ -15,7 +15,17 @@ window.uiTest=(()=>{
   }
   function fly(){
     for(let i=0;i<80&&ship(F.UNDERWAY);i++){
-      check(game.readGame(F.FLEET,-1,F.FLEET_PENDING)<0,'Unexpected encounter')
+      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+        if(ground.active)check(game.act(F.AVOID),'Wildlife')
+        else{
+          update();paint();dock31(game,F,click)
+          tactical.skipEntry();paint()
+          click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
+          check(read(F.OUTCOME)===F.VICTORY,'Boarding')
+          click('#backToMap')
+        }
+        continue
+      }
       if(ship(F.PAUSED))check(game.act(F.PAUSE_FLIGHT,0,0,0),'Resume')
       check(game.act(F.ADVANCE,1800,0,0),'Travel')
       journey.checkpoint()
@@ -33,6 +43,19 @@ window.uiTest=(()=>{
     click('#jobRoute')
     check(read(F.PORT_OPEN),'No desk')
   }
+  function shipment(){
+    main()
+    for(let n=0;n<12&&game.readGame(F.JOB,F.JOB_DELIVERY,F.JOB_ID)<1;n++){
+      click('#portBack');click('#leavePort')
+      const day=read(F.WORLD_DAY)
+      while(read(F.WORLD_DAY)===day){
+        if(ship(F.PAUSED))check(game.act(F.PAUSE_FLIGHT),'Wait for posting')
+        check(game.act(F.ADVANCE,1000),'Next day')
+      }
+      journey.save();update();paint();click('#dock');click('#portOrders')
+    }
+    click('[data-job="'+F.JOB_DELIVERY+'"]')
+  }
   function* scenes(){
     click('#titleNew')
     $('worldSeed').value='17'
@@ -49,12 +72,15 @@ window.uiTest=(()=>{
     check(body().includes('Долг за «Веспер»'),'Wrong hull')
     yield 'claim'
     main();leg()
-    check(body().includes('Вскрыть подлинник'),'Archive')
+    check(body().includes('Войти в архив')&&get(F.STORY_STAGE)===F.STORY_STAGE_PAPERS,'Archive')
     yield 'archive'
-    main()
-    check(body().includes('Расчёт полный')&&body().includes('Вика'),'Evidence')
+    main();tactical.skipEntry();paint()
+    click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
+    check(read(F.OUTCOME)===F.VICTORY&&$('outcomeSummary').innerText.includes('Подпись'),'Evidence')
     yield 'evidence'
-    leg()
+    click('#backToMap')
+    check(get(F.DEBT_PROOF)===2&&read(F.REWARDS)===baseline,'Original')
+    click('#jobRoute');fly();click('#jobRoute')
     check(get(F.STORY_PHASE)===F.STORY_FORK&&journey.saveManual(),'Store fork')
     check(body().includes('240 кр.')&&body().includes('+60 кр.'),'Both terms')
     yield 'clerk'
@@ -62,8 +88,7 @@ window.uiTest=(()=>{
     leg();main()
     check(get(F.STORY_PHASE)===F.STORY_END_A&&read(F.REWARDS)===baseline+80,'Port contact')
     yield 'contact'
-    main()
-    click('[data-job="'+F.JOB_DELIVERY+'"]')
+    shipment()
     check(body().includes('доплата Реи'),'Repeat offer')
     yield 'bonus'
     click('#portBack');click('#portBack');click('#leavePort')
@@ -73,7 +98,7 @@ window.uiTest=(()=>{
     leg();main()
     check(get(F.DEBT_BALANCE)===240&&read(F.REWARDS)===baseline+320,'New loan')
     yield 'loan'
-    main();click('[data-job="'+F.JOB_DELIVERY+'"]');main()
+    shipment();main()
     check(job(F.JOB_KIND)===F.JOB_DELIVERY&&get(F.DEBT_BALANCE)===240,'Loan touched at signing')
     leg()
     const due=job(F.JOB_DUE),before=read(F.REWARDS)

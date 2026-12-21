@@ -1,3 +1,4 @@
+import {signedJob31,starts31} from '../view/demand31.mjs'
 import {surfaceLeg30} from '../view/landing30.mjs'
 // The same standalone Wasm as in WebKit. Optional arguments point at
 // earlier releases' game.wasm files. No forced victories or edits to play.
@@ -39,11 +40,16 @@ function invalid(tail,value){
 function dock(seed,origin=F.START_FOUNDERS,port=0){
   assert.ok(game.startCampaign(seed,origin))
   act(F.SELECT,port)
-  for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)act(F.ADVANCE,3600)
+  for(let n=0;n<40&&game.readGame(F.SHIP,0,F.UNDERWAY);n++){
+    if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)return false
+    if(game.readGame(F.SHIP,0,F.PAUSED))act(F.PAUSE_FLIGHT)
+    act(F.ADVANCE,3600)
+  }
   assert.equal(read(F.DOCKED),port)
   act(F.PORT,1)
 }
-function sign(){
+function sign(archive=false){
+  if(archive)return signedJob31(game,F,F.JOB_SHIFT)
   const id=offer(F.JOB_ID),price=offer(F.JOB_TOTAL),before=read(F.CREDITS)
   assert.ok(id>0&&price>0)
   refused(F.JOB_ORDER,F.JOB_LAND,id)
@@ -122,24 +128,24 @@ for(const path of process.argv.slice(2)){
 // Negotiating and rejecting the shift preserves every other slot.
 dock(1,F.START_FOUNDERS,2)
 assert.equal(offer(F.JOB_ID),-1)
-dock(1)
+dock(4)
 const posting=offer(F.JOB_ID)
 act(F.JOB_ORDER,F.JOB_MORE,posting)
-act(F.JOB_ORDER,F.JOB_DECLINE,job(F.JOB_ID,F.JOB_SHUTTLE))
+act(F.JOB_ORDER,F.JOB_DECLINE,job(F.JOB_ID,F.JOB_HUNT))
 reload()
 act(F.PORT,1)
 assert.equal(offer(F.JOB_TALKS),1)
-assert.equal(job(F.JOB_ID,F.JOB_SHUTTLE),-1)
+assert.equal(job(F.JOB_ID,F.JOB_HUNT),-1)
 act(F.JOB_ORDER,F.JOB_DECLINE,posting)
 reload()
 act(F.PORT,1)
 assert.equal(offer(F.JOB_ID),-1)
-assert.ok(job(F.JOB_ID,F.JOB_DOWNLOAD)>0)
+assert.equal(job(F.JOB_ID,F.JOB_HUNT),-1)
 
 // A full manual run. A selected cell or camera cut alone cannot operate
 // either switch. Turning back leaves the group at the handoff point.
 dock(1)
-const before=read(F.CREDITS),order=sign(),price=job(F.JOB_TOTAL),town=job(F.JOB_CLIENT)
+const before=read(F.CREDITS),order=sign(true),price=job(F.JOB_TOTAL),town=job(F.JOB_CLIENT)
 reload()
 act(F.PORT,1)
 launch(order)
@@ -234,8 +240,7 @@ for(const hire of [true,false]){
   }
   // Another local mission can wrap either long-term consequence.
   act(F.PORT,1)
-  const next=job(F.JOB_ID,F.JOB_SHUTTLE)
-  act(F.JOB_ORDER,F.JOB_ACCEPT,next)
+  const next=signedJob31(game,F,F.JOB_SHUTTLE)
   surfaceLeg30(game,F)
   act(F.JOB_ORDER,F.JOB_LAND,next)
   reload()
@@ -246,7 +251,7 @@ console.log('Different floors, escort, extraction under fire, hire, workshop, pu
 
 // Defeating the only raider leaves the real objective outstanding.
 dock(4,F.START_SETTLERS)
-launch(sign())
+launch(sign(true))
 assert.equal(job(F.JOB_SIZE),1)
 for(let n=0;n<150&&unit(12,F.HP)>0;n++){
   if(read(F.AUTOMATIC)||cell(12)<0||!game.act(F.ATTACK,active(),cell(12)))step()
@@ -275,8 +280,7 @@ const maps=new Set()
 for(const origin of [F.START_FOUNDERS,F.START_COURIERS,F.START_SETTLERS]){
   let won=0,underFire=0
   const trials=Number(process.env.SHIFT_WORLDS||50)
-  for(let seed=0;seed<trials;seed++){
-    dock(seed,origin)
+  for(const seed of starts31(game,F,F.JOB_SHIFT,n=>dock(n,origin),trials)){
     launch(sign())
     maps.add([read(F.LOCATION),job(F.SHIFT_LOWER),job(F.SHIFT_EXIT)].join('/'))
     reload()

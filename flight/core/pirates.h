@@ -112,7 +112,7 @@ inline Decision choose(const field::Board& board, const turns::Schedule& schedul
         return kit.reason(slot,ap,p.fatigue,schedule.statsFor(actor).stamina,p.swapAP(),p.perks.has(PERK_LIFT)) == READY;
     };
     const bool remote = !(kit.actions() & itemskills::contactMask);
-    if (remote && movement::controllers(board,actor,from,movement::dockControl) &&
+    if (remote && !itemskills::spread(itemskills::first(kit.actions())) && movement::controllers(board,actor,from,movement::dockControl) &&
         (gear::spec(kit.items[BACKUP].kind).actions & itemskills::contactMask) && swap(BACKUP))
         return {EQUIP,BACKUP};
     if (!kit.charges() && kit.items[SPARE].condition && swap(SPARE)) return {EQUIP,SPARE};
@@ -225,6 +225,40 @@ inline Decision choose(const field::Board& board, const turns::Schedule& schedul
                 }
             }
             if (p.reason != READY && p.reason != NO_AP && p.reason != TIRED) continue;
+            // Rate the entire footprint using only known opponents,
+            // including the loss of power and the individual cover checks.
+            // Never commit a sector containing a friendly figure.
+            double odds=p.attempt.compute(simulated).probability();
+            if(itemskills::spread(p.attempt.type)){
+                auto evaluate=[&](const hit::Preview& candidate){
+                    double total=0;
+                    for(int j=0;j<board.extent;++j){
+                        if(j==actor || simulated.positions[j]<0)continue;
+                        const bool ally=(j<field::crew)==(actor<field::crew);
+                        if(!ally){
+                            bool seen=false;
+                            for(int t=0;t<count;++t)if(targets[t]==j)seen=true;
+                            if(!seen)continue;
+                        }
+                        hit::Attempt ray;
+                        if(!hit::sectorRay(simulated,schedule,candidate.attempt,simulated.positions[j],ray))continue;
+                        if(ally)return -1.;
+                        const auto e=damage::effect(ray.type,ray.distance(simulated));
+                        total+=ray.compute(simulated).probability()*e.power*(e.low+e.high)/8000.;
+                    }
+                    return total;
+                };
+                odds=evaluate(p);
+                if(p.attempt.type==BEAM_ARC){
+                    const auto narrow=hit::preview(simulated,actor,target,ap-cost.ap,stamina-cost.fatigue,&kit,&schedule,BEAM_LANE);
+                    if(narrow.reason==READY){
+                        const auto score=evaluate(narrow);
+                        if(score>odds){odds=score;p=narrow;}
+                    }
+                }
+                if(odds<=0)continue;
+                skill=p.attempt.type;
+            }
             int attempts = 0;
             if (reachable && p.reason == READY) {
                 const auto action = hit::action(p.attempt.type,board.profiles[actor].perks);
@@ -299,7 +333,7 @@ inline Decision choose(const field::Board& board, const turns::Schedule& schedul
                 if(board.distance(child,cell)<=2)priority*=1.6;
             }
             const detail::Option option{cell,target,victim.vitals.hp,cost,
-                p.attempt.compute(simulated).probability()*priority,attempts,friendly,challenge,skill,id==order.priority};
+                odds*priority,attempts,friendly,challenge,skill,id==order.priority};
             if (option.betterThan(best)) best = option;
         }
     };

@@ -44,8 +44,8 @@ for(const size of [[612,672],[1241,761],[1440,900]]){
   const fields=()=>hireElements($)
   const kit=fields().find('candidateKit').children
   assert.match(kit[F.BACKUP].title,/Пусто/)
-  assert.match(kit[F.HELMET].title,/Пыль · 20/)
-  assert.match(kit[F.SUIT].title,/Марля · 10/)
+  assert.match(kit[F.HELMET].title,/Капюшон Р-1Ш · 20/)
+  assert.match(kit[F.SUIT].title,/Костюм Р-1К · 10/)
   fields().inspect.onclick();fields().hire.onclick()
   assert.equal(read(F.CREDITS),360)
   fields().rows[1].onclick()

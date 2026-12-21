@@ -1,5 +1,6 @@
 // Exercise the packed release, including a return to the ordinary field
 // with identical world seed. No local storage, browser or debug API.
+import {signedHunt31} from './patrol31.mjs'
 import assert from 'node:assert/strict'
 import {loadPage} from './packed.mjs'
 const {game,F,read,snapshot}=loadPage(1440,900)
@@ -85,6 +86,12 @@ function flank(route) {
   click('portOrders')
   order('Перехват')
   order('Принять заказ')
+  assert.equal(game.readGame(F.JOB,-1,F.JOB_KIND),F.JOB_HUNT)
+  click('portBack');click('leavePort')
+  // Both routes below are tied to a particular layout. Resume the signed
+  // pre-31 commission at the same berth, then fly the whole pursuit.
+  signedHunt31(game,F,13)
+  page.paint();click('dock');click('portOrders')
   order('Вылететь к цели')
   for(let n=0;n<550&&!$('boardingNotice').open;n++){
     if(get(0,F.FLEET_VISIBLE)===1&&get(-1,F.FLEET_TRACK)!==0)click('jobRoute')

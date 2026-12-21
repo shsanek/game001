@@ -24,9 +24,7 @@ window.uiTest=(()=>{
       update()
       paint()
     }
-    click('#dock')
-    click('#portOrders')
-    click('[data-job="'+F.JOB_DOWNLOAD+'"]')
+    signedJob31(F.JOB_DOWNLOAD,check,click)
     check($('portJobs').innerText.includes('Скопировать журнал смены'),'Posting')
   }
   function settle(){
@@ -49,7 +47,6 @@ window.uiTest=(()=>{
   function* scenes(){
     if(window.packTrip==='pause'){
       arrive(9)
-      click('.jobMain')
       click('.jobMain')
       tactical.skipEntry()
       settle()
@@ -74,9 +71,8 @@ window.uiTest=(()=>{
       return
     }
     arrive(13)
-    const before=read(F.CREDITS)
+    const before=read(F.CREDITS)-job(F.JOB_ADVANCE)
     yield 'posting'
-    click('.jobMain')
     const total=job(F.JOB_TOTAL),due=job(F.JOB_DUE)
     check(job(F.JOB_ACTION)===F.JOB_LAND,'Signed')
     click('.jobMain')
@@ -115,6 +111,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_DOWNLOAD)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

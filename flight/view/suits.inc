@@ -143,6 +143,7 @@ static void figure(int id,bool pirate,float time,float zoom,float walk,float str
     float shift=idle*(.024f*lead+.013f*fsin(.43f*t))+walk*.048f*fsin(stride);
     V pelvis={-.026f-.39f*crouch,shift,hip};
     float yaw=idle*(lead*.243f+.32f*jitter(id+55))+.19f*walk*fcos(stride);
+    const bool spread=kit.module.kind>=MOD_FAN && kit.module.kind<=MOD_BEAM;
     const bool near=g.type>=0&&!itemskills::ranged(g.type),focus=itemskills::mastery(g.type)==PERK_PRISM;
     const float wind=g.wind,send=g.send,recoil=g.flinch;
     float effort=wind+send;
@@ -215,6 +216,14 @@ static void figure(int id,bool pirate,float time,float zoom,float walk,float str
             upper+=.60f*wind-.71f*send;
             lower+=.62f*wind-.78f*send;
         }
+        if(spread){
+            // Carry across the chest even at a run. Raise both arms
+            // together and keep the off hand forward under the fan.
+            const float rise=g.type==BEAM_LANE?.19f:0;
+            upper=.43f+.62f*send+.31f*wind-.2f*walk+.08f*walk*fcos(stride)-s*.17f;
+            lower=2.04f+.21f*wind+rise*effort-.22f*walk;
+            inward=1.1f+.24f*wind;
+        }
         upper+=.61f*g.brace-.36f*recoil;
         lower+=.89f*g.brace-.58f*recoil;
         inward+=.26f*g.brace;
@@ -235,8 +244,13 @@ static void figure(int id,bool pirate,float time,float zoom,float walk,float str
         tilt=1.33f+.032f*breath+.15f*wind-1.23f*send-.42f*walk;
         turn=-.12f;
     }
+    if(spread){
+        palm=blend(palms[0],palms[1],.5f);
+        tilt=.29f*(1-effort)+.46f*wind-.26f*walk;
+        turn=-.39f;
+    }
     auto mount=heading(mul(palm,1/modelScale),yaw+turn*(1-effort),-tilt);
-    emitter=mul(module(mount,l),modelScale);
+    emitter=mul(module(mount,l,g.type==BEAM_LANE?effort:0),modelScale);
     modelScale=originalScale;
 }
 } // namespace suits

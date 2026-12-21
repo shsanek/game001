@@ -18,6 +18,7 @@ const raiderTitles=[
   ['Страж','Ставит «Заслон» возле противника. Выбирает для оглушения тех, кто ещё не ходил.',F.IRT_BASH]
 ]
 function raiderHabit(speciality,kind){
+  if(kind>=F.MOD_FAN&&kind<=F.MOD_BEAM)return 'Выбирает сектор, где можно задеть нескольких противников, не зацепив своих.'
   if(speciality===F.RAIDER_GUARD){
     if(kind===F.MOD_GUARD)return 'Вблизи противника включает «Заслон», чтобы прикрыть соседей.'
     if(kind===F.MOD_TICK)return 'Сдвигает тех, кто теснит раненого союзника или мешает стрелку.'
@@ -38,6 +39,20 @@ function irtName(id,seat){
 function irtAboard(){
   const id=game.readGame(F.FLEET,-1,F.FLEET_PENDING)
   return id>=0&&game.readGame(F.FLEET,id,F.FLEET_BOARDING)===1?id:-1
+}
+const engagement=key=>game.readGame(F.ENCOUNTER,0,key)
+function engagementReport(){
+  const result=engagement(F.EN_LAST_RESULT)
+  if(result<=F.NAV_LIVE)return ''
+  const rival=['«Веспер»','«Стриж»','«Аргос»','«Игла» Ирт','«Мантия» Ирт'][engagement(F.EN_LAST_ENEMY)]
+  const title=['','','Цель уничтожена','Корабль потерян','Отрыв','Абордаж','Контакт потерян'][result]
+  const lost=engagement(F.EN_LAST_LOST),loot=engagement(F.EN_LAST_LOOT),cost=engagement(F.EN_LAST_REPAIR)
+  return '<strong>Схватка · День '+engagement(F.EN_LAST_DAY)+'</strong><p>'+title+'. Противник · '+rival+
+    '. Корпус '+engagement(F.EN_LAST_BEFORE)+' → '+engagement(F.EN_LAST_AFTER)+'/100.'+
+    (engagement(F.EN_LAST_WORN)?' Повреждено узлов · '+engagement(F.EN_LAST_WORN)+'.':'')+
+    (cost?' Ремонт после схватки · '+cost+' кр.':'')+
+    (loot>=0?' Трофей · '+itemNames[loot]+'.':'')+
+    (lost===1?' Маяк потерян. Заказ сорван.':lost===2?' Фильтры конвоя потеряны.':'')+'</p>'
 }
 function interception(){
   const ships=['Ворон','Набат','Грач','Иней','Стужа','Кречет','Призрак','Сирин','Клин','Морок','Чиж','Коршун','Кондор']
@@ -80,6 +95,11 @@ function interception(){
     last=undefined
     update()
   }
+  $('openNaval').onclick=()=>{
+    if(!dialog.open||!menu||!game.act(F.OPEN_NAVAL,0,0,0))return
+    dialog.close()
+    menu.engage()
+  }
   $('boardingStart').onclick=()=>{
     if(!dialog.open)return
     dialog.close()
@@ -112,16 +132,31 @@ function interception(){
         (track?'Догнать':'К базе')+' →</span><small>'+get(i,F.FLEET_REWARD)+' опыта до дележа</small></button>'
     }
     const choir=signals?'<strong class="irtTitle">Хор Ирт</strong><p>Ирт обитают в туманностях. С войны их дозоры не доверяют людям. Узнают корабли по ритму двигателя. Бирюзовые маяки отмечают их базы.</p>'+signals:''
-    if(!html)return choir
-    return choir+'<strong class="huntTitle">'+(ground.active?'Большие стаи':'Маяки пиратских баз')+'</strong><p>'+
+    const report=engagementReport()
+    if(!html)return report+choir
+    return report+choir+'<strong class="huntTitle">'+(ground.active?'Большие стаи':'Маяки пиратских баз')+'</strong><p>'+
       (ground.active?'По сигналу вожака можно догнать стаю. При встрече доступен обход.':
       'Курс ведёт к базе. В поле зрения догоните патруль. Для дальних баз нужен опытный отряд.')+'</p>'+html
   }
+  const metric=n=>String(Number(n.toFixed(2))).replace('.',',')
+  function veil(){
+    const part=k=>game.readGame(F.RIG,F.PW_CLOAK,F.RIG_POWER+k)
+    const field=k=>game.readGame(F.CLOAK,F.PW_CLOAK,k)
+    const grade=part(F.PW_CLASS),health=part(F.PW_CONDITION),chance=field(F.CLOAK_CHANCE)
+    const need=part(F.PW_LIMIT),supply=field(F.CLOAK_SUPPLY)
+    const power='нужно '+metric(need)+' из '+metric(supply)+' МВт'
+    const status=!grade?'Модуль маскировки снят':!health?'Маскировка сломана':
+      !chance?'Не хватает питания · '+power:
+      rigCodes[part(F.PW_MODEL)]+' '+rigGrades[grade]+' · состояние '+metric(health)+'% · '+power
+    return {chance,status}
+  }
   function contact(id){
+    if(menu&&engagement(F.EN_RESULT)>F.NAV_IDLE)return menu.engage()
     const alien=irt.type(id)
     if(alien&&!get(id,F.FLEET_BOARDING))return irt.contact(id)
     if(dialog.open)return
     const site=get(-1,F.FLEET_SITE),where=get(-1,F.FLEET_LOCATION)
+    const far=menu&&engagement(F.EN_CAN_FIGHT)===1
     const quiet=read(F.INFILTRATION)===1
     const title=ground.active?'Встреча · '+names[ground.planet]:
       quiet&&site===F.SURFACE?'Склад · '+names[where]:
@@ -129,7 +164,7 @@ function interception(){
       site===F.ASTEROID?'Пояс «'+chart.regions[where]+'»':'Абордаж · Борт №'+where
     set('boardingTitle',title)
     $('boardingAvoid').hidden=!ground.active
-    set('enemyGroup',alien?'Хор Ирт':ground.active?'Стая':'Пираты')
+    set('enemyGroup',ground.active?'Стая':factions.name(factions.fleet(id))||'Пираты')
     const trace=site===F.SURFACE?'Патруль вернулся на склад.':site===F.ASTEROID?'Патруль ушёл на прииск.':'Маяк на борту.'
     const bounty=quiet||site===F.DECK&&get(id,F.FLEET_CONTRACT)>0
     const origin=bounty?'Цель заказа · '+vessel(id)+'. '+trace:
@@ -146,8 +181,8 @@ function interception(){
       if(game.readGame(F.HULL,F.INFIRMARY,F.MODULE_INSTALLED))spaces.push('лазарет')
       const intruder=irt.vessel(id)
       set('boardingTitle',own?'Оборона · '+ship:'Абордаж · '+intruder)
-      set('boardingOrigin',(own?'Ирт с корабля '+intruder+' прорвались на вашу палубу. ':
-        'Ваш отряд переходит на корабль Хора. ')+(own?spaces.join(', '):
+      set('boardingOrigin',(own?'Ирт с корабля '+intruder+(far?' идут на абордаж. ':' прорвались на вашу палубу. '):
+        far?'Цель абордажа — корабль Хора. ':'Ваш отряд переходит на корабль Хора. ')+(own?spaces.join(', '):
           get(id,F.FLEET_IRT)===F.IRT_NEEDLE?'Две ветви резонатора':'Кольцо колыбелей')+'. Бой начнётся сразу.')
       const hints=['Голос бьёт по плотному строю','Ткач притягивает бойцов','Страж оглушает щитом']
       const posts=Array.from({length:6},(_,i)=>get(id,F.FLEET_IRT_ROLE0+i))
@@ -158,13 +193,43 @@ function interception(){
     $('boardingApproach').hidden=!quiet
     dialog.setAttribute('aria-describedby','boardingOrigin boardingSpecialist '+(quiet?'boardingApproach ':'')+'boardingHull boardingRisk')
     renderHullWarning(site)
+    $('openNaval').hidden=$('approachNaval').hidden=!far
+    $('boardingStart').hidden=far&&!!alien
+    $('boardingStart').disabled=false
+    set('boardingStart','Начать бой')
+    if(far){
+      const distance=navalDistance(engagement(F.EN_DISTANCE))
+      const model=['корвет','курьер','транспорт','разведчик Ирт','страж Ирт'][engagement(F.EN_RIVAL)]
+      const goal=engagement(F.EN_OBJECTIVE)
+      set('boardingBounty',xp>0?'Победа на палубе · до '+xp+' опыта на отряд':'')
+      if(!alien){
+        const {chance,status}=veil()
+        set('boardingTitle',vessel(id)+' · '+model)
+        set('boardingOrigin',(bounty?trace:'База '+den(id)+'.')+' Нас ещё не заметили.')
+        set('boardingStart','Скрытная стыковка · '+chance+'%')
+        $('boardingStart').disabled=!chance
+        set('dockingField',status)
+        $('dockingField').classList.toggle('unavailable',!chance)
+      }
+      $('dockingField').hidden=!!alien
+      const choice=alien?'Ирт знают наши координаты. ':
+        'При успехе сразу вступим в открытый бой на палубе. При неудаче или атаке начнётся бой кораблей. '
+      set('navalRisk',choice+'Начальная дистанция '+distance+'. Потеря судна завершит рейс.'+
+        (goal===1?' Для возврата маяка нужен абордаж. Отрыв или уничтожение цели сорвёт заказ.':
+         goal===2?' Нужен абордаж. При отрыве или уничтожении цели потеряем фильтры.':''))
+      dialog.setAttribute('aria-describedby',dialog.getAttribute('aria-describedby')+(alien?'':' dockingField')+' navalRisk')
+    }
+    if(!far&&engagement(F.EN_OBJECTIVE)===2&&storyRead(F.STORY_STAGE)===F.STORY_STAGE_FILTERS){
+      set('boardingTitle','Абордаж · '+vessel(id))
+      set('boardingOrigin','Заберите футляр из пиратского трюма и вернитесь к шлюзу. С 5-го раунда фильтры начнут портиться.')
+    }
     set('boardingAllies',String(read(F.CREW_COUNT)))
     set('boardingEnemies',String(get(id,F.FLEET_SIZE)))
     drag?.cancel()
     hover=-1
     spin=0
     dialog.showModal()
-    $('boardingStart').focus()
+    $(far&&(alien||$('boardingStart').disabled)?'openNaval':'boardingStart').focus()
   }
   function update(){
     const active=visitors()
@@ -216,9 +281,10 @@ function interception(){
     if(irt.type(selected)){
       alert.classList.add('irt')
       alert.setAttribute('aria-label','Сигнал Хора Ирт')
-      const status=trackingThis?'Сближение':chase?'Перехват':irt.pass(selected)?'Свободный проход':'Хор Ирт'
-      set('pirateName',status+' · '+irt.vessel(selected)+' ×'+get(selected,F.FLEET_SIZE))
-      set('pirateOrder',trackingThis?'Смените курс, чтобы отменить вызов':(ship(F.PAUSED)?'Пауза · ':'')+'База '+irt.base(selected)+' · '+(irt.pass(selected)?'Ваш ритм знаком':'Ирт ждут ответа'))
+      const status=trackingThis?'Сближение':chase?'Перехват':irt.clear(selected)?'Свободный проход':''
+      set('pirateName',factions.name(factions.fleet(selected))+' · '+irt.vessel(selected)+' ×'+get(selected,F.FLEET_SIZE)+
+        (status?' · '+status:''))
+      set('pirateOrder',trackingThis?'Смените курс, чтобы отменить вызов':(ship(F.PAUSED)?'Пауза · ':'')+'База '+irt.base(selected)+' · '+(irt.clear(selected)?'Ваш ритм знаком':'Ирт ждут ответа'))
       set('pirateTrack','Вызвать')
       $('pirateTrack').hidden=trackingThis
       $('pirateTrack').title='Сблизиться и выйти на связь с Хором Ирт'
@@ -228,13 +294,22 @@ function interception(){
     set('pirateTrack','Догнать')
     $('pirateTrack').title='Следовать за кораблём, пока он в поле зрения'
     alert.setAttribute('aria-label','Сигнал пиратов')
-    const heading=trackingThis?'Догоняем':contracted(selected)?'Цель заказа':chase?'Нас преследует':'Замечен корабль'
+    const heading=chase?'Нас преследует':trackingThis?'Догоняем':contracted(selected)?'Цель заказа':'Замечен корабль'
     const n=get(selected,F.FLEET_SIZE)
-    const detail=ship(F.PAUSED)?'Пауза · Для обхода смените курс на карте':
-      trackingThis?'Клик по карте отменит погоню':chase?'Смените курс, чтобы оторваться':'В пределах видимости'
-    set('pirateName',heading+' '+vessel(selected)+' · '+n+(n===1?' пират':n<5?' пирата':' пиратов'))
+    const pursuit=reputation.get(F.REP_PURSUIT)
+    const detail=chase?(pursuit?'Рейдеры ускорились на '+pursuit+'% · при сближении бой':'Нас заметили · при сближении начнётся бой кораблей'):
+      ship(F.PAUSED)?'Пауза · Для обхода смените курс на карте':'В пределах видимости'
+    const faction=factions.name(factions.fleet(selected))
+    set('pirateName',heading+' '+vessel(selected)+' · '+(faction?faction+' ×'+n:n+(n===1?' пират':n<5?' пирата':' пиратов')))
     const critical=!trackingThis&&!hullStatus(F.HULL_SURRENDER)&&hullStatus(F.HULL_HP)>0
     set('pirateOrder',critical?'Уходите от погони. При сдаче палубы потеряем корабль.':detail)
+    if(menu&&!chase&&(trackingThis||!critical)&&get(selected,F.FLEET_DETECTION)>=0){
+      const range=get(selected,F.FLEET_DETECTION),distance=Math.hypot(get(selected,F.FLEET_X)-x,get(selected,F.FLEET_Z)-z)
+      const {chance,status}=veil()
+      const warning=(chance?'Маскировка':status)+' · обнаружат с '+metric(range)+' ед.'
+      set('pirateOrder',(trackingThis?'До цели '+metric(distance)+' ед. · ':ship(F.PAUSED)?'Пауза · ':'')+warning)
+      alert.title=status+' · Смена курса отменит погоню'
+    }else alert.title=''
     // The bounty already has a persistent 'Догнать' action on the chart.
     $('pirateTrack').hidden=trackingThis||contracted(selected)
   }
@@ -302,7 +377,7 @@ function interception(){
         label('b'+i,xy,den(i)+' ×'+members,used,true)
       }else if(get(i,F.FLEET_BASE)===1){
         const xy=camera.project(get(i,F.FLEET_BASE_X),get(i,F.FLEET_BASE_Z))
-        label('b'+i,xy,'База '+den(i),used,true)
+        label('b'+i,xy,(get(i,F.FLEET_DISABLED)===1?'Связь отключена · ':'База ')+den(i),used,true)
       }
     }
   }
@@ -324,7 +399,7 @@ function interception(){
     }
     return false
   }
-  return {update,labels,choose,vessel,irt,targets,broadcast,open:()=>!!dialog.open||!!$('irtRadio').open}
+  return {update,labels,choose,vessel,den,irt,targets,broadcast,open:()=>!!dialog.open||!!$('irtRadio').open}
 }
 
 // An explicit clash commits the encounter before the shared deployment
@@ -341,6 +416,7 @@ function irtRadio(get,set){
     'Щель','Око','Семя','Прядь','Дыхание','Искра','Ореол']
   const base=id=>'«'+bases[index(id)]+'»'
   const pass=id=>get(id,F.FLEET_PASS)===1
+  const clear=id=>pass(id)||(!guard(id)&&reputation.get(F.REP_PASSAGE)>0)
   const visits=id=>get(id,F.FLEET_VISITS)
   const role=['','Голос','Ткач','Страж']
   function crew(id){
@@ -357,13 +433,14 @@ function irtRadio(get,set){
     if(get(id,F.FLEET_RESULT)===F.VICTORY)return '<p>'+base(id)+' · '+vessel(id)+' больше не выходит на связь.</p>'
     return '<button class="patrolSignal irtBeacon" data-band="'+id+'"><b>'+base(id)+'</b><span>'+
       (get(id,F.FLEET_VISIBLE)===1?'Вызвать':'К базе')+' →</span><small>'+vessel(id)+' · '+
-      (pass(id)?'Свободный проход':guard(id)?'Охрана кладки':'Разведка')+'</small></button>'
+      (clear(id)?'Свободный проход':guard(id)?'Охрана кладки':'Разведка')+'</small></button>'
   }
   function contact(id){
     if(radio.open)return
     const accepted=pass(id),count=visits(id),called=get(id,F.FLEET_INVITED)===1
-    set('irtChannel','Хор Ирт · '+(count?'Встреча №'+(count+1):'Первый контакт'))
+    set('irtChannel',factions.name(factions.fleet(id))+' · '+(count?'Встреча №'+(count+1):'Первый контакт'))
     set('irtShip',(guard(id)?'Страж ':'Разведчик ')+vessel(id))
+    $('irtShip').title=productTip(products.IrtHull[get(id,F.FLEET_IRT)])
     set('irtOrigin',(called?'Ответ на вызов':'Перехват')+' · База '+base(id))
     set('irtMessage',accepted?'«Узнаём ваш ритм. Слышите долгий звон? Это наши дети отвечают сквозь скорлупу».':
       guard(id)?'«Двигатель заглушает биение кладки. Повторите наш ритм, и мы отличим ваш след от зова детёнышей».':
@@ -371,12 +448,13 @@ function irtRadio(get,set){
     $('irtCrew').className=get(id,F.FLEET_SIZE)===4?'quartet':''
     $('irtCrew').innerHTML=crew(id)
     set('irtOffer',accepted?'Этот экипаж уже знает ваш сигнал. Теперь вы можете пролетать мимо его базы без остановки.':
-      'Повторите ритм, чтобы получить свободный проход у этого экипажа'+
-      (read(F.DISCOVERIES)<read(F.SIGNALS)?' и координаты объекта разведки':'')+'. Молчание даст пройти один раз.')
+      (clear(id)?'Разведчики уже пропускают вас. Повторите ритм для личного соглашения':'Повторите ритм, чтобы получить свободный проход у этого экипажа')+
+      (read(F.DISCOVERIES)<read(F.SIGNALS)?(clear(id)?' и координат объекта разведки':' и координаты объекта разведки'):'')+'. Молчание даст пройти один раз. Хор Ирт · ответ '+
+      reputation.signed(reputation.get(F.REP_PEACE))+' · конфликт '+reputation.signed(reputation.get(F.REP_CLASH))+'.')
     $('irtDecline').hidden=$('irtBreach').hidden=accepted
-    set('irtRisk',accepted?'':called?'Высадка на чужой борт. Бой начнётся сразу, потери сохранятся.':
-      'Если заглушить сигнал, Ирт высадятся у вас. '+hullRisk())
-    set('irtClash',called?'Взять на абордаж':'Заглушить сигнал · Оборона')
+    set('irtRisk',accepted?'':called?'Перед высадкой на чужой борт можно маневрировать. На палубе бой начнётся сразу.':
+      'Если заглушить сигнал, Ирт пойдут на абордаж. До стыковки можно маневрировать. '+hullRisk())
+    set('irtClash',called?'Начать атаку':'Заглушить сигнал · Оборона')
     set('irtAccept',accepted?'Завершить связь':'Повторить ритм')
     drag?.cancel()
     hover=-1
@@ -396,5 +474,5 @@ function irtRadio(get,set){
   $('irtClash').onclick=()=>reply(-1)
   $('irtAccept').onclick=()=>reply(1)
   $('irtDecline').onclick=()=>reply(0)
-  return {type,vessel,base,pass,entry,contact}
+  return {type,vessel,base,pass,clear,entry,contact}
 }

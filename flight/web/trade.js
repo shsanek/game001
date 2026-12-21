@@ -45,9 +45,12 @@ function commodityItem(source,index){
   const kind=get(F.TRADE_KIND),local=tradeQuote(read(F.DOCKED),F.PRODUCES)===kind
   const demand=get(F.DEMAND),paid=get(F.PAID_PRICE),price=get(market?F.BUY_PRICE:F.SELL_PRICE)
   const stock=market?get(F.STOCK):1
+  const salt=!market&&kind===F.CRYOSALT&&storyRead(F.STORY_SALT_LOT,F.STORY_SALT)===index
+  const share=salt?storyRead(F.STORY_SUPPLY_COUNT,F.STORY_SALT):0
+  const sealed=share>0&&storyRead(F.STORY_ACTIVE)===F.STORY_SALT
   const status=market?(local?'Местный':'Привозной')+' · ×'+stock:
     price<0?(demand===0?'Спрос исчерпан':'В трюме'):'Разница '+tradeDelta(price-paid)+' кр.'
-  return {source,index,commodity:true,market,kind,local,group:'trade',title:commodityNames[kind],
+  return {source,index,commodity:true,market,kind,local,group:'trade',share,sealed,title:commodityNames[kind]+(share?' · '+share+'/4':''),
     id:market?index:get(F.SERIAL),base:get(F.BASE_PRICE),price,paid,demand,stock,status,
     origin:market?'':ground.portName(get(F.SOURCE_PORT)),value:paid+' кр.',allowed:get(market?F.CAN_BUY:F.CAN_SELL)===1}
 }
@@ -58,8 +61,11 @@ function commodityHelp(item,trade=false){
   const hold=stockFact('portCargo','Трюм',tradeHold())
   const offer=market?stockFact('time','Поставка',commodityRefresh(item)+'-й день'):stockFact('coin','Уплачено',paid+' кр.')
   const facts=['<div class="stockFacts">'+hold+offer+'</div>']
+  if(item.sealed)return heading+facts.join('')+'<div class="stockNote">Партия для Леи. Расчёт через «Заказы» у получателя.</div>'
   if(trade){
     if(!market){
+      const benefit=reputation.sale(item.index)
+      if(benefit)facts.push('<div class="stockNote">За поставку · '+benefit+'</div>')
       facts.push('<div class="stockFacts">'+stockFact('demand','Примут',demand)+
         (price<0?'':stockFact('difference','Разница',stockChange(price-paid)+' кр.'))+'</div>')
     }
@@ -77,7 +83,7 @@ function tradeRoute(item){
   let best=-1,bid=0
   for(let id=0;id<n;++id){
     if(id===read(F.DOCKED))continue
-    const price=tradeQuote(id,F.SELL_PRICE,item.kind)
+    const price=Math.floor(tradeQuote(id,F.SELL_PRICE,item.kind)*(item.share||4)/4)
     if(price>bid){best=id;bid=price}
   }
   if(!item.market&&item.price>0&&item.price>=bid){

@@ -200,9 +200,9 @@ assert.equal(tile(326,F.OCCUPANT),-1)
 
 // A real job. Leave the departure chart intact, restore the pinned
 // passage, finish the encounter and return to the same commission.
-for(const [w,h] of [[612,672],[1440,900]]){
+for(const [w,h] of [[612,672],[1440,900]])for(const [seed,afterPipe] of [[3,1],[13,2]]){
   const storage=new Map()
-  const resume=()=>loadPage(w,h,w===612,'',false,()=>13,storage)
+  const resume=()=>loadPage(w,h,w===612,'',false,()=>seed,storage)
   const page=resume(),{game,$,click,key,advance,pick,snapshot}=page
   const get=(i,k)=>game.readGame(F.FLEET,i,k)
   const nodes=parent=>[parent,...parent.children.flatMap(nodes)]
@@ -231,6 +231,8 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.equal(game.readGame(F.TILE,outlet,F.EXPLORED),0)
   assert.match($('details').innerHTML,/выход Б.*свободен/i)
   assert.match($('route').innerHTML,/3 ОД.*8 уст/)
+  // A hidden outlet can still be watched. Test both outcomes before and after saving.
+  assert.equal(page.read(F.INFILTRATION),1)
   const pinned=snapshot(),other=resume()
   assert.deepEqual(other.snapshot(),pinned)
   assert.match(other.$('details').innerHTML,/выход Б.*свободен/i)
@@ -238,7 +240,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   assert.equal(other.read(F.PLANNED_COMMAND),-1)
   other.key('KeyU');other.key('Enter')
   assert.equal(other.game.readGame(F.LOG,0,F.EVENT),F.USED_PIPE)
-  assert.equal(other.read(F.INFILTRATION),1)
+  assert.equal(other.read(F.INFILTRATION),afterPipe)
   assert.equal(other.read(F.WORLD_TICKS),ticks)
   assert.equal(other.read(F.ROUND),1)
   assert.equal(other.game.readGame(F.UNIT,2,F.CELL),outlet)
@@ -246,6 +248,7 @@ for(const [w,h] of [[612,672],[1440,900]]){
   const arrived=other.snapshot()
   const after=resume()
   assert.deepEqual(after.snapshot(),arrived)
+  assert.equal(after.read(F.INFILTRATION),afterPipe)
   after.click('fightOptions');after.click('voyageAuto');after.click('confirmRetreat')
   assert.equal(after.read(F.OUTCOME),F.VICTORY)
   after.click('backToMap')

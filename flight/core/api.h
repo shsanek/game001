@@ -8,12 +8,16 @@
 #include "ward_api.h"
 #include "ground_api.h"
 #include "fauna_api.h"
+#include "naval_api.h"
+#include "ship_power_api.h"
+#include "factions_api.h"
+#include "reputation_api.h"
 
 // The packer includes dist/abi.js generated from these enums.
 // Keep entries implicit, append-only and unique across enums.
 enum Command { SELECT, COURSE, ADVANCE, PAUSE_FLIGHT, SELECT_UNIT, WAIT, END_TURN, MOVE, ATTACK, AUTO_STEP, RETREAT, EQUIP, REORDER, PREPARE, RAISE, LEARN_PERK, USE_PERK, RETURN_CREW, REST_DAY,
                INTERCEPT, PURSUE, WORLD_VIEW, PORT, DIALOGUE, INVESTIGATE, TRANSFER, JOB_ORDER, HIRE, BUY_CARGO, SELL_CARGO, FIT_CARGO, CAMP, REPAIR_CARGO, ATTACK_SKILL, STOW_ITEM, CRAFT, CANCEL_CRAFT, STUDY, INSTALL, BERTH, BUY_HULL, DESCEND, ASCEND, AVOID, TRYOUT, PLAN_ORDER, STORY_ORDER, TRAIN_FLIGHT,
-               PLACE_MEMBER, ARRANGE_ROLES, IRT_REPLY, REPAIR_HULL, IRT_CLASH, USE_PIPE, USE_PANEL };
+               PLACE_MEMBER, ARRANGE_ROLES, IRT_REPLY, REPAIR_HULL, IRT_CLASH, USE_PIPE, USE_PANEL, RIG_ORDER, OPEN_NAVAL, END_NAVAL, RESUME_NAVAL, MINE_ORDER };
 enum Site { REEF, SURFACE, DECK, ASTEROID };
 enum Slot { MODULE, BACKUP, BATTERY, SPARE, HELMET, SUIT, SLOT_COUNT };
 // IDs are persistent. EMPTY_GEAR stays at 7 but is never merchandise.
@@ -23,17 +27,31 @@ enum ItemKind {
     MOD_GLINT, MOD_RIPPLE, MOD_PRISM, MOD_TIDE, MOD_NOVA,
     HELM_1, HELM_2, HELM_3, HELM_4, HELM_5, HELM_6, HELM_7, HELM_8, HELM_9, HELM_10,
     SUIT_1, SUIT_2, SUIT_3, SUIT_4, SUIT_5, SUIT_6, SUIT_7, SUIT_8, SUIT_9, SUIT_10,
-    MOD_PIKE, MOD_GUARD, ITEM_KIND_COUNT
+    MOD_PIKE, MOD_GUARD, MOD_FAN, MOD_SHEAR, MOD_BEAM, ITEM_KIND_COUNT
 };
 enum CombatRole { ROLE_NONE, ROLE_CLOSE, ROLE_REACH, ROLE_GUARD, ROLE_RANGED, ROLE_HYBRID };
 enum ItemKey { SERIAL, KIND, CONDITION, MAX_CONDITION, BURDEN, SWAP_REASON, LOAD_AFTER,
                ACTION_MASK, DISPOSITION, RECOVERED_CONDITION, DROP_ROLL, SALVAGE_ROLL, SELL_PRICE, IN_REPAIR, BUY_PRICE, LOT_SIZE, STOCK, CAN_BUY, OFFER_KIND, CAPACITY_AFTER, IN_WORKSHOP,
-               GEAR_SLOT, GEAR_TIER, BASE_PRICE, GEAR_VISION, TRADE_KIND, PAID_PRICE, SOURCE_PORT, DEMAND, STOCK_REFRESH, PRODUCES, NEEDS, IMPORTS, CAN_SELL, FULL_BIDS, RELIEF_PRODUCT };
+               GEAR_SLOT, GEAR_TIER, BASE_PRICE, GEAR_VISION, TRADE_KIND, PAID_PRICE, SOURCE_PORT, DEMAND, STOCK_REFRESH, PRODUCES, NEEDS, IMPORTS, CAN_SELL, FULL_BIDS, RELIEF_PRODUCT, EQUIPMENT_RATE };
 enum Commodity { PHYTOGEL, THERMOCLOTH, FOAMSTONE, TITANATE, LUMINRESIN, CRYOSALT, PHOTOFIBER, HELIOCLUSTER, COMMODITY_COUNT };
 enum Supply { FOOD_PACK, TOOL_PACK, MEDICAL_PACK, AMMO_PACK, SUPPLY_COUNT };
 enum Disposition { CARRIED, BROKEN_ITEM, LEFT_BEHIND, RECOVERED, TROPHY, FORFEIT, NO_STORAGE };
 enum Scenario { DRILL, ORBIT, TACTICAL, COMPANY, CAMPAIGN, GALAXY };
-enum Section { GAME, TILE, LOG, SHIP, UNIT, LANE, SIGNAL, QUEUE, ACTION, DAMAGE, CHECK, ABILITY, PERSON, CARGO, FLEET, SYSTEM, JOB, APPLICANT, MARKET, WORKSHOP, STUDIES, HULL, WARD, YARD, TOWN, CATALOG, FORECAST, TRADE, STORY, PIPE, URBAN_PAD };
+enum Section { GAME, TILE, LOG, SHIP, UNIT, LANE, SIGNAL, QUEUE, ACTION, DAMAGE, CHECK, ABILITY, PERSON, CARGO, FLEET, SYSTEM, JOB, APPLICANT, MARKET, WORKSHOP, STUDIES, HULL, WARD, YARD, TOWN, CATALOG, FORECAST, TRADE, STORY, PIPE, URBAN_PAD, RIG, ENCOUNTER, CLOAK, BREACH, FACTION, REPUTATION, MINE };
+// id=NavalGroup (hull) or PowerSlot (component), losses in percent.
+// DECK_* refers to the current boarding, regardless of who attacked.
+enum BreachKey { OWN_SECTOR, OWN_PART, DECK_SECTOR, DECK_PART, DECK_KEEL };
+// ENCOUNTER id=0. OPEN_NAVAL attacks. At an undetected orbital
+// interception INTERCEPT commits one hidden docking attempt. Its result
+// is either TACTICAL on deck or NAV_LIVE. A hostile attack starts NAV_LIVE
+// automatically. CLOAK uses the same quote id as RIG and CloakKey.
+// RESUME_NAVAL switches from title drills to the suspended engagement.
+// END_NAVAL(result,0,0) consumes only its own terminal NAV_RESULT.
+enum EncounterKey {
+    EN_CAN_FIGHT, EN_RESULT, EN_RIVAL, EN_OBJECTIVE, EN_DISTANCE,
+    EN_LAST_RESULT, EN_LAST_DAY, EN_LAST_ENEMY, EN_LAST_BEFORE, EN_LAST_AFTER,
+    EN_LAST_WORN, EN_LAST_LOOT, EN_LAST_LOST, EN_LAST_REPAIR
+};
 enum ForecastKey { DAY_TICKS, RATION_DAYS, PAY_DAYS, CLOCK_RATE, CAN_ASCEND };
 enum GameKey { SCENARIO, SEED, REVISION, SELECTED, TILES, RECORDS, UNITS, FOCUS, CREW_COUNT, LANES, SIGNALS, DISCOVERIES,
                ROUND, ACTIVE, QUEUE_SIZE, CAN_WAIT, ATTEMPTS, AUTOMATIC, AUTO_DESTINATION, WITHDRAWING, OUTCOME, CHECKS, SITE, LOCATION, AUTO_EQUIP, EQUIP_AP, TROPHIES, RETURNED, LOST_ITEMS, USED_CHARGES,
@@ -51,7 +69,11 @@ enum TileKey { X, Z, RADIUS, Y, Q, R, LEVEL, TERRAIN, COVER, OCCUPANT, VISIBLE, 
                STAR_TYPE, STAR_ORBIT, VARIANT, VISITED, DURATION, UID, ACTION_ZONE, NEIGHBORS, EXPOSURE,
                EXPLORED, DISTRICT_PART, DISTRICT_ZONE, PIPE_END, STOREY, STAIR_TO, OTHER_FLOOR,
                PROP_KIND, PROP_LINK, PROP_AXIS, PROP_SCORCH, PANEL_REASON, PANEL_AP, GATHER_CELL,
-               WAR_STATE, WAR_DAMAGE, WAR_DISTRICTS };
+               WAR_STATE, WAR_DAMAGE, WAR_DISTRICTS,
+               SECTOR_POWER, SECTOR_CHANCE, SECTOR_PASS };
+// TILE, after a valid shotgun preview. Zero power outside the visible
+// sector, otherwise percent remaining. Chance includes cover and defence.
+// No occupant or terrain behind an opaque barrier is disclosed.
 enum Aftermath { WAR_INTACT, WAR_REBUILDING, WAR_RAVAGED, WAR_DEVASTATED };
 // GALAXY. SYSTEM reads WAR_STATE and WAR_DAMAGE (0..100 percent of
 // infrastructure lost). TILE (orbital port) and TOWN (local index or
@@ -76,7 +98,7 @@ enum DistrictPart { LOT_VOID, LOT_WALL, LOT_ROCK, LOT_MACHINE, LOT_CRATE, LOT_BE
                     LOT_HALL, LOT_COURT, LOT_LANE, LOT_BRIDGE, LOT_GATE, LOT_DOCK };
 enum Event { STARTED, SELECTED_CELL, COURSE_SET, ARRIVED, WAITED, TURN_ENDED, MOVED, INTERRUPTED,
              ATTACKED, REACTED, SCATTERED, WITHDREW, EVACUATION, EQUIPPED, REFORMED, ACTIVATED_PERK, DEPARTED_SYSTEM, REACHED_SYSTEM, LINKED_TERMINAL, USED_PIPE, DOOR_OPENED, DOOR_CLOSED, CRATE_TAKEN, SHUTTLE_CALLED_IN, SHUTTLE_LAUNCHED, SHIFT_POWERED, SHIFT_LIFTED, SHIFT_SAVED,
-             SALVAGE_AGREED, SALVAGE_TAKEN, SALVAGE_STOWED, SALVAGE_LEFT };
+             SALVAGE_AGREED, SALVAGE_TAKEN, SALVAGE_STOWED, SALVAGE_LEFT, SECTOR_IMPACT, DRILL_STARTED, MINE_LIFTED };
 enum LogKey { EVENT, ACTOR, TARGET, VALUE, EXTRA, SEQUENCE, ACTION_ROUND, FROM_CELL, AIM_CELL, VICTIM,
               ACTION_TYPE, REASON, MAX_RANGE, DISTANCE, SKILL, DEFENSE, ADJACENT, SURROUND,
               EFFECTIVE_DEFENSE, ACTION_BONUS, HEIGHT_BONUS, DISTANCE_BONUS, DIVERSION_PENALTY,
@@ -85,7 +107,7 @@ enum LogKey { EVENT, ACTOR, TARGET, VALUE, EXTRA, SEQUENCE, ACTION_ROUND, FROM_C
               BASE_VALUE, STARS, GAIN_MIN, GAIN_MAX, GAIN, TRAIT_BONUS, RAISED_VALUE,
               EFFECT_MIN, EFFECT_MAX, EFFECT_DIRECT, EFFECT_ARMOR, EFFECT_POWER, PUSH_CELL, STUN_ROLL, STUN_APPLIED,
               STUN_CHANCE, ZONE_CHANCE, TRAUMA_THRESHOLD, TARGET_FATIGUE_BONUS,
-              MIN_RANGE, SELF_TARGET, REACH_CELL, CONTACT_PENALTY, AI_INTENT, STANCE_BROKEN, CHORD_AFFECTED, DRUM_HIT, DRUM_STUNNED, SCREEN_COVER };
+              MIN_RANGE, SELF_TARGET, REACH_CELL, CONTACT_PENALTY, AI_INTENT, STANCE_BROKEN, CHORD_AFFECTED, DRUM_HIT, DRUM_STUNNED, SCREEN_COVER, SECTOR_ANGLE, SECTOR_LOSS };
 // Preview only. SCREEN_COVER indicates a deck screen in this actual line of fire.
 // LOG AI_INTENT names a committed move or attack. Unseen orders are
 // omitted. GAME BEACON_CELL, BEACON_HOLDER and DEN_CELL require sight
@@ -236,7 +258,7 @@ int exercise(void);
 int voyageAuto(void);
 int perkInfo(int slot, int id, int key);
 int attributeInfo(int slot, int attribute, int key);
-int personItem(int slot, int itemSlot, int key);
+double personItem(int slot, int itemSlot, int key);
 // GALAXY. APPLICANT ids 0..APPLICANTS-1: BACKGROUND, RANK, PROFILE_ID,
 // WAGE, STOCK, BUY_PRICE, CAN_BUY, TRYOUT_PRICE, TRIED, CAN_TRY, AFTER_FOOD,
 // PROFESSION_COST, OUTFIT_COST, LEVEL_COST, HIRED_SLOT. TRAIT_MASK is -1
@@ -244,8 +266,10 @@ int personItem(int slot, int itemSlot, int key);
 // PROFILE_ID identifies the portrait and name, PERSON_ID the crew record.
 // HIRE/TRYOUT(id,PROFILE_ID,0) reject a stale offer. Zero is also accepted
 // for the second argument. TRYOUT_SPENT is included in HIRING.
-int applicantItem(int id,int itemSlot,int key);
+double applicantItem(int id,int itemSlot,int key);
 int traitInfo(int trait,int key); // KIND = affected Attribute, TRAIT_BONUS = signed change
+// MARKET and CARGO return EQUIPMENT_RATE for equipment only. 100 means
+// no additional change due to local production or wartime shortages.
 // CATALOG uses ItemKind and GEAR_SLOT (main slot), GEAR_TIER (1..3),
 // BASE_PRICE, MAX_CONDITION, BURDEN, ACTION_MASK and signed GEAR_VISION.
 // COMBAT_ROLE reads the module in hand (PERSON / UNIT / APPLICANT / fitInfo)
@@ -275,14 +299,16 @@ int traitInfo(int trait,int key); // KIND = affected Attribute, TRAIT_BONUS = si
 // is CARGO or MARKET by index, or PERSON (id = BACKUP / SPARE to exchange,
 // -1 to remove). Read LOAD_AFTER, BURDEN, AVAILABLE_ACTIONS, CAPACITY_AFTER,
 // INITIATIVE, SIGHT_RANGE or CHARGES. A member can rearrange gear up to INTERCEPT.
-int fitInfo(int source,int id,int member,int target,int key);
+double fitInfo(int source,int id,int member,int target,int key);
 // ABILITY takes ActionType and VALUE, EXTRA, MAX_RANGE, ACTION_BONUS,
 // DISTANCE_BONUS (per hex after the first) or CHARGE_COST.
 // itemInfo uses a unit id, a Slot and an ItemKey. ACTION_MASK and
-// AVAILABLE_ACTIONS use one bit per ActionType. EQUIP takes ACTIVE, BACKUP
+// AVAILABLE_ACTIONS use one bit per ActionType and can exceed 32 bits.
+// SERIAL returns an unsigned 32-bit id or -1. Pass the id to act unchanged.
+// EQUIP takes ACTIVE, BACKUP
 // or SPARE, 0. AUTO_EQUIP returns that slot or -1. Recovery is a read-only
 // battle result indexed by item SERIAL. No rewards are granted on inspection.
-int itemInfo(int actor, int slot, int key);
+double itemInfo(int actor, int slot, int key);
 // SELECT uses a = tile id. SELECT_UNIT uses a = controllable unit id.
 // Both expect b = c = 0. In TACTICAL, SELECT and SELECT_UNIT only inspect.
 // WAIT / END_TURN take a = ACTIVE unit, b = c = 0. MOVE, USE_PIPE and ATTACK take a = ACTIVE
@@ -372,3 +398,11 @@ int restoreCampaign(int size, int scenario);
 #ifdef __cplusplus
 }
 #endif
+
+enum MineAction { MINE_NONE, MINE_BUY, MINE_LAND, MINE_START, MINE_GO, MINE_SELL, MINE_REFINE };
+enum MineKey {
+    ORE_SITE, ORE_OFFER, ORE_TRACK, ORE_FEE, ORE_QUOTE, ORE_CARGO, ORE_RAISED,
+    ORE_SOLD, ORE_REFINED, ORE_RETURNS, ORE_LOST, ORE_KITS, ORE_ALLOWED,
+    ORE_X, ORE_Y, ORE_Z, ORE_DISTANCE, ORE_TICKS, ORE_RISK, ORE_PORT, ORE_ORBIT_X, ORE_ORBIT_Z, ORE_ACTIVE, ORE_DRILL, ORE_PAD, ORE_GATE,
+    ORE_WAVE, ORE_NEXT, ORE_WAITING, ORE_DEPLOYED, ORE_HERE, ORE_AMOUNT, ORE_MORE, ORE_PATH, ORE_MUSTER, ORE_EXIT, ORE_PRICE
+};

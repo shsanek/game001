@@ -38,7 +38,7 @@ struct Stores {
 inline int limit(const combat::Entry& row, const roster::Company& company, const field::Board& b) {
     const auto& a = row.attempt;
     const bool resistant = a.victim < company.deployed() && (company.at(a.victim).traits & (1<<RESISTANT));
-    const auto loss = row.result.loss(damage::effect(a.type));
+    const auto loss = row.result.loss(damage::effect(a.type,a.distance(b)));
     return b.profiles[a.actor].perks.injuryLimit(loss.hp,b.profiles[a.victim].health,
                                                 row.result.critical(),resistant,a.type);
 }
@@ -128,7 +128,11 @@ inline bool rebuild(const roster::Company& company, turns::Schedule& queue, comb
         if (!participant(a.actor) || (a.victim != -1 && !participant(a.victim)) ||
             (a.aimedAt != -1 && !participant(a.aimedAt)) || row.injury < -1 ||
             row.injury >= injury::temporary) return false;
-        if (row.injury >= 0) {
+        // In a long mine defence a berth can hold another animal. Check
+        // archived blows with the original modifiers. Only roll injuries
+        // back through the current life of each participant.
+        const auto current=[&](int id){return row.round>=queue.people[id].arrival;};
+        if (row.injury >= 0 && (a.victim<0 || current(a.victim))) {
             if (a.victim < 0 || !row.hit()) return false;
             const unsigned change = injury::bit(row.injury);
             const auto& target = queue.people[a.victim];
@@ -137,14 +141,14 @@ inline bool rebuild(const roster::Company& company, turns::Schedule& queue, comb
                 (target.present() && bool(target.roundHealth.mask & change) != (row.round < queue.round))) return false;
             masks[a.victim] &= ~change;
         }
-        a.actorState.mask = masks[a.actor];
-        if (a.aimedAt >= 0) a.aimedState.mask = masks[a.aimedAt];
-        if (a.victim >= 0) a.victimState.mask = masks[a.victim];
+        if(current(a.actor))a.actorState.mask = masks[a.actor];
+        if (a.aimedAt >= 0 && current(a.aimedAt)) a.aimedState.mask = masks[a.aimedAt];
+        if (a.victim >= 0 && current(a.victim)) a.victimState.mask = masks[a.victim];
         if (!row.valid(b)) return false;
         if (row.hit()) {
-            const bool alive = row.result.hpBefore > row.result.loss(damage::effect(a.type)).hp;
+            const bool alive = row.result.hpBefore > row.result.loss(damage::effect(a.type,a.distance(b))).hp;
             const auto pool = alive ? injury::candidates(a.type,row.result.critical(),limit(row,company,b),
-                                                        masks[a.victim]) : 0u;
+                                                        a.victimState.mask) : 0u;
             if (row.injury < 0 ? bool(pool) : !(pool & injury::bit(row.injury))) return false;
         }
     }

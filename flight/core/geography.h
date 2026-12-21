@@ -360,6 +360,7 @@ inline void patrols(Chart& map,Stream& rng){
     }
     if(!pace::historical){tradeRoutes(map);crossings(map);}
 }
+#include "local_routes31.inc"
 inline void generate(Star (&all)[stars],unsigned seed){
     Stream rng{seed^0x7d61365du};
     int types[stars]={0,1,2,3,4,int(rng.next()%5),int(rng.next()%5)};

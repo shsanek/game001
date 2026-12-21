@@ -80,7 +80,7 @@ struct Entry {
     }
     bool valid(const field::Board& b) const {
         const auto& a = attempt;
-        if (!sequence || !round || (event != ATTACKED && event != REACTED && event != SCATTERED) ||
+        if (!sequence || !round || (event != ATTACKED && event != REACTED && event != SCATTERED && event != SECTOR_IMPACT) ||
             a.actor>=b.extent || a.victim>=b.extent || a.aimedAt>=b.extent ||
             !field::validUnit(a.actor) || !b.validCell(a.from) || !b.validCell(a.target) ||
             !b.validCell(a.aim) || (a.victim != -1 && !field::validUnit(a.victim)) ||
@@ -104,6 +104,11 @@ struct Entry {
         }
         if (a.target == a.from || a.aim == a.from || a.victim == a.actor) return false;
         const bool remote = itemskills::ranged(a.type);
+        if(itemskills::spread(a.type)){
+            if((event!=ATTACKED && event!=SECTOR_IMPACT) || a.aim!=a.target || a.victim<0 ||
+               a.distance(b)<1 || a.distance(b)>a.range(b) ||
+               (event==ATTACKED && (a.actor<field::crew)==(a.victim<field::crew)))return false;
+        }else if(event==SECTOR_IMPACT)return false;
         if (useWear() ? wear < 1 || wear > useWear() :
             wear < 0 || wear > (remote || !hit() ? 0 : gear::wear(result.armorBefore))) return false;
         if (remote) {
@@ -136,13 +141,16 @@ struct Entry {
                                           gear::ceiling(result.critical() ? HELMET : SUIT))) return false;
             if (m.fault != (offense.has(PERK_FAULT) && (a.victimState.mask & injury::temporaryMask))) return false;
             if (m.savedHP && (!defense.has(PERK_REBIRTH) || m.savedHP < 11 || m.savedHP > 15 ||
-                result.impact(damage::effect(a.type)).hp != result.hpBefore)) return false;
+                result.impact(damage::effect(a.type,a.distance(b))).hp != result.hpBefore)) return false;
             if (m.weakened != a.actorState.has(ARM_BREAK) || m.crown != defense.has(PERK_CROWN) || m.veil != defense.has(PERK_VEIL) ||
                 (m.aegis && !defense.has(PERK_AEGIS)) || (m.locked && !offense.has(PERK_MARK)) ||
                 (m.flare && !offense.has(PERK_FLARE))) return false;
         } else if (m.flags() || m.plating) return false;
         const auto c = a.compute(b);
         if (a.obstacles ? passRoll < 1 || passRoll > 100 : passRoll != 0) return false;
+        if (passRoll>c.pass && itemskills::spread(a.type))
+            return !hit() && !hitRoll && !secondRoll && !fatigue && injury<0 &&
+                   !result.regularRoll && !result.armorRoll && !result.armorBefore && !result.hpBefore;
         if ((a.target != a.aim) != (passRoll > c.pass)) return false;
         if (drum()) {
             return !archived && a.actor<field::crew && b.prop(a.target)==BURNT_DRUM &&
@@ -164,7 +172,7 @@ struct Entry {
                __builtin_popcount(secondRoll)>6)return false;
         } else if (a.type == DECK_TRIP && hit() && !m.aegis) {
             if(secondRoll && secondRoll!=GUARD_WALL && secondRoll!=WHIP_RETURN)return false;
-        } else if (itemskills::stunChance(a.type) && hit() && !m.aegis && result.hpAfter(damage::effect(a.type))) {
+        } else if (itemskills::stunChance(a.type) && hit() && !m.aegis && result.hpAfter(damage::effect(a.type,a.distance(b)))) {
             if (secondRoll < 1 || secondRoll > 100) return false;
         } else if (secondRoll) return false;
         if (hit()) return true;
@@ -194,6 +202,24 @@ struct Journal {
         for (int i = 0; i < count; ++i) {
             const auto& row = rows[i];
             if (row.sequence > sequence || row.round > round || !row.valid(b)) return false;
+            if(row.event==SECTOR_IMPACT){
+                // The journal rolls over from the oldest end, sometimes
+                // dropping the primary of the oldest volley.
+                bool primary=false;
+                for(int j=i+1;j<count && rows[j].sequence==row.sequence;++j){
+                    const auto& other=rows[j];
+                    if(other.attempt.actor!=row.attempt.actor || other.attempt.type!=row.attempt.type ||
+                       other.attempt.from!=row.attempt.from || other.attempt.victim==row.attempt.victim ||
+                       other.attempt.target==row.attempt.target || primary)return false;
+                    if(other.event==ATTACKED){
+                        if(!hit::inSector(b,other.attempt,row.attempt.target))return false;
+                        primary=true;
+                    }
+                }
+                if(!primary && (count<limit || rows[count-1].sequence!=row.sequence))return false;
+            }
+            if(itemskills::spread(row.attempt.type) && row.event==ATTACKED &&
+               i+1<count && rows[i+1].sequence==row.sequence)return false;
             if(row.drum()){
                 const unsigned bit=1u<<b.fixtureIndex(row.attempt.target);
                 if(burnt&bit)return false;
@@ -222,8 +248,10 @@ struct Journal {
             if(row.attempt.type==IRT_CHORD)
                 for(int seat=0;seat<field::crew;++seat)
                     if((row.secondRoll&(1<<seat)) && !s.people[seat].startingHP)return false;
-            used[id] += row.charges();
-            wear[id] += row.wear;
+            if(row.round>=s.people[id].arrival){
+                used[id] += row.charges();
+                wear[id] += row.wear;
+            }
             sequence = row.sequence;
             round = row.round;
             if (!row.hit()) continue;
@@ -231,10 +259,11 @@ struct Journal {
             auto& target = vitals[row.attempt.victim];
             int& zone = d.critical() ? target.head : target.body;
             const auto& original=s.people[row.attempt.victim];
+            if (row.round<original.arrival)continue;
             if (d.armorBefore>(d.critical() ? original.startingHead : original.startingBody)) return false;
-            const auto loss = d.loss(damage::effect(row.attempt.type));
+            const auto loss = d.loss(damage::effect(row.attempt.type,row.attempt.distance(b)));
             if (!target.hp && !archived && s.people[row.attempt.victim].gear.eliminatedBy != id) return false;
-            if (d.hpAfter(damage::effect(row.attempt.type)) != target.hp || d.armorBefore - loss.wear != zone) return false;
+            if (d.hpAfter(damage::effect(row.attempt.type,row.attempt.distance(b))) != target.hp || d.armorBefore - loss.wear != zone) return false;
             if (d.mods.savedHP) {
                 if (rescued[row.attempt.victim] || !s.people[row.attempt.victim].lifeSpent) return false;
                 rescued[row.attempt.victim] = true;
@@ -273,7 +302,9 @@ struct Resolution {
     // All callers have already paid the cost of the action or attempted
     // step. Reactions can wear out a module but cost no AP or fatigue.
     bool apply(hit::Attempt a, int event, const field::Interference* cover = nullptr) {
-        a.capture(board,schedule);
+        // All rays were captured together, before rolls, morale or injuries.
+        const bool sector=itemskills::spread(a.type);
+        if(!sector)a.capture(board,schedule);
         auto& row = journal.append(sequence,schedule.round,event,a);
         auto& actor = schedule.people[a.actor];
         if (row.stance()) {
@@ -313,9 +344,10 @@ struct Resolution {
             board.refreshVisibility();
             return true;
         }
-        if (cover && cover->count) {
+        if (a.obstacles && (sector || cover)) {
             row.passRoll = die(100);
             if (row.passRoll > a.compute(board).pass) {
+                if(sector)return false; // no redirection or second hit on cover
                 a.aimedAt = a.victim;
                 a.aimedSpirit = a.defenderSpirit;
                 a.target = cover->obstacles[die(cover->count)-1];
@@ -332,7 +364,7 @@ struct Resolution {
         const auto c = a.compute(board);
         const bool hit = c.test(die,row.hitRoll,row.secondRoll);
         if (hit) actor.misses = 0;
-        else if (actor.perks.has(PERK_TUNING) && event != SCATTERED) ++actor.misses;
+        else if (!sector && actor.perks.has(PERK_TUNING) && event != SCATTERED) ++actor.misses;
         auto& person = schedule.people[a.victim];
         const int room = schedule.statsFor(a.victim).capacity() - person.fatigue;
         const int fatigue = hit ? 5 + itemskills::impactFatigue(a.type) : remote ? 0 : 2;
@@ -351,7 +383,7 @@ struct Resolution {
                 defense.has(PERK_HULL) ? person.vitals.head + person.vitals.body : 0,a.actorState.has(ARM_BREAK),
                 actor.perks.has(PERK_FAULT) && (a.victimState.mask & injury::temporaryMask)};
             if (mods.veil) mods.armorLoad = person.gear.protectionLoad();
-            row.result = damage::apply(person.vitals,a.type,die,person.maxHP,mods);
+            row.result = damage::apply(person.vitals,a.type,die,person.maxHP,mods,a.distance(board));
             if (!person.vitals.hp && defense.has(PERK_REBIRTH) && !person.lifeSpent) {
                 person.lifeSpent = person.revived = true;
                 row.result.mods.savedHP = person.vitals.hp = 10 + die(5);
@@ -403,7 +435,7 @@ struct Resolution {
             auto counter = hit::contact(board,a.victim,a.from,person.gear);
             counter.type = WHIP_RETURN;
             apply(counter,REACTED);
-        } else if (event == ATTACKED && remote && a.distance(board) > 2) {
+        } else if (event == ATTACKED && remote && !sector && a.distance(board) > 2) {
             // No shields on the dock. A missed pulse
             // disperses to a neighbour once, even outside the original range.
             const int next = board.adjacent(a.target,die(6)-1);

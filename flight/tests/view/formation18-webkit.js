@@ -84,7 +84,7 @@ window.uiTest=(()=>{
     click(cell(seat(1)))
     yield 'contact'
     click('#crewDone')
-    click('#boardingStart')
+    dock31(game,F,click)
     tactical.skipEntry()
     check(read(F.INFILTRATION)===0&&read(F.SITE)===F.DECK,'Open boarding')
     const w=read(F.COLUMNS)

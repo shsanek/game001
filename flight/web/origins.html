@@ -13,7 +13,8 @@
     <div class="titleLinks" id="titleLinks">
       <button id="titleContinue"><span>Продолжить</span><small id="titleVoyage"></small><small id="titleLocation"></small></button>
       <button id="titleNew"><span>Новая игра</span></button>
-      <button id="titleTraining"><span>Учения</span><small>Отдельный учебный бой</small></button>
+      <button id="titleTraining"><span>Учения</span><small>Бой отряда</small></button>
+      <button id="titleNaval"><span>Бой кораблей</span><small>Учения · 1 × 1, 1 × 2, 1 × 3</small></button>
       <button id="titleSlots" hidden><span>Сохранения</span></button>
     </div>
     <div id="slotPanel" hidden>
@@ -28,7 +29,26 @@
     </div>
     <div id="titleNotice" role="status"></div>
   </section>
-  <small id="releaseNumber">30</small>
+  <small id="releaseNumber">31</small>
+  <section id="navalStage" hidden aria-label="Бой кораблей">
+    <div id="navalLook" aria-label="Тяните для вращения камеры. Колесо или два пальца меняют масштаб."></div>
+    <button id="navalTarget" title="Следить за противником"><span></span></button>
+    <button id="navalTarget2" hidden title="Выбрать цель 2"></button>
+    <button id="navalTarget3" hidden title="Выбрать цель 3"></button>
+    <div id="navalTools">
+      <button id="navalExit" title="Главное меню (Esc)" aria-label="Главное меню">
+        <svg viewBox="0 0 24 24"><path d="M4 12h16M12 5l-8 7 8 7"/></svg>
+      </button>
+      <button id="navalPause" aria-keyshortcuts="Space" title="Пробел"></button>
+    </div>
+    <div id="navalCamera" role="group" aria-label="Камера">
+      <button id="navalWide" hidden title="Общий вид поля боя">Обзор</button>
+      <button id="navalOut" title="Отдалить (−)" aria-label="Отдалить">−</button>
+      <button id="navalHome" title="За корму (Home)" aria-keyshortcuts="Home">За корму</button>
+      <button id="navalIn" title="Приблизить (+)" aria-label="Приблизить">+</button>
+    </div>
+    <div id="navalHUD"><!--helm31--></div>
+  </section>
 </dialog>
 <dialog id="newWorld" class="worldPanel" aria-labelledby="newTitle">
   <section class="launchColumn">

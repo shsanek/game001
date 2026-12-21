@@ -63,7 +63,15 @@ window.uiTest=(()=>{
     check(game.act(F.SELECT,id,0,0),'course '+id)
     journey.changeCourse()
     for(let i=0;i<100&&read(F.DOCKED)!==id;i++){
-      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)check(game.act(F.AVOID,0,0,0),'avoid')
+      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+        if(read(F.GROUND_PLANET)>=0)check(game.act(F.AVOID),'avoid')
+        else{
+          dock31(game,F)
+          check(game.voyageAuto()&&read(F.OUTCOME)===F.VICTORY,'boarding')
+          check(game.act(F.RETURN_CREW),'return')
+        }
+        continue
+      }
       if(ship(F.PAUSED))game.act(F.PAUSE_FLIGHT,0,0,0)
       check(game.act(F.ADVANCE,1800,0,0),'travel')
     }

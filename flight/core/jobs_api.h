@@ -1,10 +1,11 @@
 #pragma once
 // GALAXY only. Read JOB, -1 for general information and the signed terms.
-// In port, offers 0..6 are addressed by type. Check JOB_ID: -1 if unavailable.
+// In port, offers 0..6 and 8 are addressed by type. Check JOB_ID: -1 if unavailable.
 // JOB_ORDER takes (JobAction, JOB_ID, 0), never the display index. JOB_GOAL
-// is the UID to visit now. For a patrol, JOB_X/Z report its base until scanned.
+// is the UID to visit now. For a patrol, JOB_X/Z report its base until
+// scanned. A raid always marks the base while the patrol keeps moving.
 // Log keys use id 0..JOB_EVENTS-1, newest first. The clock stops while in port.
-enum JobKind { JOB_HUNT, JOB_DELIVERY, JOB_ARCHIVE, JOB_DOWNLOAD, JOB_SHUTTLE, JOB_SHIFT, JOB_SALVAGE, JOB_URBAN };
+enum JobKind { JOB_HUNT, JOB_DELIVERY, JOB_ARCHIVE, JOB_DOWNLOAD, JOB_SHUTTLE, JOB_SHIFT, JOB_SALVAGE, JOB_URBAN, JOB_RAID };
 // JOB_URBAN is reserved for previously signed jobs. JOB_ACCEPT requires c=0.
 enum JobAction { JOB_NONE, JOB_ACCEPT, JOB_DECLINE, JOB_MORE, JOB_EARLY,
                  JOB_CANCEL, JOB_CLAIM, JOB_COLLECT, JOB_DONATE, JOB_STORY, JOB_LAND, JOB_CONNECT, JOB_PICKUP, JOB_CALL, JOB_LIFTOFF,
@@ -29,7 +30,7 @@ enum JobKey {
     // Local base of a hunt. TILE = warehouse, SIGNAL = belt workings.
     // Far from that base, the target carries the beacon aboard instead.
     JOB_HIDEOUT,
-    // JOB_DOWNLOAD terms, followed by live indicators (JOB, -1) during a raid.
+    // JOB_DOWNLOAD and JOB_RAID terms, then live indicators (JOB, -1).
     JOB_SITE, JOB_DURATION, JOB_WAVES, JOB_INTERVAL,
     DATA_CELL, DATA_GATE_A, DATA_GATE_B, DATA_HOLDER, DATA_CONNECTED,
     DATA_PROGRESS, DATA_WAVE, DATA_ETA, DATA_ENTRANTS, DATA_NEXT_GATE,
@@ -61,12 +62,28 @@ enum JobKey {
     // names its capital. On the right globe, JOB_X/Y/Z guide COURSE to
     // the actual pad. The distance, flight time and risk describe the
     // current surface leg only. -1 for other offers and legacy orders.
-    JOB_PAD_DISTANCE, JOB_PAD_TICKS, JOB_PAD_RISK, JOB_PAD_X, JOB_PAD_Y, JOB_PAD_Z
+    JOB_PAD_DISTANCE, JOB_PAD_TICKS, JOB_PAD_RISK, JOB_PAD_X, JOB_PAD_Y, JOB_PAD_Z,
+    // Predicted path length and time to the first contact if departing
+    // now, or -1 outside the issuer's local interception window.
+    JOB_HUNT_DISTANCE, JOB_HUNT_TICKS,
+    // JOB_NEED takes an available kind. The two tip keys use id -1
+    // and describe an unreserved posting on a neighboring route.
+    JOB_NEED, JOB_TIP_PORT, JOB_TIP_KIND,
+    // Unsigned local hunt, id JOB_HUNT. SCOUT gives the issuer UID or
+    // -1. Fly to X/Z (free course) to scan the beacon without signing.
+    // With id -1, a stationary ship near a known hideout can read the
+    // UID of its local raid desk. Neither operation reserves the job.
+    JOB_SCOUT, JOB_SCOUT_X, JOB_SCOUT_Z, JOB_RAID_PORT
+};
+enum JobNeed {
+    NEED_NONE, NEED_BEACON, NEED_MAIL, NEED_RELIEF, NEED_MATERIAL, NEED_STOCK,
+    NEED_RELAY, NEED_RECORDS, NEED_REGISTER, NEED_MISSING, NEED_WRECK, NEED_PARTS,
+    NEED_LIFT, NEED_SIGNAL, NEED_WARD, NEED_FILTERS, NEED_RAID
 };
 enum JobEvent {
     JOB_SIGNED, JOB_REFUSED, JOB_DEAL, JOB_COUNTERED, JOB_REVOKED, JOB_WON,
     JOB_WITHDREW, JOB_SECURED, JOB_RECOVERED, JOB_COMPLETED, JOB_CANCELED,
-    JOB_FAILED, JOB_DONATED, JOB_COPIED, JOB_EXTRACTED, JOB_RESCUED, JOB_SALVAGED, JOB_REOPENED
+    JOB_FAILED, JOB_DONATED, JOB_COPIED, JOB_EXTRACTED, JOB_RESCUED, JOB_SALVAGED, JOB_REOPENED, JOB_DISABLED
 };
 
 // A story and an ordinary contract share the same waypoint and exclusive
@@ -79,7 +96,10 @@ enum StoryPhase { STORY_NEW, STORY_SCAN, STORY_FORK, STORY_LEFT, STORY_RIGHT,
     STORY_LOST, STORY_CANCELLED, STORY_END_C };
 enum StoryAction { STORY_START, STORY_CHOOSE_A, STORY_CHOOSE_B, STORY_CONTINUE,
     STORY_AUDIO_1, STORY_AUDIO_2, STORY_AUDIO_3, STORY_GIVE_UP, STORY_CHOOSE_C, STORY_LAND };
-enum StoryStage { STORY_NO_STAGE, STORY_STAGE_ECHO };
+enum StoryStage { STORY_NO_STAGE, STORY_STAGE_ECHO,
+    STORY_STAGE_CRASH, STORY_STAGE_FILTERS, STORY_STAGE_MINE, STORY_STAGE_PROOF,
+    STORY_STAGE_AIR, STORY_STAGE_TAPE, STORY_STAGE_PAPERS,
+    STORY_STAGE_COLD, STORY_STAGE_BEDS, STORY_STAGE_RESERVE };
 enum StoryKey { STORY_ACTIVE, STORY_PHASE, STORY_ISSUER, STORY_GOAL, STORY_HERE,
     STORY_FORK_SITE, STORY_BRANCH_A, STORY_BRANCH_B, STORY_PAY_A, STORY_PAY_B,
     STORY_PAY, STORY_CHANGE, STORY_CHANGE_A, STORY_CHANGE_B, STORY_RENOWN,
@@ -95,4 +115,10 @@ enum StoryKey { STORY_ACTIVE, STORY_PHASE, STORY_ISSUER, STORY_GOAL, STORY_HERE,
     // Source order, its kind, closing day and issuing port. STORY_TRACE is
     // the one story ID revealed by the current ordinary job, or -1.
     STORY_SOURCE, STORY_KIND, STORY_DAY, STORY_CLIENT, STORY_TRACE,
-    STORY_STAGE, STORY_RESULT };
+    STORY_STAGE, STORY_RESULT, STORY_RESCUE_LOAD,
+    // Interrupted transmission, or -1 on a previous contract. Archive
+    // proof -2 absent, -1 index, 0 file, 1 copy, 2 original.
+    STORY_AIR_PERCENT, DEBT_PROOF, DEBT_DEADLINE,
+    // Current launch projection or settled amount, optional second hex
+    // (-1 off the field), and village cases on a reserve dispatch.
+    STORY_SUPPLY_COUNT, STORY_SUPPLY_EXTRA, STORY_SUPPLY_VILLAGE };

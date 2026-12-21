@@ -16,6 +16,17 @@ window.uiTest=(()=>{
       journey.checkpoint();paint()
     }
   }
+  function visit(system,port){
+    click('#portBack');click('#leavePort')
+    check(game.startCampaign(1,F.START_FOUNDERS),'Launch')
+    check(game.act(F.TRANSFER,system),'Jump')
+    fly()
+    check(game.act(F.SELECT,port),'Port')
+    fly()
+    check(read(F.SYSTEM_ID)===system&&read(F.DOCKED)===port,'Destination')
+    journey.checkpoint();update();paint()
+    click('#dock');click('#portOrders')
+  }
   function* scenes(){
     click('#titleNew')
     $('worldSeed').value='1'
@@ -53,12 +64,13 @@ window.uiTest=(()=>{
     if(!get('.shopInfo'))click('.inspectStock')
     check(get('.shopInfo').innerText.includes('Помощь после войны'),'Relief in inventory')
     yield 'market'
-    click('#portBack')
-    click('#portOrders')
+    // Shift, wreck and urban contracts no longer all share a single desk.
+    visit(6,5)
     click('[data-job="'+F.JOB_SHIFT+'"]')
     check(get('.jobSituation').innerText.includes('+8%'),'Workshop risk')
     yield 'workshop'
     click('#portBack')
+    visit(3,1)
     click('[data-job="'+F.JOB_SALVAGE+'"]')
     check(get('.jobSituation').innerText.includes('запчасти'),'Wreck risk')
     yield 'wreck'

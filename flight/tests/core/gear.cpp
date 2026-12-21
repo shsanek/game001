@@ -134,7 +134,10 @@ void training() {
         assert(act(read(AUTOMATIC) ? AUTO_STEP : END_TURN,read(ACTIVE),0,0));
     }
     const int cell = unit(14,CELL);
-    assert(previewAttack(0,cell) && actionInfo(ACTION_TYPE) == FOCUSED && actionInfo(PROBABILITY) == 78);
+    assert(previewAttack(0,cell) && actionInfo(ACTION_TYPE) == FOCUSED);
+    // The third pirate ends up behind one obstruction on the Reef.
+    assert(cell == 86 && actionInfo(DISTANCE) == 7 && actionInfo(CHANCE) == 78);
+    assert(actionInfo(OBSTRUCTIONS) == 1 && actionInfo(PASS_CHANCE) == 25 && actionInfo(PROBABILITY) == 19.5);
     assert(act(ATTACK,0,cell,0) && unit(0,CHARGES) == 9 && unit(0,AP) == 2);
     assert(readGame(ACTION,0,CHARGE_COST) == 1);
     compare();
@@ -182,10 +185,23 @@ void outcome(bool fight) {
         else assert(act(END_TURN,actor,0,0));
     }
     assert(swaps);
+    int evacuated=0,fallen=0;
+    for(int id=0;id<field::crew;++id){
+        const bool dead=unit(id,HP)==0;
+        evacuated+=unit(id,EVACUATED);
+        fallen+=dead;
+        for(int slot=MODULE;slot<SLOT_COUNT;++slot)
+            assert(itemInfo(id,slot,DISPOSITION)==(dead ? (fight ? RECOVERED : FORFEIT) : CARRIED));
+    }
     if (fight) {
-        assert(read(OUTCOME) == VICTORY && read(TROPHIES) == 12 && read(RETURNED) == 24);
-        assert(read(USED_CHARGES) == 66);
-    } else assert(read(OUTCOME) == DEFEAT && read(LOST_ITEMS) == 66 && !read(TROPHIES));
+        assert(read(OUTCOME)==VICTORY && read(ROUND)==23 && fallen==9 && !evacuated);
+        assert(read(TROPHIES)==15 && read(RETURNED)==fallen*SLOT_COUNT && !read(LOST_ITEMS));
+        assert(read(USED_CHARGES)==72);
+    }else{
+        assert(read(OUTCOME)==DEFEAT && read(ROUND)==12 && fallen==10 && evacuated==2);
+        assert(read(LOST_ITEMS)==fallen*SLOT_COUNT && !read(TROPHIES) && !read(RETURNED));
+        assert(!read(USED_CHARGES));
+    }
     compare();
     for (int id = 0; id < field::units; ++id)
         for (int slot = MODULE; slot < SLOT_COUNT; ++slot)

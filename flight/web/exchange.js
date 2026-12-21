@@ -26,7 +26,7 @@ function stockItems(source){
     if(!market&&get(F.TRADE_KIND)>=0){items.push(commodityItem(source,index));continue}
     const supply=market&&index<F.SUPPLY_COUNT
     const producer=supply&&index===F.TOOL_PACK&&game.readGame(F.JOB,-1,F.SHIFT_WORKSHOP)===1
-    const item=supply?{group:'packs',title:supplyNames[index],amount:get(F.LOT_SIZE)}:gearData(get)
+    const item=supply?{group:'packs',title:supplyNames[index],amount:get(F.LOT_SIZE),base:get(F.BASE_PRICE)}:gearData(get)
     if(!supply&&(item.kind<0||item.empty))continue
     if(market)item.id=index
     const stock=market?get(F.STOCK):1,price=get(market?F.BUY_PRICE:F.SELL_PRICE)
@@ -34,7 +34,8 @@ function stockItems(source){
     const loot=!market&&get(F.DISPOSITION)===F.TROPHY
     const status=market?'Осталось '+stock:reserved?'На разбор':repair?'В ремонте':loot?'Трофей':'На складе'
     const allowed=market?!!get(F.CAN_BUY):!reserved
-    items.push({...item,source,index,market,supply,producer,stock,price,allowed,reserved,repair,loot,status})
+    const rate=supply?100:get(F.EQUIPMENT_RATE)
+    items.push({...item,source,index,market,supply,producer,stock,price,allowed,reserved,repair,loot,status,rate})
   }
   return items
 }
@@ -121,7 +122,7 @@ function gearPower(it){
   return [F.EFFECT_MIN,F.EFFECT_MAX].map(k=>game.readGame(F.ABILITY,action,k))
 }
 function stockGrade(item){
-  const type=item.slot===F.HELMET?'Шлем':item.slot===F.SUIT?'Костюм':'Модуль'
+  const type=item.slot===F.HELMET?'Шлем':item.slot===F.SUIT?'Костюм':'Оружие'
   return (item.cell?'':type+' · ')+['','I','II','III'][item.tier]+' класс'
 }
 const stockSlots=['В руках','В сумке','Подключена','В сумке','Голова','Корпус']
@@ -152,8 +153,13 @@ function stockSymbol(it){
   return it.supply?'<i class="packSymbol '+supplies[it.index]+'">'+portSymbol(supplies[it.index])+'</i>':itemIcon(it.kind)
 }
 function stockHeading(it,caption){
-  return '<div class="stockHeading">'+stockSymbol(it)+'<div><strong>'+it.title+(it.supply?' ×'+it.amount:'')+
-    '</strong><div>'+caption+'</div></div></div>'
+  const card=it.commodity?products.Commodity[it.kind]:it.supply?products.Supply[it.index]:products.ItemKind[it.kind]
+  const label=it.commodity||it.supply?it.title+' · ':''
+  const detail=it.commodity||it.supply?'':'<div class="stockNote">'+card.note+'</div>'
+  return '<div class="stockHeading">'+stockSymbol(it)+'<div><strong>'+card.name+(it.supply?' ×'+it.amount:'')+
+    '</strong><div>'+label+caption+'</div></div></div>'+
+    '<div class="stockOrigin" title="Первый выпуск серии · год 0 — прекращение огня">'+
+    seriesLabel(card)+' · пок. '+card.generation+'</div>'+detail
 }
 function stockComparison(item,fit){
   const {member,slot,prev,before,after,stats}=fit
@@ -177,18 +183,19 @@ function stockComparison(item,fit){
   stats.forEach(values=>row(...values))
   const place=portName(member)+' · '+stockSlots[slot]
   const current=prev.empty?'Пусто':prev.title+(prev.mask?' '+prev.value:'')
+  const description=same?'':productTip(products.ItemKind[prev.kind])
   const acting=before!==after&&item.cell?'<div class="stockFacts">'+stockFact('skill','Действия',stockActions(after))+'</div>':''
   const change=fit.currentRole!==fit.nextRole?'<div class="roleComparison">'+roleBadge(F,fit.currentRole,true)+
     ' → '+roleBadge(F,fit.nextRole,true)+'</div>':''
-  return '<div class="stockCompareHead"><b>'+place+'</b><span>'+(same?'Такая же вещь':'Сейчас · '+current)+'</span></div>'+
+  return '<div class="stockCompareHead"><b>'+place+'</b><span title="'+description+'">'+(same?'Такая же вещь':'Сейчас · '+current)+'</span></div>'+
     change+
     (same&&!stats.length?'<div class="stockNote">Характеристики не изменятся</div>':
     '<table class="stockTable"><thead><tr><th scope="col"><span data-short="Парам.">Показатель</span></th><th scope="col">Сейчас</th>'+
     '<th scope="col">С вещью</th><th scope="col">Разница</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>')+acting
 }
 function stockPrices(it,trade){
-  const base=it.supply?'':stockFact('price','База',it.base+' кр.')
-  if(!trade||it.reserved)return base?'<div class="stockPrices">'+base+'</div>':''
+  const base=stockFact('price','База',it.base+' кр.')
+  if(!trade||it.reserved)return '<div class="stockPrices">'+base+'</div>'
   const debt=it.market?0:Math.min(read(F.UNPAID),it.price)
   const balance=read(F.CREDITS)+(it.market?-it.price:it.price-debt)
   const price=stockFact('coin',it.market?'Купить':'Продать',it.price+' кр.')
@@ -200,14 +207,17 @@ function stockGear(it,member,fit,trade,expand,place='',repair=''){
   if(it.empty)return '<strong>'+place+'</strong><div class="stockNote">Слот пуст</div>'
   const change=fit?.slot!==undefined
   const grade=stockGrade(it)
-  const title=stockHeading(it,[place,grade,it.market?'×'+it.stock:it.status].filter(Boolean).join(' · '))
+  const rate=it.rate>0&&it.rate!==100?
+    (it.rate<100?'местная сборка −'+(100-it.rate):'дефицит +'+(it.rate-100))+'%':''
+  const value=trade?'':stockFact('price','База',it.base+' кр.')
+  const title=stockHeading(it,[place,grade,it.market?'×'+it.stock:it.status,rate,value].filter(Boolean).join(' · '))
   const charge=change?fit.charge:game.personItem(member,F.BATTERY,F.CONDITION)
   const facts=stockFact(it.cell?'charge':'durability',it.cell?'Заряд':'Прочность',it.value)+
     stockFact('load','Вес',change?fit.burden:it.burden)+(it.vision?stockFact('sight','Обзор',tradeDelta(it.vision)):'')
   const rows=[title]
   if(it.mask){
     const role=it.amount?it.role:F.ROLE_NONE
-    const text=it.amount?roleTip(game,F,role):'Модуль сломан. Нужен ремонт.'
+    const text=it.amount?roleTip(game,F,role,it.kind):'Модуль сломан. Нужен ремонт.'
     rows.push('<div class="stockNote">'+roleBadge(F,role)+(it.amount?' · '+moduleRange(game,F,it.mask):'')+'<br>'+text+'</div>')
   }
   rows.push('<div class="stockFacts">'+facts+'</div>')
@@ -229,7 +239,7 @@ function stockGear(it,member,fit,trade,expand,place='',repair=''){
   else if(trade&&!it.market)rows.push('<div class="stockNote">Выкуп · 15% местной стоимости с учётом состояния</div>')
   if(!it.cell&&it.amount<it.max&&repair)rows.push('<div class="stockFacts">'+
     stockFact('tools',repair,amountText((it.max-it.amount)/15)+' ремкомпл.')+'</div>')
-  rows.push(stockPrices(it,trade))
+  if(trade)rows.push(stockPrices(it,trade))
   return rows.join('')
 }
 function stockHelp(it,member,preferred,trade,expand=false){
@@ -343,11 +353,13 @@ function stockNavigation(list,selected,leftEdge,rightEdge){
 }
 function stockEmpty(note,filtered){
   const crate='<svg viewBox="0 0 64 58" aria-hidden="true"><path d="M5 18 31 4l28 14v25L32 55 5 43zM5 18l27 13 27-13M32 31v24M14 13l27 14v14l9-4V23L23 9M12 28l10 5m-10 2 6 3"/></svg>'
-  note.innerHTML=crate+(filtered?'<b>Нет совпадений</b>Смените фильтр':'<b>Склад пуст</b>Перетащите вещь сюда')
+  note.innerHTML=crate+(filtered?'<b>Нет совпадений</b>Смените фильтр':
+    oreRead(F.ORE_CARGO)>0?'<b>Иридий в опечатанных ящиках</b>Откройте «Руда» для продажи или переработки':
+    '<b>Склад пуст</b>Перетащите вещь сюда')
 }
 
 const stockRoles={near:F.ROLE_CLOSE,reach:F.ROLE_REACH,guard:F.ROLE_GUARD,far:F.ROLE_RANGED,hybrid:F.ROLE_HYBRID}
-const stockFilters={all:'Все вещи',packs:'Припасы',trade:'Грузы',modules:'Модули',
+const stockFilters={all:'Все вещи',packs:'Припасы',trade:'Грузы',modules:'Оружие',
   ...Object.fromEntries(Object.entries(stockRoles).map(([key,id])=>[key,combatRole(F,id).name])),cells:'Ячейки',
   armor:'Защита',helmets:'Шлемы',suits:'Костюмы',tier1:'I класс',tier2:'II класс',tier3:'III класс',repair:'Износ',loot:'Трофеи'}
 function stockFilter(select,merchant,value){
@@ -411,8 +423,12 @@ function exchangeDesk(root,state,{member,changeMember,crew,commit,refresh}){
     const {source,side,all,items}=pane,market=source===F.MARKET
     const panel=pane.root=portElement(desk,'section','exchangeSide')
     const heading=portElement(panel,'div','holdTop')
-    const title=market?'Торговец':'Склад'
+    const title=market?'Торговец':oreRead(F.ORE_CARGO)>0?'Вещи':'Склад'
     portElement(heading,'b','',title+' · '+(items.length===all.length?all.length:items.length+'/'+all.length))
+    if(!market&&oreRead(F.ORE_CARGO)>0)
+      portButton(heading,'mineLink','Руда · '+oreRead(F.ORE_CARGO),()=>openOreMarket(commit))
+    const adjustment=market&&reputation.commerce()
+    if(adjustment)portElement(heading,'span','repMarket',adjustment)
     const select=portElement(heading,'select','stockFilter')
     select.setAttribute('aria-label',title+' · Фильтр')
     stockFilter(select,market,side.filter)
@@ -483,6 +499,7 @@ function exchangeDesk(root,state,{member,changeMember,crew,commit,refresh}){
   portElement(heading,'i','').innerHTML=stockSymbol(item)
   const name=portElement(heading,'div','')
   portElement(name,'strong','',item.title+(item.supply?' ×'+item.amount:''))
+  if(!item.supply&&!item.commodity)name.title=productTip(products.ItemKind[item.kind])
   if(item.mask)portElement(name,'span','shopRole').innerHTML=roleBadge(F,item.amount?item.role:F.ROLE_NONE)
   portElement(name,'span',reason?'shopShort':'shopUse',reason||
     (item.producer?'Цех · местные запчасти −25%':item.supply?supplyUse[index]:item.commodity?item.status:item.status+' · '+item.value))

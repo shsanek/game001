@@ -1,3 +1,4 @@
+import {dock31} from '../view/dock31.mjs'
 // Browser Wasm module only. Every state comes from an ordinary campaign
 // command, including the branches around the warning and release.
 import {readFileSync as file} from 'node:fs'
@@ -29,7 +30,7 @@ function land(seed,origin=F.START_SETTLERS,planet=0){
   assert.ok(g.startCampaign(seed,origin))
   act(F.SELECT,planet)
   for(let i=0;i<60&&read(F.DOCKED)!==planet;i++){
-    if(pending()>=0){act(F.INTERCEPT);assert.ok(g.voyageAuto());act(F.RETURN_CREW)}
+    if(pending()>=0){dock31(g,F);assert.ok(g.voyageAuto());act(F.RETURN_CREW)}
     else drift()
   }
   assert.equal(read(F.DOCKED),planet)

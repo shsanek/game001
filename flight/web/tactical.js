@@ -282,6 +282,12 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
   }
   function skipEntry(){entry=0}
   const transfer=downloadPanel(update),shuttle=shuttlePanel(update)
+  const quarry=quarryPanel(update,p=>{
+    if(locked()||playback||entry)return
+    camera.stop()
+    camera.centre(p,true)
+    if(known(p)&&p!==read(F.SELECTED))select(p)
+  })
   const scrap=salvagePanel(update,p=>{
     if(locked()||playback||entry)return
     camera.stop()
@@ -308,6 +314,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     city.project(camera,entry||playback)
     transfer.project(camera,entry)
     shuttle.project(camera,entry,playback)
+    quarry.project(camera,entry||playback)
     const salvageMarks=scrap.project(camera,entry,playback)
     rescue.project(camera,entry||playback)
     projectPipe(camera,entry||playback||!district||read(F.AUTOMATIC)||read(F.OUTCOME),orders.pipe(),salvageMarks)
@@ -510,8 +517,9 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     }
     if(id>=0&&id===read(F.URBAN_GOAL)){
       if(controlPoint)return urbanAreas[read(F.URBAN_KIND)][1]
-      if(transfer.active)return 'Терминал'
-      if(shuttle.active&&id===game.readGame(F.JOB,-1,F.SHUTTLE_CRATE))return 'Контейнер'
+      if(transfer.active)return transfer.raid?'Узел связи':'Терминал'
+      if(id>=0&&supplyField()&&id===storyRead(F.STORY_SUPPLY_EXTRA))return supplyBrief(supplyField()).extra
+      if(shuttle.active&&id===game.readGame(F.JOB,-1,F.SHUTTLE_CRATE))return supplyBrief(supplyField())?.target||echoBrief(echoField())?.target||convoyBrief(convoyStage())?.target||'Контейнер'
     }
     if(read(F.URBAN_KIND)===7&&known(id)){
       const stair=tile(id,F.STAIR_TO)
@@ -599,9 +607,17 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       'Бойцы сами пойдут к краю поля. На пути возможны атаки противника. Отменить приказ нельзя.'
     if(scrap.active)$('retreatDetail').textContent+=auto?' Если «Скат» согласен, команда разделит добычу и вывезет медблок.':' Весь груз останется на судне.'
     if(controlPoint)$('retreatDetail').textContent+=auto?' Отряд попробует занять пульт. Если враг удерживает пульт, а атаковать уже нечем, команда отступит.':' Заказ будет сорван.'
-    if(transfer.active)$('retreatDetail').textContent+=auto?' Отряд попробует подключиться к терминалу и удержать его до конца копирования.':' Копия будет потеряна.'
+    if(echoField()===F.STORY_STAGE_AIR)$('retreatDetail').textContent+=auto?' Отряд попробует закончить трансляцию.':
+      ' Эфир прервётся на '+storyRead(F.STORY_AIR_PERCENT)+'%. Посёлок сохранит услышанное. Оплаты не будет.'
+    else if(transfer.raid)$('retreatDetail').textContent+=auto?' Отряд попробует отключить узел связи и удержать пост до конца операции.':' Узел связи уцелеет, заказ будет сорван.'
+    else if(transfer.active)$('retreatDetail').textContent+=auto?' Отряд попробует подключиться к терминалу и удержать его до конца копирования.':' Копия будет потеряна.'
     if(rescue.active)$('retreatDetail').textContent+=auto?' Отряд попробует поднять смену и провести её к выходу.':' Рабочие останутся в шахте. Заказ будет сорван.'
-    if(shuttle.active)$('retreatDetail').textContent+=auto?' Команда попробует вывезти груз и взлететь до конца '+game.readGame(F.JOB,-1,F.JOB_DURATION)+'-го раунда.':' Вывоз груза будет сорван.'
+    if(quarry.active)$('retreatDetail').textContent+=auto?' Отряд попытается вывезти первую порцию.':' Добытый иридий останется в штольнях. Координаты сохранятся.'
+    else if(shuttle.active&&supplyField())$('retreatDetail').textContent+=auto?' Отряд попробует добраться до второй точки, пока есть время.':' Заказ сорвётся.'+(supplyField()===F.STORY_STAGE_COLD?' Уцелеет одна колба.':'')
+    else if(shuttle.active&&echoField())$('retreatDetail').textContent+=auto?' Отряд попытается успеть к челноку.':
+      echoField()===F.STORY_STAGE_PAPERS?' Дело останется в архиве. Ссуду не оформят.':' Кассета останется в студии. Управа не заплатит.'
+    else if(shuttle.active&&convoyStage())$('retreatDetail').textContent+=auto?(convoyStage()===F.STORY_STAGE_CRASH&&storyRead(F.STORY_RESULT)<=40?' Первый боец откроет капсулы сразу, не дожидаясь остальных.':' Отряд попробует вывезти находку.'):' Заказ сорвётся, оплата пропадёт.'
+    else if(shuttle.active)$('retreatDetail').textContent+=auto?' Команда попробует вывезти груз и взлететь до конца '+game.readGame(F.JOB,-1,F.JOB_DURATION)+'-го раунда.':' Вывоз груза будет сорван.'
     $('cancelRetreat').textContent=auto?'Отмена':'Остаться'
     $('confirmRetreat').textContent=auto?'Автобой':defence&&!hullStatus(F.HULL_SURRENDER)?'Сдать корабль':'Отступить'
     prompt.hidden=false
@@ -753,7 +769,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       skippedActor=-1
       if(hint.hidden)return
       const id=read(F.REMAINING_ACTION)
-      hint.textContent=cmd===F.USE_PANEL?'Пульт · '+tile(id,F.PANEL_AP)+' ОД':cmd===F.JOB_ORDER?(scrap.active?scrap.hint(id):(shuttle.active||rescue.active?jobHint(id):'Связь')+' · 0'):cmd===F.EQUIP?'Смена · '+read(F.EQUIP_AP)+' ОД':
+      hint.textContent=cmd===F.MINE_ORDER?(id===F.MINE_START?'Запуск · 0':'Взлёт · 0'):cmd===F.USE_PANEL?'Пульт · '+tile(id,F.PANEL_AP)+' ОД':cmd===F.JOB_ORDER?(scrap.active?scrap.hint(id):(shuttle.active||rescue.active?jobHint(id):'Связь')+' · 0'):cmd===F.EQUIP?'Смена · '+read(F.EQUIP_AP)+' ОД':
         cmd===F.USE_PERK?perkCatalog[id][0]:abilityNames[id]
       if(cmd===F.EQUIP)$('inHand').title+=' · '+(id===F.BACKUP?'Смена модуля':'Смена ячейки')+' за '+read(F.EQUIP_AP)+' ОД'
     }
@@ -828,6 +844,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     city.refresh()
     transfer.refresh()
     shuttle.refresh()
+    quarry.refresh()
     scrap.refresh()
     rescue.refresh()
     // A restore, delegated fight or jump to the next human command can
@@ -851,9 +868,16 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     $('propGuide').hidden=read(F.URBAN_KIND)>0||!district||![F.DECK,F.SURFACE].includes(read(F.SITE))||!!read(F.DISTRICT_WILD)||[F.DECK_NEEDLE,F.DECK_MANTLE].includes(read(F.DECK_MODEL))||irtAboard()>=0&&!read(F.DECK_MODEL)
     $('pipeGuide').hidden=game.readGame(F.PIPE,0,F.PIPE_CELL)<0
     const boarding=!scrap.active&&!transfer.active&&!shuttle.active&&voyage&&read(F.SITE)===F.DECK
-    const caption=$('mapCaption'),text=controlPoint?(voyage?urbanAreas[read(F.URBAN_KIND)][1]:'Сменить район'):rescue.active?'Последняя смена':scrap.active?'Право на лом':shuttle.active?'Вывоз груза':transfer.active?(storyRead(F.STORY_STAGE)===F.STORY_STAGE_ECHO?'Лишний голос':'Выгрузка данных'):state===1?'Скрытно':state===2?'Тревога':boarding?'Абордаж':
+    const caption=$('mapCaption'),text=quarry.active?mineName():controlPoint?(voyage?urbanAreas[read(F.URBAN_KIND)][1]:'Сменить район'):rescue.active?'Последняя смена':scrap.active?'Право на лом':shuttle.active?'Вывоз груза':transfer.raid?'Налёт на базу':transfer.active?(storyRead(F.STORY_STAGE)===F.STORY_STAGE_ECHO?'Лишний голос':'Выгрузка данных'):state===1?'Скрытно':state===2?'Тревога':boarding?'Абордаж':
       (voyage?'РЕЙС':'СМЕНИТЬ ПОЛЕ')+(wide&&!district?' · '+read(F.COLUMNS)+' × '+read(F.ROWS):'')
-    if(caption.textContent!==text)caption.textContent=text
+    const brief=supplyBrief(supplyField())||echoBrief(echoField())||convoyBrief(convoyStage())
+    $('convoyGuide').hidden=!brief
+    if(brief){
+      $('raidGuide').hidden=$('transferGuide').hidden=$('shuttleGuide').hidden=$('shiftGuide').hidden=true
+      $('convoyGuide').textContent=brief.rule+' '+brief.guide
+    }
+    const label=brief?storyData[storyRead(F.STORY_ACTIVE)].title:text
+    if(caption.textContent!==label)caption.textContent=label
     caption.className=state===1?'unseen':state===2||boarding?'alerted':''
     if(outcome){
       battleReport(outcome,teams,!voyage&&roster&&basis!==roster.version(),gear,pilot,roster)
@@ -890,7 +914,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
       const hidden=wide&&enemy&&unit(actor,F.CELL)<0
       const role=hidden||unit(actor,F.SPECIES)>0?-1:unit(actor,F.COMBAT_ROLE)
       const signal=!hidden&&role<0?faunaSignal(actor):''
-      const label=role<0?(signal?' · '+signal:''):' · '+combatRole(F,role).name+' · '+itemNames[game.itemInfo(actor,F.MODULE,F.KIND)]
+      const label=role<0?(signal?' · '+signal:''):' · '+combatRole(F,role).name+' · '+fieldName(actor,game.itemInfo(actor,F.MODULE,F.KIND))
       const guard=hidden?'':combat.cover(actor)
       const title=hidden?'Противник вне обзора':pilot(actor)+floorText(unit(actor,F.CELL))+label+(guard?' · '+guard:'')+' · Инициатива в очереди '+score+
         (waited?' · Отложенный ход':'')+' · '+unit(actor,F.AP)+' ОД · '+combat.condition(actor)
@@ -952,7 +976,7 @@ function trainingScene(width,height,prepared,roster,large=false,resuming=false){
     // based on the height, visible objects or extent of the hidden room.
     const from=unit(read(F.ACTIVE),F.CELL)
     const [w,h]=camera.view
-    const head=(w<=585?120:85)+(transfer.active||shuttle.active||scrap.active?56:0)
+    const head=(w<=585?120:85)+(transfer.active||shuttle.active||scrap.active||quarry.active?56:0)
     const foot=h-(w<=585?276:w<=850?228:250)
     const points=()=>[from,exit].map(id=>camera.project(tile(id,F.X),tile(id,F.Z)))
     const fit=()=>{

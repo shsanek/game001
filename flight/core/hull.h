@@ -1,11 +1,13 @@
 #pragma once
 #include "economy.h"
 #include "hull_api.h"
+#include "armory31.h"
+#include "breaches31.h"
 
 namespace hull {
 // Prototype data only. Fixed prices are independent of the cargo market,
 // wages, battle scaling and deployment cap. Every hull carries the same
-// hold and beds. A trade never sells or repurchases the installed modules.
+// hold and beds. Cabins and medical modules transfer, combat equipment stays with the hull.
 struct Profile { int seats; unsigned compatible; };
 struct Upgrade { int seats; };
 constexpr unsigned fullKit=(1u<<HULL_MODULES)-1;
@@ -62,15 +64,17 @@ struct Trades {
         for(int i=0;i<HULL_COUNT;++i)n+=sold(i,kind,first)*rates.value[i];
         return n;
     }
-    bool valid(int kind,int modules,const economy::Account& bank,int repairs=0,int discount=0) const {
+    bool valid(int kind,int modules,const economy::Account& bank,int repairs,int discount,const Armory& armory) const {
         const auto n=count();
         for(int i=0;i<HULL_COUNT;++i){
             // A hull cannot be bought and sold in the same transaction.
             const auto sent=sold(i,kind,bank.initial().hull);
             if(bought[i]<0 || sent<0 || sent+bought[i]>n)return false;
         }
-        return spent(prices(bank))+modules+repairs+bank.goodsBook.spent<=bank.outlay &&
-            earned(kind,bank.initial().hull,prices(bank))-discount+bank.goodsBook.earned<=bank.sales;
+        const auto credit=earned(kind,bank.initial().hull,prices(bank))-discount;
+        return armory.valid(kind,n,credit) &&
+            spent(prices(bank))+modules+repairs+armory.paid+armory.spent+bank.goodsBook.spent<=bank.outlay &&
+            credit+armory.adjustment+armory.earned+bank.goodsBook.earned<=bank.sales;
     }
 };
 
@@ -101,6 +105,27 @@ struct Vessel : Damage {
     unsigned salvaged=0; // fitted from a wreck, recorded in the salvage trailer
     int spent=0; // cumulative share of Account::outlay, never charged twice
     Trades trades{};
+    Armory armory{};
+    naval31::Breaches breaches{};
+    int rigOrder(int code,int cost,int token,economy::Account& bank,bool port,bool busy){
+        if(!armory.order(code,cost,token,bank,port,busy || !integrity || defending))return 0;
+        const int id=code%PW_SLOTS;
+        auto& mark=breaches.part[id];
+        if(code/PW_SLOTS==RIG_SWAP){
+            auto& peer=breaches.part[Armory::opposite(id)];
+            unsigned old=peer;
+            peer=mark;
+            mark=old;
+        }else mark=0;
+        return 1;
+    }
+    double readRig(int code,int key,const economy::Account& bank,bool port,bool busy) const {
+        if(code==-1 && key==RIG_ADJUSTMENT){
+            const int base=prices(bank).value[kind]-repairPrice(-1);
+            return armory.allowance(base)-base;
+        }
+        return armory.read(code,key,bank,port,busy || !integrity || defending);
+    }
     static constexpr int legacyWords=3, words=legacyWords+HULL_COUNT;
     template<class V> void fields(V v,bool yard=true){
         v(kind);v(installed);v(spent);
@@ -127,7 +152,7 @@ struct Vessel : Damage {
     }
     bool repair(int id,int price,int receipt,economy::Account& bank){
         if(!integrity || receipt!=paid || price<=0 || price!=repairPrice(id) || price>bank.credits)return false;
-        if(id==-1)integrity=100;
+        if(id==-1){integrity=100;for(auto& x:breaches.side)x=0;}
         else faults&=~(1u<<id);
         bank.credits-=price;
         bank.outlay+=price;
@@ -149,7 +174,7 @@ struct Vessel : Damage {
         for(int i=0;i<HULL_MODULES;++i)if(has(i) && !(salvaged&(1u<<i)))equipment+=prices(bank).module[i];
         return !(salvaged&~installed) && unsigned(integrity)<=100 && unsigned(defending)<=1 && !(faults&~installed) &&
             paid>=0 && !(paid%2) && discount>=0 && !(discount%2) && discount<=198*trades.count() &&
-            fits(crew) && crew.capacity==capacity() && spent==equipment && trades.valid(kind,spent,bank,paid,discount);
+            fits(crew) && crew.capacity==capacity() && spent==equipment && trades.valid(kind,spent,bank,paid,discount,armory);
     }
     int block(int id,const roster::Company& crew,const economy::Account& bank,bool port,bool busy) const {
         if(!integrity || !module(id) || busy || !crew.count || !valid(crew,bank))return MODULE_LOCKED;
@@ -176,7 +201,7 @@ struct Vessel : Damage {
         if(unsigned(id)>=HULL_COUNT || unsigned(kind)>=HULL_COUNT)return {-1,0,0,0,0,YARD_LOCKED};
         auto next=*this;
         next.kind=id;
-        const int credit=prices(bank).value[kind]-repairPrice(-1),cost=prices(bank).price[id]-credit;
+        const int credit=armory.allowance(prices(bank).value[kind]-repairPrice(-1)),cost=prices(bank).price[id]-credit;
         const int debt=economy::minimum(credit,bank.unpaid);
         const long long balance=1LL*bank.credits-cost-debt;
         int reason=YARD_READY;
@@ -199,7 +224,10 @@ struct Vessel : Damage {
         // The yard retains the cost of patching the surrendered hull.
         // Transferred equipment keeps its condition and its original cost.
         discount+=repairPrice(-1);
+        armory.adjustment+=q.credit-(prices(bank).value[kind]-repairPrice(-1));
+        armory.rig=Rig::standard(id);
         integrity=100;
+        breaches={};
         ++trades.bought[id];
         kind=id;
         crew.capacity=q.capacity;
@@ -210,9 +238,13 @@ struct Vessel : Damage {
         switch(key){
             case YARD_SERIAL:return trades.count();
             case YARD_SPENT:return trades.spent(prices(bank));
-            case YARD_EARNED:return trades.earned(kind,bank.initial().hull,prices(bank))-discount;
+            case YARD_EARNED:return trades.earned(kind,bank.initial().hull,prices(bank))-discount+armory.adjustment;
         }
         if(id==-1)return -1;
+        if(key>=YARD_STOCK && key<YARD_STOCK+PW_SLOTS){
+            const auto part=Rig::standard(id).part[key-YARD_STOCK];
+            return 4*part.model+part.grade;
+        }
         const auto q=quote(id,crew,bank,port,busy);
         switch(key){
             case YARD_PRICE:return prices(bank).price[id];
@@ -239,7 +271,7 @@ struct Vessel : Damage {
             case HULL_SURRENDER:return surrender();
             case HULL_SERVICE:return next.service();
             case HULL_RECEIPT:return paid;
-            case HULL_BILL:return next.repairPrice(-1)+next.repairPrice(QUARTERS)+next.repairPrice(INFIRMARY);
+            case HULL_BILL:return (next.integrity ? armory.bill() : 0)+next.repairPrice(-1)+next.repairPrice(QUARTERS)+next.repairPrice(INFIRMARY);
             case HULL_ID:return kind;
             case HULL_BASE:return profiles[kind].seats;
             case HULL_FREE:return capacity()-crew.count;

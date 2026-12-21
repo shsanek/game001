@@ -11,8 +11,6 @@ const g=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('dist/game.
 const read=k=>g.readGame(F.GAME,0,k)
 const unit=(i,k)=>g.readGame(F.UNIT,i,k),tile=(i,k)=>g.readGame(F.TILE,i,k)
 const job=(k,i=-1)=>g.readGame(F.JOB,i,k)
-const city=()=>job(F.JOB_DISTRICT,F.JOB_DOWNLOAD)>=0?F.JOB_DOWNLOAD:F.JOB_SHUTTLE
-const offer=()=>job(F.JOB_DISTRICT,city())<0?-1:job(F.JOB_ID,city())
 const act=(...args)=>assert.equal(g.act(...args),1,'command '+args)
 const data=()=>Buffer.from(new Uint8Array(g.memory.buffer,g.savePtr(),g.saveSize()))
 const rejected=(...args)=>{
@@ -40,11 +38,11 @@ function rejectOtherDistrict(to){
   assert.equal(restore(changed,true),0)
   assert.deepEqual(data(),before)
 }
-function launch(kind=job(F.JOB_DISTRICT,city())){
-  const id=offer(),count=job(F.JOB_SIZE,city())
+function launch(kind,order){
+  const id=job(F.JOB_ID,order),count=job(F.JOB_SIZE,order)
   assert.ok(id>0&&count>0)
   const payroll=read(F.PAYROLL),day=read(F.WORLD_DAY)
-  const before=read(F.CREDITS),reward=job(F.JOB_TOTAL,city())
+  const before=read(F.CREDITS),reward=job(F.JOB_TOTAL,order)
   rejected(F.JOB_ORDER,F.JOB_ACCEPT,id,8)
   act(F.JOB_ORDER,F.JOB_ACCEPT,id)
   assert.equal(job(F.JOB_DISTRICT),kind)
@@ -60,9 +58,9 @@ function launch(kind=job(F.JOB_DISTRICT,city())){
   reload()
   rejectOtherDistrict((kind+1)%8)
   rejectOtherDistrict(8)
-  return {id,before,reward,payroll,day}
+  return {id,before,reward,payroll,day,order}
 }
-function finish({id,before,reward,payroll,day}){
+function finish({id,before,reward,payroll,day,order}){
   assert.equal(g.voyageAuto(),1)
   const success=read(F.OUTCOME)===F.VICTORY
   reload()
@@ -85,7 +83,7 @@ function finish({id,before,reward,payroll,day}){
     act(F.JOB_ORDER,F.JOB_CLAIM,id)
     assert.equal(read(F.CREDITS),before+reward-(read(F.PAYROLL)-payroll))
     rejected(F.JOB_ORDER,F.JOB_CLAIM,id)
-    if(day===read(F.WORLD_DAY))assert.equal(offer(),-1)
+    if(day===read(F.WORLD_DAY))assert.equal(job(F.JOB_ID,order),-1)
     reload()
   }
   return success
@@ -226,8 +224,8 @@ for(let kind=1;kind<=3;kind++){
   assert.equal(routes,512)
   let wins=0
   for(let seed=1;seed<=15;seed++){
-    dispatchPort(g,F,seed,kind)
-    if(finish(launch(kind)))wins++
+    const order=dispatchPort(g,F,seed,kind).kind
+    if(finish(launch(kind,order)))wins++
   }
   console.log('Campaign victories',wins,'/ 15')
   assert.ok(wins)

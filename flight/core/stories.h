@@ -46,6 +46,8 @@ struct Stories {
             v(villageChange);
         }
     }
+    int saltLoad(int serial) const;
+    bool reserved(int serial) const;
     int clinicBeds(const world::Clock&) const;
     int active() const {
         for(int i=0;i<STORY_COUNT;i++)if(row[i].running())return i;

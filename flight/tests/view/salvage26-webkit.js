@@ -26,9 +26,7 @@ window.uiTest=(()=>{
       update()
       paint()
     }
-    click('#dock')
-    click('#portOrders')
-    click('[data-job="6"]')
+    signedJob31(F.JOB_SALVAGE,check,click)
     check($('portJobs').innerText.includes('Снять детали с сухогруза'),'Posting')
   }
   function settle(){
@@ -69,7 +67,7 @@ window.uiTest=(()=>{
   function* special(trip){
     const zero=trip==='zero',intercept=trip==='intercept',dropped=trip==='dropped'
     arrive(zero?25:intercept?1:dropped?0:46)
-    click('.jobMain');click('.jobMain')
+    click('.jobMain')
     tactical.skipEntry()
     settle()
     if(zero){
@@ -152,9 +150,8 @@ window.uiTest=(()=>{
 
     const core=window.packTrip==='core',part=core?2:0
     arrive(1)
-    const before=read(F.CREDITS)
+    const before=read(F.CREDITS)-job(F.JOB_ADVANCE)
     if(!core)yield 'posting'
-    click('.jobMain')
     const total=job(F.JOB_TOTAL)
     check(job(F.JOB_ACTION)===F.JOB_LAND,'Signed')
     click('.jobMain')
@@ -259,6 +256,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_SALVAGE)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

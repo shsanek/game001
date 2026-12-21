@@ -120,3 +120,7 @@ body:not(.training) #atlas{color:#ffe0a6}
   body:not(.training) #overview{display:flex}
   body:not(.training) .controls button{min-width:32px}
 }
+#stars .systemOwner{display:block;color:#e4e6f2;font-weight:500;line-height:1.55}
+#stars .chosen .systemOwner{color:#ffe0ac}
+#atlasInfluence{display:none}
+body.atlas #atlasInfluence{display:block;color:#ead2ab;font-size:13px;margin-top:3px}

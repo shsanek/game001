@@ -29,9 +29,7 @@ window.uiTest=(()=>{
     click('#dock');click('#portOrders')
     check(get('.jobTrack').innerText.includes('0/30'),'first threshold')
     yield 'board'
-    click('[data-job="'+F.JOB_ARCHIVE+'"]')
-    yield 'archive'
-    click('#portBack')
+    check(!get('[data-job="'+F.JOB_ARCHIVE+'"]'),'No unrelated archive')
     for(const id of [2,0]){
       click('[data-job="'+F.JOB_DELIVERY+'"]')
       if(id===2)yield 'cargo'
@@ -50,6 +48,7 @@ window.uiTest=(()=>{
     travel()
     click('#dock');click('#portOrders')
     click('[data-job="'+F.JOB_ARCHIVE+'"]')
+    yield 'archive'
     click('.jobMain');click('.jobMain');travel()
     click('#jobRoute');click('.jobMain');click('.jobMain');travel()
     click('#jobRoute');click('.jobMain')

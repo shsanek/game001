@@ -58,7 +58,7 @@ window.uiTest=(()=>{
       yield name
     }
     click('#resume')
-    arrive(1)
+    arrive(17)
     click('.jobMain')
     click('.jobMain')
     tactical.skipEntry()

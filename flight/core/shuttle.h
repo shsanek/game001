@@ -22,6 +22,14 @@ inline world::Meeting meeting(const world::Clock& clock){
 struct Sortie {
     int crate=-1,carrier=-1;
     unsigned called=0,deadline=0;
+    int index=-1,volume=-1; // immutable archive fixtures, rebuilt with the map
+    // A second locker for supplies. Its location is regenerated from the
+    // initial map and the durable seal is kept with the dispatch.
+    int spare=-1;
+    bool packed=false,cooling=false;
+    bool atSpare(const field::Board& b,int actor) const {
+        return spare>=0 && !packed && b.positions[actor]==spare && (cooling || carrier==actor);
+    }
     // The local client reserves the actual two ranks for the return
     // shuttle. Some old street maps marked just the kerb as a dock.
     void layout(field::Board& b,const jobs::Order& job){
@@ -39,7 +47,7 @@ struct Sortie {
     }
     // Flood after doors, fittings and all reserved actors have been put
     // in place. A full squad can reach the marker without using a shortcut.
-    static int locker(const field::Board& b){
+    static int locker(const field::Board& b,int volume=-1){
         int depth[field::capacity]{},queue[field::capacity],tail=1,best=-1,score=-100000;
         queue[0]=b.entry[0]+1;
         depth[queue[0]]=1;
@@ -55,6 +63,12 @@ struct Sortie {
                 queue[tail++]=v;
             }
             if(b.tiles[p].part==LOT_DOCK || b.perimeter(p) || b.pipeEnd(p)>=0)continue;
+            if(volume>=0){
+                if(p==volume)continue;
+                const int value=space-10*field::absInt(depth[p]-4)-5*field::absInt(b.distance(p,volume)-4);
+                if(value>score){best=p;score=value;}
+                continue;
+            }
             if(b.deckModel==DECK_STATION && b.tiles[p].zone!=BAY_FREIGHT)continue;
             const int service=b.planned && b.site()==SURFACE ? field::fixtures27::service(b,p) : 0;
             if(service<0)continue;
@@ -64,6 +78,7 @@ struct Sortie {
         }
         // Unoccupied fourth watch post is itself a reachable fallback
         // in a district with no spare open floor beyond the dock.
+        if(volume>=0 && best<0)return b.entry[0]+1;
         return best<0 ? b.entry[field::crew+3] : best;
     }
     static int manifest(const field::Board& b,bool inside){
@@ -79,6 +94,7 @@ struct Sortie {
     int action(const field::Board& b,const turns::Schedule& s) const {
         int actor=s.active();
         if(unsigned(actor)>=field::crew || b.spirit[actor]==FLEEING || s.people[actor].stunned)return JOB_NONE;
+        if(atSpare(b,actor))return JOB_PICKUP;
         if(carrier<0)return b.positions[actor]==crate ? JOB_PICKUP : JOB_NONE;
         if(!called && s.round<deadline)return JOB_CALL;
         return readyToLaunch(b,s.round) ? JOB_LIFTOFF : JOB_NONE;
@@ -127,6 +143,8 @@ struct Sortie {
             if(runner<0)return {};
             if(actor==runner)return {INTENT_NONE,crate};
         }
+        if(actor==carrier && spare>=0 && !packed && s.round+3<=deadline && seen.vacant(spare))
+            return {INTENT_NONE,spare};
         // Two escorts may leave the bay to break a blockade around the
         // case. They, too, have to return before anyone can launch.
         if(actor!=carrier && actor<3){

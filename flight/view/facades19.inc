@@ -104,6 +104,8 @@ static void building(const Facade &f){
     if(!inRange({p.x,p.y,2.24f},3.8f+w*.5f))return;
     const unsigned k=f.key;
     if(!lights)masonry(f);
+    const float hulk=breaches::wall(f);
+    if(hulk>.31f && w>.72f)return breaches::broken(f,hulk,f.low);
     if(f.low)return;
     bool tower=town&&w>2.2f&&!f.inner;
     bool grand=w>=3.29f;

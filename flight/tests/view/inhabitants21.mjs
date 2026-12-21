@@ -1,3 +1,5 @@
+import {signedHunt31} from './patrol31.mjs'
+import {dock31} from './dock31.mjs'
 // The Wasm embedded in the game and actual campaign routes only. Optional
 // argument: a previous browser release, for already active battle saves.
 import assert from 'node:assert/strict'
@@ -33,7 +35,11 @@ function encounter(seed,id,optional=false){
   assert.ok(game.startCampaign(seed,F.START_SETTLERS))
   if(game===page.game)assert.equal(read(F.GROUPS),15)
   let route
-  if(id===1){
+  if(id===1&&game===page.game){
+    signedHunt31(game,F,seed)
+    assert.equal(game.readGame(F.JOB,-1,F.JOB_TARGET)&255,id)
+    route=[F.JOB_X,F.JOB_Z].map(k=>game.readGame(F.JOB,-1,k))
+  }else if(id===1){
     act(F.SELECT,0)
     for(let i=0;i<20&&game.readGame(F.SHIP,0,F.UNDERWAY);i++)tick()
     act(F.PORT,1)
@@ -56,7 +62,7 @@ function encounter(seed,id,optional=false){
   const info=[fleet(id,F.FLEET_SIZE),fleet(id,F.FLEET_REWARD)]
   const local=fleet(-1,F.FLEET_SPECIALIST)
   if(game===page.game)reload()
-  act(F.INTERCEPT)
+  dock31(game,F)
   return {info,local}
 }
 function step(){
@@ -184,12 +190,21 @@ function exercise(seed,id,site,role,skill,color,pattern){
   reload()
 }
 exercise(8,7,F.ASTEROID,F.RAIDER_MINER,F.MINE_CHIP,0xed50dfff,/Скол · Проходчик/)
-exercise(25,1,F.SURFACE,F.RAIDER_STEVEDORE,F.PORT_HAUL,0xed567aff,/Стяжка · Стивидор.*Притянут на гекс/)
-exercise(122,7,F.DECK,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,0xedffef76,/Размыкание · Бортэлектрик.*Снят «Заслон»/)
+exercise(23,1,F.SURFACE,F.RAIDER_STEVEDORE,F.PORT_HAUL,0xed567aff,/Стяжка · Стивидор.*Притянут на гекс/)
+// World 84 reaches the electrician's first successful disruption after docking.
+exercise(84,7,F.DECK,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,0xedffef76,/Размыкание · Бортэлектрик.*Снят «Заслон»/)
 const {local,info}=encounter(0,12)
 assert.equal(local,F.RAIDER_ELECTRICIAN)
 assert.equal(info[0],4)
+// A stalemate must roll back all orders. Passing the opening turn
+// changes the initiative sequence and lets this fight resolve.
+assert.equal(active(),9)
+const initial=data()
+assert.equal(game.voyageAuto(),0)
+assert.deepEqual(data(),initial)
+act(F.END_TURN,active())
 assert.ok(game.voyageAuto())
+assert.equal(read(F.OUTCOME),F.VICTORY)
 reload()
 assert.equal(unit(15,F.FOE_ROLE),local)
 assert.equal(all().slice(0,info[0]).reduce((sum,id)=>sum+unit(id,F.FOE_XP),0),info[1])

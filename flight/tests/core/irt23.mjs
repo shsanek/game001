@@ -1,3 +1,4 @@
+import {dock31} from '../view/dock31.mjs'
 // Browser Wasm only. Optional argument is a v22 game.wasm archive.
 import assert from 'node:assert/strict'
 import {readFileSync as file} from 'node:fs'
@@ -55,7 +56,7 @@ function clash(id,invite){
   assert.deepEqual(save(),hold)
   load()
   const names=roster(),clock=read(F.WORLD_TICKS)
-  act(F.INTERCEPT)
+  dock31(g,F)
   assert.equal(read(F.SCENARIO),F.TACTICAL)
   assert.equal(read(F.SITE),F.DECK)
   const own=[F.DECK_VESPER,F.DECK_SWIFT,F.DECK_ARGOS][hull(F.HULL_ID)]
@@ -129,7 +130,7 @@ function outfit(){
 }
 const shapes=new Set()
 for(const origin of origins){
-  start(origin===F.START_SETTLERS?3:0,origin)
+  start(origin===F.START_SETTLERS?19:0,origin)
   outfit()
   const docked=save(),areas=[]
   for(let mods=0;mods<4;mods++){
@@ -216,7 +217,7 @@ function boarding(id,invite,count,withdraw=false){
   }
   const survivors=living(),hp=hull(F.HULL_AFTER),victory=read(F.OUTCOME)===F.VICTORY
   if(victory)count.won++
-  if(invite)assert.equal(hp,100)
+  if(invite)assert.equal(hp,hull(F.HULL_HP))
   else if(victory)assert.ok(hp>=80&&hp<=92)
   else assert.equal(hp,50)
   load();act(F.RETURN_CREW);load()

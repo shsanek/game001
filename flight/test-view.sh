@@ -7,7 +7,7 @@ if [ "$(uname -s)" = Darwin ]; then
       -o build/render -framework OpenGL -framework CoreGraphics -framework ImageIO -framework CoreFoundation
 fi
 "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
-  core/game.cpp tests/view/flight.cpp -o build/flight-replay
+  core/game.cpp core/naval31.cpp tests/view/flight.cpp -o build/flight-replay
 build/flight-replay build/orbit.snapshot
 # Only the packaged release. Run ./test-compat16.sh view separately for the
 # older frame scripts whose encounters use pre-17 dates and seeds.
@@ -41,7 +41,7 @@ node tests/view/hire.mjs
 node tests/view/exchange.mjs
 node tests/view/fauna.mjs
 "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
-  core/game.cpp view/view.cpp tests/view/ground.cpp -o build/ground-view
+  core/game.cpp core/naval31.cpp view/view.cpp tests/view/ground.cpp -o build/ground-view
 build/ground-view >build/ground-view.txt
 node tests/view/ground-frames.mjs
 node tests/view/ground-mesh.mjs

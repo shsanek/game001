@@ -1,3 +1,4 @@
+import {dock31} from '../view/dock31.mjs'
 // Browser Wasm only, from flight/. Optional second browser build:
 // node tests/core/encounters20.mjs --before before/dist/game.wasm
 import assert from 'node:assert/strict'
@@ -73,7 +74,7 @@ if(prev>=0){
     g=old
     const id=signed[1]&255
     assert.equal(chase(id,where()),id)
-    act(F.INTERCEPT);load()
+    dock31(g,F);load()
     assert.equal(read(F.SCENARIO),F.TACTICAL)
     assert.ok(g.voyageAuto());act(F.RETURN_CREW);load()
     g=old
@@ -83,7 +84,7 @@ if(prev>=0){
     act(F.PURSUE,0)
     for(let i=0;i<20&&pending()<0;i++)tick()
     assert.equal(pending(),0)
-    act(F.INTERCEPT);load()
+    dock31(g,F);load()
   }
   g=old
   atHome(6,F.START_FOUNDERS);act(F.DESCEND)
@@ -145,7 +146,7 @@ function sail(seed){
     assert.ok(Math.hypot(band(id,F.FLEET_X)-p[0],band(id,F.FLEET_Z)-p[1])>.1)
     const size=band(id,F.FLEET_SIZE)
     load()
-    act(F.INTERCEPT);load()
+    dock31(g,F);load()
     assert.ok(g.voyageAuto())
     const roles=all(size,i=>unit(i+12,F.FOE_ROLE))
     const result=read(F.OUTCOME)
@@ -183,7 +184,7 @@ function land(seed){
     if(pending()!==i)continue
     const list=roster(i)
     load()
-    act(F.INTERCEPT);load()
+    dock31(g,F);load()
     assert.deepEqual(all(list.length,j=>[unit(12+j,F.SPECIES),unit(12+j,F.WILD_FORM)]),list)
     assert.ok(g.voyageAuto())
     const outcome=read(F.OUTCOME)
@@ -230,6 +231,56 @@ const matches=[],paid=[]
 for(const origin of origins){
   let funds=Infinity,first=0,wins=0,visits=0,added=0,newVisits=0
   const offers=[0,0,0,0],targets=new Set()
+  function departure(seed,day,port){
+    act(F.PORT,1)
+    if(job(F.JOB_ID,F.JOB_HUNT)<0){
+      assert.ok(port!==0||day>1)
+      assert.equal(job(F.JOB_TARGET,F.JOB_HUNT),-1)
+      assert.equal(g.act(F.JOB_ORDER,F.JOB_ACCEPT,-1,0),0)
+      act(F.PORT)
+      return
+    }
+    const eta=job(F.JOB_HUNT_TICKS,F.JOB_HUNT)
+    assert.ok(eta>0&&eta<=6300)
+    const [id,target,n,risk,pay]=accept(F.JOB_HUNT)
+    const group=target&255
+    targets.add(group)
+    offers[n]++
+    if(group>=10)added++
+    if(!port&&day===1)assert.equal(n,1)
+    assert.equal(risk,n<=2?1:2)
+    assert.equal(band(group,F.FLEET_CONTRACT),id)
+    const before=quote(-1),start=read(F.WORLD_TICKS)
+    assert.equal(chase(group,where()),group)
+    assert.equal(read(F.WORLD_TICKS)-start,eta)
+    assert.deepEqual(quote(-1),before)
+    assert.equal(band(group,F.FLEET_SIZE),n)
+    const reward=band(group,F.FLEET_REWARD)
+    visits++
+    if(!port&&day===1)first++
+    if(group>=10){newVisits++;load()}
+    dock31(g,F)
+    assert.ok(g.voyageAuto())
+    const result=read(F.OUTCOME)
+    const roles=all(n,i=>unit(i+12,F.FOE_ROLE)).sort()
+    if(roles.every(x=>x>0)){
+      assert.equal(all(n,i=>unit(i+12,F.FOE_XP)).reduce((a,b)=>a+b),reward)
+      matches.push({origin,seed,day,group,pay,roles})
+    }
+    if(!port&&day===1&&result===F.VICTORY)wins++
+    act(F.RETURN_CREW)
+    if(result===F.VICTORY)assert.deepEqual(quote(-1),before)
+    if(origin===F.START_FOUNDERS&&((seed===1&&day===1&&!port)||(seed===16&&port===5))){
+      assert.equal(result,F.VICTORY)
+      load()
+      dock(port)
+      act(F.PORT,1);act(F.JOB_ORDER,F.JOB_CLAIM,id)
+      assert.equal(read(F.REWARDS),pay)
+      assert.equal(g.act(F.JOB_ORDER,F.JOB_CLAIM,id,0),0)
+      assert.equal(read(F.UNPAID)+read(F.HUNGER),0)
+      paid.push([group,roles,read(F.WORLD_DAY),pay])
+    }
+  }
   for(let seed=0;seed<worlds;seed++){
     atHome(seed,origin)
     const home=save()
@@ -238,46 +289,7 @@ for(const origin of origins){
     for(let day=1;day<=3;day++){
       assert.equal(read(F.WORLD_DAY),day)
       const base=save()
-      act(F.PORT,1)
-      const [id,target,n,risk,pay]=accept(F.JOB_HUNT)
-      const group=target&255
-      targets.add(group)
-      offers[n]++
-      if(group>=10)added++
-      if(day===1)assert.equal(n,origin===F.START_SETTLERS?2:1)
-      assert.equal(risk,n<=2?1:2)
-      assert.equal(band(group,F.FLEET_CONTRACT),id)
-      const before=quote(-1)
-      if(chase(group,where())===group){
-        assert.deepEqual(quote(-1),before)
-        assert.equal(band(group,F.FLEET_SIZE),n)
-        const reward=band(group,F.FLEET_REWARD)
-        visits++
-        if(day===1)first++
-        if(group>=10){newVisits++;load()}
-        act(F.INTERCEPT)
-        assert.ok(g.voyageAuto())
-        const result=read(F.OUTCOME)
-        const roles=all(n,i=>unit(i+12,F.FOE_ROLE)).sort()
-        if(roles.every(x=>x>0)){
-          assert.equal(all(n,i=>unit(i+12,F.FOE_XP)).reduce((a,b)=>a+b),reward)
-          matches.push({origin,seed,day,group,pay,roles})
-        }
-        if(day===1&&result===F.VICTORY)wins++
-        act(F.RETURN_CREW)
-        if(result===F.VICTORY)assert.deepEqual(quote(-1),before)
-        if(origin===F.START_FOUNDERS&&((seed===1&&day===1)||(seed===34&&day===2))){
-          assert.equal(result,F.VICTORY)
-          assert.equal(pay,435)
-          load()
-          dock(0)
-          act(F.PORT,1);act(F.JOB_ORDER,F.JOB_CLAIM,id)
-          assert.equal(read(F.REWARDS),pay)
-          assert.equal(g.act(F.JOB_ORDER,F.JOB_CLAIM,id,0),0)
-          assert.equal(read(F.UNPAID)+read(F.HUNGER),0)
-          paid.push([group,roles,read(F.WORLD_DAY),pay])
-        }
-      }
+      departure(seed,day,0)
       if(day<3){
         load(base)
         act(F.CAMP)
@@ -286,12 +298,21 @@ for(const origin of origins){
       }
     }
   }
+  // The capital no longer recruits hunters for distant fleets. Sail to
+  // those ports and verify each quote there, using the same actual crew.
+  for(let seed=0;seed<worlds;seed++)for(let port=1;port<9;port++){
+    start(seed,origin);act(F.SELECT,port)
+    for(let n=0;n<40&&ship(F.UNDERWAY)&&pending()<0;n++)tick()
+    if(pending()>=0)continue
+    assert.equal(read(F.DOCKED),port)
+    departure(seed,read(F.WORLD_DAY),port)
+  }
   console.log('origin',origin,{funds,first,wins,visits,added,newVisits,offers,targets:[...targets]})
-  assert.ok(first>=worlds*.9&&wins>=worlds*.8&&newVisits>0&&targets.size>4)
+  assert.ok(first===worlds&&visits>=worlds*2&&wins>=worlds*.8&&newVisits>0&&newVisits===added&&targets.size>4)
   assert.ok(offers[1]&&offers[2])
 }
 // The second bounty reaches a port. A stevedore fills the second berth.
-assert.deepEqual(paid,[[0,[F.RAIDER_GUARD],5,435],[11,[F.RAIDER_GUARD,F.RAIDER_STEVEDORE],6,435]])
+assert.deepEqual(paid,[[0,[F.RAIDER_GUARD],2,435],[11,[F.RAIDER_GUARD,F.RAIDER_STEVEDORE],3,611]])
 const lineups=new Set(matches.map(a=>a.roles.join(',')))
 assert.ok(lineups.size>=6)
 console.log('paid',paid,'lineups',lineups.size)
@@ -304,16 +325,18 @@ console.log('close prices',pairs.length,'avoids',avoids,'reloads',loads)
 const {loadPage}=await import('../view/packed.mjs')
 const nodes=root=>[root,...root.children.flatMap(nodes)]
 for(const [w,h] of [[612,672],[1440,900]]){
-  const page=loadPage(w,h,true,'',true,()=>34,new Map())
+  const page=loadPage(w,h,true,'',true,()=>16,new Map())
   const {game,F,$,click,advance}=page
   click('titleNew');click('originFounders');click('startWorld')
-  click('firstPort');advance(70);click('dock');click('portRest')
-  const rest=nodes($('portContent')).find(x=>x.className?.includes('restHere'))
-  assert.ok(rest)
-  rest.onclick()
-  click('portBack');click('portOrders')
-  const button=nodes($('portJobs')).find(x=>x.className==='jobChoice')
-  assert.match(button.innerHTML,/Коршун.*Зенит.*2 чел.*Риск ◆.*435 кр/)
+  page.key('Digit6')
+  for(let i=0;i<600&&game.readGame(F.SHIP,0,F.UNDERWAY);i++){
+    if(game.readGame(F.SHIP,0,F.PAUSED))click('pause')
+    advance(1)
+  }
+  assert.equal(page.read(F.DOCKED),5)
+  click('dock');click('portOrders')
+  const button=nodes($('portJobs')).find(x=>x.className==='jobChoice'&&x.innerHTML.includes('Коршун'))
+  assert.match(button.innerHTML,/Коршун.*Селена.*2 чел.*ед\..*ч.*мин.*Риск ◆.*611 кр/)
   button.onclick()
   const main=()=>nodes($('portJobs')).find(x=>x.className==='jobMain').onclick()
   main();main()
@@ -341,7 +364,7 @@ if(process.argv.includes('--balance'))for(const origin of origins){
       for(let j=0;j<20&&pending()<0;j++)tick()
       if(pending()!==i)continue
       tally[i-8][1]++
-      act(F.INTERCEPT);assert.ok(g.voyageAuto(),'seed '+[origin,seed,i])
+      dock31(g,F);assert.ok(g.voyageAuto(),'seed '+[origin,seed,i])
       if(read(F.OUTCOME)===F.VICTORY)tally[i-8][0]++
     }
   }

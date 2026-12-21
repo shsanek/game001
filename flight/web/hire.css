@@ -85,3 +85,9 @@
   .candidateList{display:flex;overflow-x:auto;scrollbar-width:thin}
   .candidateRow{flex:none;min-width:146px}
 }
+/* Keep the offer, kit and final balance together on a short desktop. */
+@media(min-width:1000px) and (min-height:766px) and (max-height:840px){
+  .candidateHead{grid-template-columns:198px minmax(0,1fr)}
+  .candidateFile{gap:9px}
+  .candidateFoot{gap:7px}
+}

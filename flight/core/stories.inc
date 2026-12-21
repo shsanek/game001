@@ -34,6 +34,9 @@ bool scanned(const Clock& clock,int system){
 #include "debt25.inc"
 #include "storyflow29.inc"
 #include "story_echo29.inc"
+#include "story_echo31.inc"
+#include "story_convoy31.inc"
+#include "story_salt31.inc"
 struct Route {
     const Clock& clock;
     int id,issuer,system;
@@ -99,6 +102,9 @@ struct Route {
         return map.uid(TILE,closest);
     }
     int destination(int phase,int band,const debrief::Cargo& cargo) const {
+        if(id==STORY_ECHO && clock.jobs.stories.stage(id)==STORY_STAGE_TAPE)return fork();
+        if(id==STORY_ECHO && phase==STORY_LOST && echo31::interrupted(clock.jobs.stories.lead[id].result))
+            return branch(false,band);
         if(id==STORY_DEBT && (phase==STORY_NEW || phase==STORY_SCAN))return debt::archive(map,issuer);
         if(id==STORY_WARDS && phase==STORY_HOME_A)return station();
         if(phase==STORY_SCAN || (id==STORY_ECHO && phase==STORY_NEW && !scanned(clock,system)))
@@ -129,6 +135,31 @@ struct Route {
         return routeRisk(clock,next);
     }
 };
+static reputation31::Effects storyEffects(const Clock& clock,int id,int ending){
+    const int issuer=clock.jobs.stories.row[id].issuer;
+    const Route route(clock,id,issuer);
+    const int client=factions::story(route.map,issuer,id);
+    constexpr int choices[STORY_COUNT][3]={
+        {REP_SURVIVORS,REP_FILTERS},{REP_COOLING,REP_GARDEN},
+        {REP_BROADCAST,REP_SILENCE},{REP_RESCUE,REP_MINE},
+        {REP_RETURN,REP_SHARE,REP_RESERVE},{REP_UNCOVER,REP_FORGERY}
+    };
+    reputation31::Effects effects{};
+    if(ending==STORY_CANCELLED)effects.set(client,REP_CANCELED);
+    else if(ending==STORY_LOST)effects.set(client,REP_FAILED);
+    else if(ending==STORY_WRONG)effects.set(client,REP_WRONG);
+    else if(paid(ending)){
+        effects.set(client,choices[id][ending==STORY_END_C ? 2 : int(ending==STORY_END_B)]);
+        if(id==STORY_WARDS)
+            effects.set(factions::port(route.map,route.fork()),ending==STORY_END_A ? REP_EMPTY : REP_BEDS);
+        if(id==STORY_SALT && ending==STORY_END_B)
+            effects.set(factions::port(route.map,route.branch(true,-1)),REP_GIFT);
+    }
+    return effects;
+}
+static void storyResult(Clock& clock,int id,int ending){
+    storyEffects(clock,id,ending).apply(clock.jobs.reputation,today(clock)+1);
+}
 static void release(Clock& clock,Stories& stories){
     if(stories.band<0)return;
     const int system=systemOf(stories.row[STORY_CONVOY].issuer);
@@ -145,20 +176,46 @@ void Stories::completed(const Clock& clock){
     lead[id]={job.id,today(clock)+1};
 }
 
+bool Stories::reserved(int serial) const {
+    return row[STORY_SALT].running() && serial>=0 && serial==narrative::relief::serial(lead[STORY_SALT].result);
+}
+int Stories::saltLoad(int serial) const {
+    using namespace narrative;
+    const int r=lead[STORY_SALT].result;
+    return serial>=0 && relief::serial(r)==serial ? relief::count(STORY_SALT,r) : 4;
+}
+
 int Stories::stage(int id) const {
+    if(narrative::relief::handles(id))return narrative::relief::stage(id,row[id].phase,lead[id].result);
+    if(narrative::convoy::handles(id))return narrative::convoy::stage(id,row[id].phase,lead[id].result);
     if(id==STORY_ECHO && narrative::echo::required(row[id],lead[id]))return STORY_STAGE_ECHO;
+    if(narrative::echo31::handles(id))return narrative::echo31::stage(id,row[id].phase,lead[id].result);
     return STORY_NO_STAGE;
 }
 
 int Stories::clinicBeds(const Clock& clock) const {
-    // -1 outside the two affected ports. Zero is the closed dispensary.
+    // -1 outside the affected ports. Zero is the closed dispensary.
     const auto& job=row[STORY_WARDS];
-    if(!narrative::paid(job.phase))return -1;
-    const auto clinic=narrative::clinic(job.phase);
     const int dock=clock.dockUID();
-    if(dock==job.issuer)return clinic.hospital;
-    if(dock<0 || systemOf(dock)!=systemOf(job.issuer))return -1;
-    return dock==narrative::Route(clock,STORY_WARDS,job.issuer).fork() ? clinic.village : -1;
+    if(dock<0)return -1;
+    int beds=-1;
+    const auto& salt=row[STORY_SALT];
+    if(salt.phase==STORY_END_A && lead[STORY_SALT].result &&
+       dock==narrative::Route(clock,STORY_SALT,salt.issuer).branch(false,-1))
+        beds=narrative::relief::count(STORY_SALT,lead[STORY_SALT].result);
+    if(!narrative::paid(job.phase)){
+        // Ruta already has the medicine when the ship leaves for the
+        // reserve. Losing the station shipment cannot take it back.
+        const int r=lead[STORY_WARDS].result;
+        if((r>2 || r<0) && narrative::relief::village(r) &&
+           dock==narrative::Route(clock,STORY_WARDS,job.issuer).fork())
+            return 2*narrative::relief::village(r);
+        return beds;
+    }
+    const auto clinic=narrative::relief::care(job.phase,lead[STORY_WARDS].result);
+    if(dock==job.issuer)return clinic.hospital+(beds>0 ? beds : 0);
+    if(dock==narrative::Route(clock,STORY_WARDS,job.issuer).fork())return clinic.village;
+    return beds;
 }
 
 void Stories::scan(const Clock& clock){
@@ -173,7 +230,9 @@ void Stories::resolve(Clock& clock,int group,int outcome,bool survived){
     const bool target=id==STORY_CONVOY && scene.phase==STORY_RIGHT && group==band &&
         clock.cluster.here==systemOf(scene.issuer);
     if(!survived || (target && outcome!=VICTORY)){
+        if(target && lead[id].result==narrative::convoy::signedCall)lead[id].result=-2;
         narrative::release(clock,*this);
+        narrative::storyResult(clock,id,STORY_LOST);
         scene.phase=STORY_LOST;
         scene.finished=today(clock)+1;
     }else if(target)scene.phase=STORY_HOME_B;
@@ -195,18 +254,22 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
         if(action!=STORY_START)return 0;
         const bool search=id==STORY_DEBT || (id==STORY_ECHO && !scanned(clock,systemOf(dock)));
         scene={search ? STORY_SCAN : STORY_FORK,dock,date};
+        if(relief::handles(id))lead[id].result=relief::signedOrder;
+        if(convoy::handles(id))lead[id].result=convoy::signedCall;
+        if(echo31::handles(id))lead[id].result=echo31::signedOrder;
         return 1;
     }
     if(id!=active())return 0;
     if(action==STORY_GIVE_UP){
         release(clock,*this);
+        storyResult(clock,id,STORY_CANCELLED);
         scene.phase=STORY_CANCELLED;
         scene.finished=date;
         return 1;
     }
     const Route path(clock,id,scene.issuer);
     if(stage(id) || dock!=path.destination(phase,band,cargo))return 0;
-    const int lot=id==STORY_SALT ? saltLot(cargo) : -1;
+    const int lot=id==STORY_SALT ? relief::slot(*this,cargo) : -1;
     if(id==STORY_SALT && lot<0)return 0;
     if(id==STORY_DEBT && phase==STORY_SCAN){
         if(action!=STORY_CONTINUE)return 0;
@@ -219,11 +282,14 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
         return 1;
     }
     if(phase==STORY_FORK){
+        if(action==STORY_CHOOSE_B && relief::count(id,lead[id].result)==1)return 0;
         if(id==STORY_WARDS && action==STORY_CHOOSE_C){
+            if(lead[id].result)lead[id].result=relief::depot(lead[id].result);
             scene.phase=STORY_HOME_A;
             return 1;
         }
         if(action!=STORY_CHOOSE_A && action!=STORY_CHOOSE_B)return 0;
+        if(id==STORY_DEBT && action==STORY_CHOOSE_A && lead[id].result==echo31::copy)return 0;
         if(action==STORY_CHOOSE_B && id==STORY_CONVOY){
             const int target=path.pirate();
             if(!clock.cluster.fleet().assign(target,0))return 0;
@@ -234,23 +300,28 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
     }
     int ending=id==STORY_WARDS && phase==STORY_HOME_B ? STORY_END_C :
         right(phase) ? STORY_END_B : STORY_END_A;
-    if(id==STORY_SHAFT && phase==STORY_LEFT){
+    if(id==STORY_SHAFT && phase==STORY_LEFT && (!lead[id].result || lead[id].result==convoy::signedCall)){
         if(action<STORY_AUDIO_1 || action>STORY_AUDIO_3)return 0;
         if(action!=STORY_AUDIO_1+path.audio())ending=STORY_WRONG;
+        else if(lead[id].result){
+            lead[id].result=convoy::decoded;
+            return 1;
+        }
     }else if(action!=STORY_CONTINUE)return 0;
     if(id==STORY_CONVOY && phase==STORY_LEFT){
         scene.phase=STORY_HOME_A;
         return 1;
     }
-    const auto fee=prize(id,ending);
+    const auto fee=relief::payment(id,ending,lead[id].result);
     auto& bank=clock.bank;
     if(id==STORY_SALT){
         // A genuine sale consumes one sealed lot and one unit of demand.
         // Check the combined credit before committing either ledger entry.
         const auto market=clock.tradePort();
-        const int quote=market.resale(cargo,lot);
+        const int quarters=saltLoad(cargo.items[lot].source);
+        const int quote=market.resale(cargo,lot,quarters);
         if(quote<=0 || !bank.canDeposit(fee.credits+quote) ||
-           !bank.goodsBook.sell(market,lot,cargo.items[lot].source,bank,cargo))return 0;
+           !bank.goodsBook.sell(market,lot,cargo.items[lot].source,bank,cargo,quarters))return 0;
         scene.sale=quote;
     }
     if(!bank.reward(fee.credits))return 0;
@@ -261,9 +332,10 @@ int Stories::command(Clock& clock,debrief::Cargo& cargo,int id,int phase,int act
         return change;
     };
     scene.change=adjust(dock,fee.relation);
-    if(id==STORY_WARDS)villageChange=adjust(path.fork(),clinic(ending).trust);
+    if(id==STORY_WARDS)villageChange=adjust(path.fork(),relief::care(ending,lead[id].result).trust);
     clock.jobs.renown+=fee.fame;
     release(clock,*this);
+    storyResult(clock,id,ending);
     scene.phase=ending;
     scene.finished=date;
     return 1;
@@ -277,10 +349,20 @@ double Stories::read(const Clock& clock,const debrief::Cargo& cargo,int id,int k
     if(unsigned(id)>=STORY_COUNT)return -1;
     const auto& scene=row[id];
     const int p=scene.phase;
+    const auto option=[&](int ending){
+        return relief::handles(id) ? relief::payment(id,ending,lead[id].result) : prize(id,ending);
+    };
     switch(key){
         case STORY_OFFERED:return followup::offered(clock,id);
         case STORY_STAGE:return stage(id);
+        case STORY_SUPPLY_COUNT:return relief::count(id,lead[id].result);
+        case STORY_SUPPLY_VILLAGE:return id==STORY_WARDS ? relief::village(lead[id].result) : 0;
         case STORY_RESULT:return lead[id].result;
+        case STORY_AIR_PERCENT:return id==STORY_ECHO ? echo31::percent(lead[id].result) : -1;
+        case DEBT_PROOF:return id==STORY_DEBT ? echo31::proof(lead[id].result) : -2;
+        case DEBT_DEADLINE:return id==STORY_DEBT ? echo31::deadline(clock) : -1;
+        case STORY_RESCUE_LOAD:return convoy::handles(id) && lead[id].result>0 && lead[id].result<convoy::signedCall ?
+            lead[id].result%10 : 0;
         case STORY_SOURCE:return lead[id].source;
         case STORY_KIND:return lead[id].source ? category(lead[id].source) : -1;
         case STORY_DAY:return lead[id].day;
@@ -288,31 +370,34 @@ double Stories::read(const Clock& clock,const debrief::Cargo& cargo,int id,int k
         case STORY_PHASE:return p;
         case STORY_STARTED:return scene.started;
         case STORY_FINISHED:return scene.finished;
-        case STORY_PAY_A:return terms[id][0].credits;
-        case STORY_PAY_B:return terms[id][1].credits;
-        case STORY_PAY:return prize(id,p).credits;
-        case STORY_RENOWN:return prize(id,p).fame;
+        case STORY_PAY_A:return option(STORY_END_A).credits;
+        case STORY_PAY_B:return option(STORY_END_B).credits;
+        case STORY_PAY:return relief::payment(id,p,lead[id].result).credits;
+        case STORY_RENOWN:return id==STORY_ECHO && p==STORY_LOST ? echo31::fame(lead[id].result) :
+            relief::payment(id,p,lead[id].result).fame;
         case STORY_CHANGE:return scene.change*.25;
-        case STORY_CHANGE_A:return terms[id][0].relation;
-        case STORY_CHANGE_B:return terms[id][1].relation;
-        case STORY_RENOWN_A:return terms[id][0].fame;
-        case STORY_RENOWN_B:return terms[id][1].fame;
+        case STORY_CHANGE_A:return option(STORY_END_A).relation;
+        case STORY_CHANGE_B:return option(STORY_END_B).relation;
+        case STORY_RENOWN_A:return option(STORY_END_A).fame;
+        case STORY_RENOWN_B:return option(STORY_END_B).fame;
         case STORY_WRONG_CHANGE:return wrong.relation;
         case STORY_WRONG_RENOWN:return wrong.fame;
-        case STORY_SALT_LOT:return saltLot(cargo);
+        case STORY_SALT_LOT:return relief::slot(*this,cargo);
     }
     if(id==STORY_WARDS){
         switch(key){
-            case STORY_PAY_C:return terms[id][2].credits;
-            case STORY_CHANGE_C:return terms[id][2].relation;
-            case STORY_RENOWN_C:return terms[id][2].fame;
+            case STORY_PAY_C:return option(STORY_END_C).credits;
+            case STORY_CHANGE_C:return option(STORY_END_C).relation;
+            case STORY_RENOWN_C:return option(STORY_END_C).fame;
             case CLINIC_BEDS:return clinicBeds(clock);
             case CLINIC_BONUS:return ward::clinicHP;
             case CLINIC_CHANGE:return villageChange*.25;
         }
-        if(key>=CLINIC_LOCAL_A && key<=CLINIC_LOCAL_C)return clinics[key-CLINIC_LOCAL_A].hospital;
-        if(key>=CLINIC_REMOTE_A && key<=CLINIC_REMOTE_C)return clinics[key-CLINIC_REMOTE_A].village;
-        if(key>=CLINIC_TRUST_A && key<=CLINIC_TRUST_C)return clinics[key-CLINIC_TRUST_A].trust;
+        if(key>=CLINIC_LOCAL_A && key<=CLINIC_TRUST_C){
+            constexpr int endings[]={STORY_END_A,STORY_END_B,STORY_END_C};
+            const auto rooms=relief::care(endings[(key-CLINIC_LOCAL_A)%3],lead[id].result);
+            return key<=CLINIC_LOCAL_C ? rooms.hospital : key<=CLINIC_REMOTE_C ? rooms.village : rooms.trust;
+        }
     }
     const int issuer=scene.issuer;
     if(issuer<0)return -1;
@@ -334,8 +419,8 @@ double Stories::read(const Clock& clock,const debrief::Cargo& cargo,int id,int k
         case STORY_RESALE:{
             if(id!=STORY_SALT)return 0;
             if(!scene.running())return scene.sale;
-            int lot=saltLot(cargo);
-            return lot>=0 && clock.port ? clock.tradePort().resale(cargo,lot) : -1;
+            int lot=relief::slot(*this,cargo);
+            return lot>=0 && clock.port ? clock.tradePort().resale(cargo,lot,saltLoad(cargo.items[lot].source)) : -1;
         }
     }
     const int goal=path.destination(p,band,cargo);
@@ -364,7 +449,7 @@ bool Stories::valid(const Clock& clock) const {
         return points<0 ? change>=4*points && change<=0 : change>=0 && change<=4*points;
     };
     const int outcome=row[STORY_WARDS].phase;
-    if(!within(villageChange,paid(outcome) ? clinic(outcome).trust : 0))return false;
+    if(!within(villageChange,paid(outcome) ? relief::care(outcome,lead[STORY_WARDS].result).trust : 0))return false;
     int running=0,fees=0;
     const auto reached=[&](int uid){
         return uid>=0 && systemOf(uid)<stars &&
@@ -375,7 +460,8 @@ bool Stories::valid(const Clock& clock) const {
     for(int i=0;i<STORY_COUNT;i++){
         const auto& s=row[i];
         const int p=s.phase;
-        if(!followup::valid(clock,i) || (i==STORY_ECHO ? !echo::valid(s,lead[i]) : lead[i].result!=0))return false;
+        if(!followup::valid(clock,i) || (echo31::handles(i) ? !echo31::valid(i,s,lead[i]) :
+           narrative::convoy::handles(i) ? !narrative::convoy::valid(i,s,lead[i]) : !relief::valid(i,s,lead[i])))return false;
         if(p==STORY_NEW){
             if((lead[i].source ? !reached(s.issuer) : s.issuer!=-1) || s.started || s.finished || s.change || s.sale)return false;
             continue;
@@ -392,12 +478,18 @@ bool Stories::valid(const Clock& clock) const {
         if(((p>=STORY_LEFT && p<STORY_LOST) || p==STORY_END_C) && !reached(path.fork()))return false;
         if((p==STORY_HOME_A || paid(p) || p==STORY_WRONG) &&
            !(i==STORY_CONVOY && right(p)) && !reached(path.branch(right(p),-1)))return false;
+        if(i==STORY_ECHO && (lead[i].result==echo31::broadcast || echo31::interrupted(lead[i].result)) &&
+           !reached(path.branch(false,-1)))return false;
+        if(i==STORY_SHAFT && s.running() && lead[i].result && lead[i].result!=narrative::convoy::signedCall &&
+           !reached(path.branch(right(p),-1)))return false;
+        if(i==STORY_WARDS && lead[i].result && (p==STORY_HOME_B || p==STORY_END_C) && !reached(path.station()))return false;
+        if(i==STORY_WARDS && relief::village(lead[i].result) && !reached(path.fork()))return false;
         if(i==STORY_SALT && paid(p)){
             if(s.sale<11 || s.sale>940 || s.sale>clock.bank.goodsBook.earned)return false;
         }else if(i==STORY_DEBT){
             if(!debt::valid(clock,s))return false;
         }else if(s.sale)return false;
-        const auto fee=paid(p) || p==STORY_WRONG ? prize(i,p) : OutcomeTerms{};
+        const auto fee=paid(p) || p==STORY_WRONG ? narrative::relief::payment(i,p,lead[i].result) : OutcomeTerms{};
         fees+=fee.credits;
         if(!within(s.change,fee.relation))return false;
     }

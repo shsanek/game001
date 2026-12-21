@@ -84,17 +84,41 @@ function visit(uid=job(F.JOB_GOAL)){
   reload()
 }
 let baseRewards
-function start(origin=F.START_FOUNDERS,seed=42,issuer=0){
+function waitOffer(kind){
+  for(let i=0;i<8&&job(F.JOB_ID,kind)<0;i++){
+    send(F.PORT);send(F.CAMP)
+    while(read(F.CAMP_TICKS)>0)advance()
+    send(F.PORT,1)
+  }
+  assert.ok(job(F.JOB_ID,kind)>0)
+}
+function outing(stage){
+  assert.equal(story(F.STORY_STAGE),stage)
+  const p=story(F.STORY_PHASE)
+  for(const a of [F.STORY_CONTINUE,F.STORY_CHOOSE_A,F.STORY_CHOOSE_B,F.STORY_CHOOSE_C])
+    reject(F.STORY_ORDER,F.STORY_WARDS,p,a)
+  reply(F.STORY_LAND)
+  assert.ok(g.voyageAuto())
+  assert.equal(read(F.OUTCOME),F.VICTORY)
+  reload()
+  send(F.RETURN_CREW)
+  assert.equal(story(F.STORY_SUPPLY_COUNT),2)
+  assert.equal(story(F.STORY_STAGE),F.STORY_NO_STAGE)
+  send(F.PORT,1)
+  reload()
+}
+function start(origin=F.START_FOUNDERS,seed=62,issuer=0){
   assert.ok(g.startCampaign(seed,origin))
   sail(issuer)
   reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
   send(F.PORT,1)
   reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
   play(g,F,F.STORY_WARDS)
-  if(!issuer&&origin===F.START_FOUNDERS)play(g,F,F.STORY_ECHO)
+  if(!issuer&&origin===F.START_FOUNDERS){waitOffer(F.JOB_DOWNLOAD);play(g,F,F.STORY_ECHO)}
   baseRewards=read(F.REWARDS)
   assert.ok(baseRewards>0)
-  const regular=job(F.JOB_ID,F.JOB_DELIVERY)
+  const regular=Array.from({length:7},(_,i)=>job(F.JOB_ID,i)).find(order=>order>0)
+  assert.ok(regular>0)
   reply(F.STORY_START)
   assert.equal(story(F.STORY_PHASE),F.STORY_FORK)
   assert.equal(story(F.CLINIC_BEDS),-1)
@@ -102,6 +126,7 @@ function start(origin=F.START_FOUNDERS,seed=42,issuer=0){
   reject(F.JOB_ORDER,F.JOB_ACCEPT,regular,0)
   reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_FORK,F.STORY_CHOOSE_C)
   visit()
+  outing(F.STORY_STAGE_BEDS)
 }
 function choose(i){
   const village=story(F.STORY_FORK_SITE)
@@ -116,7 +141,7 @@ function choose(i){
     assert.ok([2,6,8].includes(story(F.STORY_GOAL)&255))
     visit()
     assert.equal(story(F.CLINIC_BEDS),-1)
-    reply(F.STORY_CONTINUE)
+    outing(F.STORY_STAGE_RESERVE)
     assert.equal(story(F.STORY_PHASE),F.STORY_HOME_B)
     reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_HOME_B,F.STORY_CONTINUE)
   }
@@ -212,7 +237,7 @@ for(let i=0;i<3;i++){
   // Keep the new records below both formation and a warehouse encounter.
   if(read(F.GROUND_PLANET)>=0)send(F.ASCEND)
   send(F.PORT,1)
-  if(job(F.JOB_ID,F.JOB_SHUTTLE)<0){send(F.PORT);advance(3200);advance(3100);send(F.PORT,1)}
+  waitOffer(F.JOB_SHUTTLE)
   const pickup=job(F.JOB_ID,F.JOB_SHUTTLE)
   send(F.JOB_ORDER,F.JOB_ACCEPT,pickup)
   surfaceLeg30(g,F)
@@ -224,7 +249,7 @@ for(let i=0;i<3;i++){
   assert.ok(job(F.SHUTTLE_CRATE)>=0)
 }
 for(const i of [0,1]){
-  start(F.START_SETTLERS)
+  start(F.START_SETTLERS,6)
   choose(i)
   finish(i)
   fight()
@@ -240,7 +265,7 @@ assert.equal(stays,4)
 assert.ok(patients>=12)
 // A station can issue the commission too. The replacement is always
 // somewhere else. The courier can cancel even after collecting it.
-start(F.START_FOUNDERS,42,2)
+start(F.START_FOUNDERS,32,2)
 choose(2)
 reply(F.STORY_GIVE_UP)
 assert.equal(story(F.STORY_PHASE),F.STORY_CANCELLED)
@@ -249,7 +274,7 @@ assert.equal(read(F.REWARDS),baseRewards)
 reject(F.STORY_ORDER,F.STORY_WARDS,F.STORY_NEW,F.STORY_START)
 if(process.argv[2]){
   const previous=instance(process.argv[2])
-  assert.ok(previous.startCampaign(42,F.START_FOUNDERS))
+  assert.ok(previous.startCampaign(4,F.START_FOUNDERS))
   assert.ok(previous.act(F.SELECT,0,0,0))
   for(let step=0;step<40&&previous.readGame(F.SHIP,0,F.UNDERWAY);step++){
     if(previous.readGame(F.SHIP,0,F.PAUSED))assert.ok(previous.act(F.PAUSE_FLIGHT,0,0,0))
@@ -263,6 +288,7 @@ if(process.argv[2]){
   assert.equal(story(F.STORY_ACTIVE),F.STORY_CONVOY)
   reply(F.STORY_GIVE_UP,F.STORY_CONVOY)
   assert.equal(save()[4],41)
+  waitOffer(F.JOB_SHUTTLE)
   play(g,F,F.STORY_WARDS)
   reply(F.STORY_START)
   assert.equal(save()[4],61)

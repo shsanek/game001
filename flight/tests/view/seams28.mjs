@@ -1,3 +1,4 @@
+import {signedJob31} from '../view/demand31.mjs'
 // Probe the actual packed mesh. Reconstruct the ground plane from clip
 // space and depth, including the game's approximate camera sine/cosine.
 import assert from 'node:assert/strict'
@@ -48,8 +49,8 @@ assert.ok(g.startCampaign(1,F.START_FOUNDERS))
 assert.ok(g.act(F.SELECT,0))
 for(let i=0;i<20&&g.readGame(F.SHIP,0,F.UNDERWAY);i++)assert.ok(g.act(F.ADVANCE,3600))
 assert.ok(g.act(F.PORT,1))
-const offer=g.readGame(F.JOB,F.JOB_SALVAGE,F.JOB_ID)
-for(const cmd of [F.JOB_ACCEPT,F.JOB_LAND])assert.ok(g.act(F.JOB_ORDER,cmd,offer))
+const offer=signedJob31(g,F,F.JOB_SALVAGE)
+assert.ok(g.act(F.JOB_ORDER,F.JOB_LAND,offer))
 const width=read(F.COLUMNS),before=save()
 const openings=[12*width+20,12*width+23],hatch=11*width+5
 assert.ok(tile(hatch,F.PIPE_END)>=0)

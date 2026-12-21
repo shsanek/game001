@@ -6,7 +6,7 @@ static globe::Vec site(const ground::Map& area,int district){
     struct Sites {
         unsigned seed=0;
         int kind=-1,ready=0;
-        globe::Vec points[8]{};
+        globe::Vec points[9]{};
     };
     static Sites cache[ground::planets]{};
     auto& pads=cache[area.serial()];
@@ -69,29 +69,32 @@ static bool ready(const Clock& clock,const orbit::Flight& ship,int kind){
        systemOf(o.client())!=clock.cluster.here || localOf(o.client())!=world::docked(ship))return false;
     return o.viaPad ? arrived(clock,o) : !clock.ground.active();
 }
-static double forecast(const Clock& clock,const Order& o,int key){
-    if(!o.viaPad)return -1;
-    const auto& area=ground::generate(clock.cluster.atlas[systemOf(o.client())].map,localOf(o.client()));
+static double forecast(const Clock& clock,int client,int district,bool returning,int key){
+    const auto& area=ground::generate(clock.cluster.atlas[systemOf(client)].map,localOf(client));
     auto pilot=clock.ground.ship;
-    const bool here=local(clock,o);
+    const bool here=clock.ground.active() && clock.ground.map.id(0)==client;
     if(!here)pilot.enter(area);
-    const auto goal=o.returning ? area.towns[0].pos : site(area,o.district());
+    const auto goal=returning ? area.towns[0].pos : site(area,district);
     if(key==JOB_PAD_RISK){
         if(here)return surfaceRisk(clock.ground.packs,pilot.pos,goal);
         auto packs=clock.ground.packs;
         packs.enter(area);
         return surfaceRisk(packs,pilot.pos,goal);
     }
-    if(!o.returning && arrived(clock,o))return 0;
+    if(!returning && here && !pilot.moving() && pilot.target<0 && clock.ground.packs.tracking<0 &&
+       clock.pending()<0 && globe::distance(pilot.pos,goal,area.radius)<=.9)return 0;
     if(key==JOB_PAD_DISTANCE)return globe::distance(pilot.pos,goal,area.radius);
     // Reproduce the public COURSE precision, starting at the capital on
     // descent or from the current heading and speed during local flight.
     auto round=[](double x){return int(__builtin_floor(x*1.e6+.5));};
-    if(o.returning)pilot.plot(area,SELECT,0,0,0);
+    if(returning)pilot.plot(area,SELECT,0,0,0);
     else pilot.plot(area,COURSE,round(goal.x),round(goal.y),round(goal.z));
     int ticks=0;
     while(pilot.moving() && ticks<2*int(world::day)){pilot.tick();ticks++;}
     return pilot.moving() ? -1 : ticks;
+}
+static double forecast(const Clock& clock,const Order& o,int key){
+    return o.viaPad ? forecast(clock,o.client(),o.district(),o.returning,key) : -1;
 }
 }
 int padRisk(const Clock& clock){

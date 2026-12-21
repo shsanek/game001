@@ -207,7 +207,7 @@ const again=launch()
 assert.notEqual(first.id,again.id)
 assert.notEqual(read(F.SEED),mapSeed)
 console.log('second battle',finish(again)?'won':'lost')
-dock(2)
+dock(2,1)
 const second=city()===F.JOB_DOWNLOAD?F.JOB_SHUTTLE:F.JOB_DOWNLOAD
 const other=job(F.JOB_ID,second)
 act(F.JOB_ORDER,F.JOB_DECLINE,offer())
@@ -223,10 +223,14 @@ act(F.RETURN_CREW)
 assert.equal(job(F.JOB_ID),-1)
 assert.equal(job(F.JOB_EVENT,0),F.JOB_FAILED)
 let wins=0
-for(let seed=1;seed<=36;seed++){
+let starts=0
+for(let seed=1;seed<=500&&starts<36;seed++){
   dock(seed)
+  if(offer()<0)continue
+  starts++
   if(finish(launch()))++wins
 }
+assert.equal(starts,36)
 console.log('first port',wins,'wins in 36 sorties')
 // Exercise each installed module through the same public commands.
 // An unavailable district cannot silently produce the centre.

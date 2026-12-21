@@ -206,3 +206,8 @@
   }
   #kitButtons button{flex:1}
 }
+
+/* Let class and index use separate lines in narrow mounts. */
+#personalKit .gearLabel b{white-space:normal;line-height:1.12;font-size:12px;letter-spacing:-.1px}
+#personalKit .gearLabel>span:not(.condition){min-width:0;max-width:100%}
+#personalKit .kitPocket .gearLabel{min-width:0}

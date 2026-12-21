@@ -109,3 +109,6 @@
   #boardingNotice:has(#boardingHull:not([hidden])){padding:15px 20px}
   #boardingNotice:has(#boardingHull:not([hidden])) svg{display:none}
 }
+
+#hullProducer{font-size:13px;color:#afd7db}
+.hullFittings b{font-size:18px}

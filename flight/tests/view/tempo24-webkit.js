@@ -63,8 +63,7 @@ window.uiTest=(()=>{
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click('#originSettlers');click('#startWorld');click('#firstPort')
     while(ship(F.UNDERWAY))advance()
-    click('#dock');click('#portOrders')
-    click('[data-job="'+F.JOB_HUNT+'"]');click('.jobMain');click('.jobMain')
+    signedHunt31(check,click);click('.jobMain')
     const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
     for(let i=0;i<40&&fleet(-1,F.FLEET_PENDING)<0;i++){
       if(fleet(1,F.FLEET_VISIBLE)===1&&fleet(-1,F.FLEET_TRACK)!==1)click('#jobRoute')
@@ -138,6 +137,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareHunt31(20)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

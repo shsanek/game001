@@ -3,7 +3,8 @@ const abilityNames=[
   'Вектор','Сдвиг','Искра','Фаза','Звон','Пик',
   'Напор','Ступор','Виток','Надлом','Реверс',
   ...Array.from({length:5},()=>['Импульс','Фокус']).flat(),
-  'Выпад','Касание','Заслон','Скол','Стяжка','Размыкание','Созвучие','Петля','Таран'
+  'Выпад','Касание','Заслон','Скол','Стяжка','Размыкание','Созвучие','Петля','Таран',
+  'Россыпь','Срез','Размах','Коридор'
 ]
 // readGame returns the exact integer, including specialist bit 32.
 function hasAction(mask,id){return mask>0&&Math.floor(mask/2**id)%2===1}
@@ -43,13 +44,15 @@ function moduleRange(game,F,mask){
   }
   return max?skillDistance(skillRange(false,min,max)):''
 }
-function roleTip(game,F,role){
+function roleTip(game,F,role,kind=-1){
+  if(role===F.ROLE_RANGED&&kind>=F.MOD_FAN&&kind<=F.MOD_BEAM)
+    return 'Дробовик бьёт вплотную даже под контролем. В сектор попадают и свои.'
   const get=(id,k)=>game.readGame(F.ABILITY,id,k)
   switch(role){
     case F.ROLE_CLOSE:return 'Контролирует соседние гексы. Уход врага может вызвать ответ.'
     case F.ROLE_REACH:return 'Выпад через союзника на 2 гекса. Вплотную '+String(get(F.PIKE_REACH,F.CONTACT_PENALTY)).replace('-','−')+' к точности.'
     case F.ROLE_GUARD:return 'Защита +'+get(F.GUARD_TOUCH,F.PROTECTION)+', соседям +'+get(F.GUARD_TOUCH,F.ALLY_PROTECTION)+'. Заслон усиливает поле до следующего хода.'
-    case F.ROLE_RANGED:return 'Нужен заряд. Вплотную и под контролем врага стрелять нельзя.'
+    case F.ROLE_RANGED:return 'Нужен заряд. Вплотную и под контролем стреляет только дробовик.'
     case F.ROLE_HYBRID:return 'Вблизи контролирует соседей. От 2 гексов тратит заряд.'
     default:return 'Для действий нужен исправный модуль в руках.'
   }
@@ -67,7 +70,8 @@ function moduleSkill(game,F,id,actor=-1){
   const guard='Себе +'+get(F.PROTECTION)+' к защите, соседям +'+get(F.ALLY_PROTECTION)
   const bonus=accuracy?'Точность '+(accuracy>0?'+':'−')+Math.abs(accuracy):''
   const wear=get(F.WEAR_COST),power=get(F.EFFECT_POWER)
-  const effect={
+  const angle=get(F.SECTOR_ANGLE)
+  const effect=angle>0?'Сектор '+angle+'° · −'+get(F.SECTOR_LOSS)+' п. мощности за гекс после первого':{
     [F.CONTACT]:'Контроль соседей',
     [F.TICK_TOUCH]:bonus,
     [F.TICK_PUSH]:'Оттолкнуть на 1 гекс без урона',
@@ -90,7 +94,8 @@ function moduleSkill(game,F,id,actor=-1){
     [F.IRT_SNARE]:'Притягивает на гекс, снимает стойку и добавляет до '+(5+get(F.TARGET_FATIGUE_BONUS))+' усталости',
     [F.IRT_BASH]:'Оглушение щитом на ход · '+get(F.STUN_CHANCE)+'% при попадании'
   }[id]||(charge?(power===100?'Быстрый импульс':'Мощность '+power+'%'):'')
-  const note=id===F.GUARD_WALL?'До следующего хода. Действует сильнейшее поле. При смене, поломке или сдвиге заслон исчезает.':
+  const note=angle>0?'Бьёт вплотную и под контролем. Проверка для каждого бойца, включая своих. За весь сектор −1 заряд и −'+wear+' прочности.':
+    id===F.GUARD_WALL?'До следующего хода. Действует сильнейшее поле. При смене, поломке или сдвиге заслон исчезает.':
     id===F.GUARD_TOUCH?'Поле действует без затрат ОД рядом с владельцем. Обе защиты усиливаются при перепаде до одного уровня.':
     id===F.PIKE_REACH?'Нужен открытый гекс между бойцом и целью. Он может быть пустым или с союзником. Перепад до одного уровня. Используется ближний навык.':
     self?'На себя до следующего хода. Бесплатный ответ на каждый промах соседа. Смена или поломка снимает эффект.':
@@ -103,10 +108,14 @@ function moduleSkill(game,F,id,actor=-1){
   const stats=get(F.EFFECT_MAX)?'База '+get(F.EFFECT_MIN)+'–'+get(F.EFFECT_MAX)+' · напрямую '+get(F.EFFECT_DIRECT)+'% · износ '+get(F.EFFECT_ARMOR)+'%':''
   const penalty=perCell?'−'+Math.abs(perCell)+' за гекс после первого':''
   const hint=[effect,note,stats,bonus===effect?'':bonus,penalty].filter(Boolean).join(' · ')
-  return {id,name:abilityNames[id],ap,fatigue,min,reach,range,charge,wear,self,effect,hint,note,bonus,penalty}
+  return {id,angle,name:abilityNames[id],ap,fatigue,min,reach,range,charge,wear,self,effect,hint,note,bonus,penalty}
 }
 function moduleGlyph(F,id){
   const paths={
+    [F.FAN_SWEEP]:'M3 4 12 21 21 4M12 21V3M5 10 2 8M19 10l3-2',
+    [F.SHEAR_CUT]:'M6 4 12 21 18 4M4 7h16M8 12h8',
+    [F.BEAM_ARC]:'M2 7Q12-2 22 7M2 7 12 21 22 7M8 5l4 16 4-16',
+    [F.BEAM_LANE]:'M8 3l4 18 4-18M4 10l3 3-3 3M20 10l-3 3 3 3',
     [F.TICK_TOUCH]:'M2 12h20m-7-7 7 7-7 7M7 6l6 6-6 6',
     [F.TICK_PUSH]:'M2 4q6 8 0 16M5 12h11m-5-5 5 5-5 5m8-11 3 6-3 6',
     [F.COMB_TOUCH]:'M15 2 5 13h6l-2 9 10-12h-6zM2 17l3-1M19 6l3-1',

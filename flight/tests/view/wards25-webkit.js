@@ -31,10 +31,20 @@ window.uiTest=(()=>{
     }
     check(read(F.PORT_OPEN)&&get(F.STORY_HERE)===1,'Не дошли до цели')
   }
+  function outing(stage){
+    check(get(F.STORY_STAGE)===stage&&!document.querySelector('.clinicFork'),'Вылазка до развилки')
+    click('.jobSheet .jobMain')
+    tactical.skipEntry();paint()
+    check(supplyField()===stage&&get(F.STORY_SUPPLY_EXTRA)>=0,'Вторая точка')
+    click('#fightOptions');click('#voyageAuto');click('#confirmRetreat')
+    check(read(F.OUTCOME)===F.VICTORY,'Отряд не вернулся')
+    click('#backToMap')
+    check(get(F.STORY_SUPPLY_COUNT)===2&&!get(F.STORY_STAGE),'Все ящики')
+  }
   function* scenes(){
     const trip=window.packTrip
     click('#titleNew')
-    $('worldSeed').value='42'
+    $('worldSeed').value=branch===1?'6':'7'
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click(branch===1?'#originSettlers':'#originFounders');click('#startWorld');click('#firstPort');travel()
     click('#dock')
@@ -47,6 +57,8 @@ window.uiTest=(()=>{
     click('.jobSheet .jobMain')
     check(get(F.STORY_PHASE)===F.STORY_FORK,'Приём заказа')
     arrive()
+    outing(F.STORY_STAGE_BEDS)
+    click('#jobRoute')
     check(document.querySelectorAll('.clinicFork .storyOption').length===3,'Три варианта')
     if(!branch)yield 'fork'
     const total=read(F.REWARDS)
@@ -56,7 +68,8 @@ window.uiTest=(()=>{
       yield 'detour'
       arrive()
       yield 'depot'
-      click('.jobSheet .jobMain')
+      outing(F.STORY_STAGE_RESERVE)
+      click('#dock');click('#portOrders')
       check(get(F.STORY_PHASE)===F.STORY_HOME_B,'Резерв')
       yield 'dispatch'
     }

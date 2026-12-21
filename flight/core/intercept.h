@@ -91,6 +91,7 @@ inline int fieldAt(Point p,int docked,int id,int& location){
 // More distant camps may send a strong crew on a longer sortie. Its
 // leash covers the route and a short chase, never the entire system.
 inline double reach(const Route& r){
+    if(r.leash>0)return r.leash;
     const double a=distance(r.base,r.watch),b=distance(r.base,r.turn);
     const double span=a>b ? a : b;
     return span>18 ? span+5 : 23;
@@ -112,6 +113,13 @@ struct Group {
     Point pos, heading;
     Word mask;
     int leg, state, visible, warned, known, result, contract;
+    // Disbanded ships use 0..6 for the replacement countdown. A destroyed
+    // relay leaves the slot permanently empty, even away from this system.
+    static constexpr int silenced=7;
+    bool disabled() const {return state==DISBANDED && leg==silenced;}
+    void disable(){
+        state=DISBANDED;leg=silenced;mask=0;visible=warned=0;known=1;result=VICTORY;
+    }
 
     static constexpr int words=16;
     template<class Visit> void fields(Visit v){
@@ -131,7 +139,12 @@ struct Group {
     double alert(const Route& route,chart::Factors terrain,bool roads) const {
         return chart::baseRadius*terrain.sight*(state==HUNTING || reinforced(route) ? 1 : roads ? .86 : .75);
     }
-    void move(const Route& route,Point player,chart::Factors terrain,bool roads,double hz){
+    // Tracking a patrol enables a masked approach. A crew that has
+    // already acquired the ship keeps its existing scanner lock.
+    double detection(const Route& route,chart::Factors terrain,bool roads,double signature) const {
+        return alert(route,terrain,roads)*(state==HUNTING || signature<0 ? 1 : signature);
+    }
+    void move(const Route& route,Point player,chart::Factors terrain,bool roads,double hz,int pursuit=0){
         const bool extra=roads && reinforced(route);
         const auto to=state==HUNTING ? player : state==GOING_HOME || !leg ?
                        route.base : extra && leg==3 ? route.crossing : (leg&1) ? route.watch : route.turn;
@@ -140,7 +153,7 @@ struct Group {
         // A scout can cut across a lane but cannot outpace the player in open space.
         const double speed=extra ? (state==HUNTING ? 7.35 : 5.2) :
             (roads ? (state==HUNTING ? 6.55 : 5.2) : 3.45)-.18*__builtin_popcount(mask);
-        const double step=speed*terrain.speed/hz;
+        const double step=speed*terrain.speed/hz*(state==HUNTING ? 1.+.01*pursuit : 1.);
         if(d<=step){
             pos=to;
             // Watch several crossings between trips back to the base.
@@ -153,18 +166,22 @@ struct Group {
     }
     // The patrol sees nearby ships and has no access to the manifest or orders.
     void advance(const Route& route,Point player,double radius,bool& warn,
-                 const chart::Chart& map=chart::active,bool sheltered=false,bool berthed=false){
+                 const chart::Chart& map=chart::active,bool sheltered=false,bool berthed=false,double signature=-1,int pursuit=0){
         if(radius>=0 && distance(route.base,player)<=radius)known=1;
         if(state==DISBANDED)return;
 
         const bool roads=map.system>=0 && !pace::historical;
         const auto terrain=chart::terrain[chart::mediumAt(pos.x,pos.z,map)];
         if(radius>=0 && state!=GOING_HOME){
-            const double range=alert(route,terrain,roads);
+            const double range=detection(route,terrain,roads,signature);
             state=!sheltered && distance(pos,player)<=range && distance(route.base,player)<(roads ? reach(route) : 23) ?
                   HUNTING : PATROLLING;
         }
-        move(route,player,terrain,roads,60*(radius<0 || !roads ? 1 : pace::system));
+        // A masked approach ends at the exact moment of detection. A
+        // last step across a mine or warehouse boundary would otherwise
+        // turn a scanner lock into a distant ground mission.
+        if(signature<0 || state!=HUNTING)
+            move(route,player,terrain,roads,60*(radius<0 || !roads ? 1 : pace::system),pursuit);
         if(radius<0)return; // Remote traffic has no player to spot.
         const double separation=distance(pos,player);
         visible=state!=DISBANDED && separation<=radius;
@@ -225,7 +242,7 @@ struct Fleet {
     void restock(const chart::Chart& map,bool present,Point player,int stage=0){
         for(int i=0;i<groups();++i){
             auto& g=band[i];
-            if(g.state!=DISBANDED || g.contract>=0)continue;
+            if(g.state!=DISBANDED || g.contract>=0 || g.disabled())continue;
             if(g.leg<4+i%3){++g.leg;continue;}
             const auto& route=map.routes[i];
             // Never launch a replacement on top of a ship watching the base.
@@ -300,29 +317,36 @@ struct Fleet {
         band[id].contract=-1;
         return true;
     }
-    template<class Ship> bool tick(Ship& ship,Word ticks,int docked,int stage=0){
+    template<class Ship> bool tick(Ship& ship,Word ticks,int docked,int stage=0,
+                                  double signature=-1,int pursuit=0,int passage=0){
         if(contact>=0)return true;
         const Point player{ship.x,ship.z};
         const double radius=sight(player);
         const bool shelter=protectedOrbit(player);
         double best=contactRadius;
         bool warn=false;
+        int attack=-1;
         for(int i=0;i<groups();i++){
             auto& g=band[i];
             const bool safe=shelter && tracking!=i;
             const auto route=routeFor(i);
-            g.advance(route,player,radius,warn,chart::active,safe,docked>=0);
+            const bool closing=tracking==i && signature>=0;
+            g.advance(route,player,radius,warn,chart::active,safe,docked>=0,closing ? signature : -1,pursuit);
             if(tracking!=i)muster(i,route,stage);
             if(!g.visible || g.result || safe)continue;
             const double d=distance(g.pos,player);
             if(d<=best){contact=i;best=d;}
+            // A patrol attacks a pursuer as soon as its sensors lock.
+            // A warehouse, mine or surface meeting still requires arrival.
+            if(closing && g.state==HUNTING && docked<0)attack=i;
         }
+        if(contact<0)contact=attack;
         // A pirate already in contact takes precedence. An alien within
         // hailing distance can try again after the battle.
         for(int i=irt::first;i<vessels();++i){
             auto& link=links[i-irt::first];
             if(link.advance(band[i],chart::active.routes[i],i,chart::active,player,radius,
-                            shelter,tracking==i,warn) && contact<0){
+                            shelter,tracking==i,warn,passage) && contact<0){
                 contact=i;
                 link.invited=tracking==i;
             }
@@ -448,6 +472,7 @@ struct Fleet {
         switch(key){
             case FLEET_VISIBLE:return g.visible;
             case FLEET_BASE:return g.known;
+            case FLEET_DISABLED:return g.known && !alien(id) ? int(g.disabled()) : -1;
             case FLEET_BASE_X:return g.known ? routeFor(id).base.x : -1;
             case FLEET_BASE_Z:return g.known ? routeFor(id).base.z : -1;
             case FLEET_RESULT:return g.result;
@@ -486,7 +511,8 @@ struct Fleet {
                          (!g.known && distance(route.base,player)<=radius)))return false;
                 continue;
             }
-            const int maxLeg=map.system<0 || pace::historical ? 2 : g.state==DISBANDED ? 4+i%3 : 6;
+            if(g.disabled() && (!g.known || g.visible || g.warned || g.mask || g.result!=VICTORY || g.contract!=-1))return false;
+            const int maxLeg=map.system<0 || pace::historical ? 2 : g.disabled() ? Group::silenced : g.state==DISBANDED ? 4+i%3 : 6;
             if(g.leg<0 || g.leg>maxLeg || g.state<PATROLLING || g.state>DISBANDED ||
                g.contract<-1 || g.result<ONGOING || g.result>RETREATED ||
                (g.mask&~formation(route,i,stage)) || Word(g.warned)>1 || Word(g.known)>1)return false;
@@ -510,7 +536,10 @@ struct Fleet {
         if(contact<0)return stamp==0 && ground==-1 && place==-1;
         int expected;
         return stamp>0 && stamp==ticks && s.paused && tracking<0 && !band[contact].result &&
-               distance(player,band[contact].pos)<=contactRadius &&
+               (distance(player,band[contact].pos)<=contactRadius ||
+                (map.system>=0 && !alien(contact) && ground==DECK && docked<0 &&
+                 band[contact].state==HUNTING && band[contact].visible &&
+                 distance(player,band[contact].pos)<=chart::baseRadius)) &&
                (alien(contact) ? ground==DECK && place==irt::deck(map,contact) :
                 ground==fieldAt(player,docked,contact,expected) && place==expected);
     }

@@ -48,13 +48,14 @@ static void track(float x,float z,float radius,float pixel,Color c,int opacity,b
 // too. The locator keeps its screen width under zoom and camera yaw. A hidden
 // ship gets a marker at its disclosed base, never at its unseen position.
 static void commission(float pixel,float t,bool interstellar){
-    const int goal=int(readGame(JOB,-1,JOB_GOAL));
+    const bool mine=readGame(MINE,-1,ORE_TRACK)>0;
+    const int goal=int(mine ? readGame(MINE,-1,ORE_SITE) : readGame(JOB,-1,JOB_GOAL));
     if(goal<0)return;
     const int star=goal>>16,id=ground::parent(goal);
     const bool patrol=((goal>>8)&255)==FLEET || ((goal>>8)&255)==SIGNAL;
     if(!interstellar && star!=int(world(SYSTEM_ID)))return;
-    const float x=interstellar?system(star,X):float(readGame(JOB,-1,JOB_X));
-    const float z=interstellar?system(star,Z):float(readGame(JOB,-1,JOB_Z));
+    const float x=interstellar?system(star,X):float(mine ? readGame(MINE,-1,ORE_ORBIT_X) : readGame(JOB,-1,JOB_X));
+    const float z=interstellar?system(star,Z):float(mine ? readGame(MINE,-1,ORE_ORBIT_Z) : readGame(JOB,-1,JOB_Z));
     const float radius=interstellar?25*pixel:patrol?1.26f+10*pixel:float(chart::ports[id].radius)*1.59f+6*pixel;
     if(!visible(x,z,radius+pixel*32))return;
     origin();depthBias=-.22f;

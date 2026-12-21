@@ -1,4 +1,10 @@
 function jobHint(action){
+  if(action===F.JOB_PICKUP&&supplyField())return supplyPick()
+  if(action===F.JOB_PICKUP&&convoyStage())return convoyBrief(convoyStage()).pick
+  if(action===F.JOB_SHIFT_LIFT&&convoyStage())return 'Клеть'
+  if(action===F.JOB_PICKUP&&echoField())return echoField()===F.STORY_STAGE_PAPERS&&debtRead(F.DEBT_PROOF)<0?'Сверить':'Взять'
+  if(action===F.JOB_CONNECT&&game.readGame(F.JOB,-1,F.JOB_KIND)===F.JOB_RAID)return 'Отключить'
+  if(action===F.JOB_CONNECT&&echoField()===F.STORY_STAGE_AIR)return 'В эфир'
   if(action>=F.JOB_STRIP&&action<=F.JOB_DEPART)return ['Снять','Погрузить','К вылету'][action-F.JOB_STRIP]
   if(action>=F.JOB_SHIFT_POWER&&action<=F.JOB_SHIFT_EXIT)return shiftHint(action)
   return action===F.JOB_PICKUP?'Забрать':action===F.JOB_CALL?'Вызвать':action===F.JOB_LIFTOFF?'Взлёт':'Подключение'
@@ -20,7 +26,7 @@ function shuttlePanel(update){
   if(list.open)list.close()
   function issue(action){
     if(active && action!==F.JOB_NONE && job(F.SHUTTLE_ACTION)===action &&
-       game.act(F.JOB_ORDER,action,job(F.JOB_ID),0))update()
+       game.act(F.JOB_ORDER,action,storyRead(F.STORY_STAGE)>0?storyRead(F.STORY_SOURCE):job(F.JOB_ID),0))update()
   }
   $('backToWarehouse').onclick=()=>list.close()
   $('liftOff').onclick=()=>{list.close();issue(F.JOB_LIFTOFF)}
@@ -65,13 +71,16 @@ function shuttlePanel(update){
     const level=key=>read(F.URBAN_KIND)===7?' · '+(41+game.readGame(F.TILE,job(key),F.STOREY)):''
     $('crateLabel').textContent=(carrier<0?'Контейнер':name(carrier)+' · груз')+level(F.SHUTTLE_CRATE)
     $('bayLabel').textContent=(here?'Челнок':called?'Трап · раунд '+(called+1):'Зона посадки')+level(F.SHUTTLE_PAD)
+    convoyShuttle({action,carrier,name,loaded,here,level})
+    supplyShuttle({action,carrier,name,loaded,here,round})
+    echoShuttle({action,carrier,name,loaded,here,round})
   }
   function project(camera,entry,playback){
     if(!active||panel.hidden)return
     markers.hidden=!!entry
     if(entry)return
     $('crateLabel').hidden=!!(playback&&job(F.SHUTTLE_CARRIER)>=0)
-    jobMarkers(camera,[[$('crateLabel'),job(F.SHUTTLE_CRATE),1.67],[$('bayLabel'),job(F.SHUTTLE_PAD),2]])
+    jobMarkers(camera,[[$('crateLabel'),job(F.SHUTTLE_CRATE),1.67],[$('bayLabel'),job(F.SHUTTLE_PAD),2],[$('supplyLabel'),storyRead(F.STORY_SUPPLY_EXTRA),1.6]])
   }
   return {active,refresh,project}
 }

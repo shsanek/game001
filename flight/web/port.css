@@ -211,3 +211,9 @@
   #portType .quayVoice{margin-top:5px;font:12px/1.3 system-ui,sans-serif}
 }
 @media(max-height:510px){#portType .quayVoice{display:none}}
+#portType .portOwner{
+  order:1;margin:7px 0 0;color:#ffdfaa;opacity:1;letter-spacing:0;pointer-events:auto;
+  font:600 clamp(14px,1.12vw,18px)/1.3 system-ui;text-shadow:0 1px 5px #000
+}
+#portType .portOwner span{opacity:1;font-weight:450;color:#d7e3ed;margin:0}
+#portType .portOwner span::before{content:' · '}

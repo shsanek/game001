@@ -96,7 +96,7 @@ function campaignState(){
   }
   function save(){
     // Neither the idle bootstrap world nor a preview or exercise owns the slot.
-    if(!ready||menu?.active||menu?.practice||read(F.WORLD_SEED)<0||invalid)return false
+    if(!ready||menu?.active&&!menu.naval.encounter||menu?.practice||read(F.WORLD_SEED)<0||invalid)return false
     lastSave=read(F.WORLD_TICKS)
     return slots.save(capture())
   }
@@ -127,10 +127,14 @@ function campaignState(){
   }
   function intercept(){
     if(tactical||pending||roster.open()||!game.act(F.INTERCEPT,0,0,0))return false
+    if(menu&&engagement(F.EN_RESULT)===F.NAV_LIVE){
+      menu.engage()
+      return true
+    }
     return launch()
   }
   function land(id){
-    if(tactical||pending||roster.open()||!game.act(F.JOB_ORDER,F.JOB_LAND,id,0))return false
+    if(tactical||pending||roster.open()||!(oreTracking()?game.act(F.MINE_ORDER,F.MINE_LAND,oreRead(F.ORE_SITE),0):game.act(F.JOB_ORDER,F.JOB_LAND,id,0)))return false
     return launch()
   }
   function launch(){
@@ -167,6 +171,7 @@ function campaignState(){
     if(tactical||pending)return false
     journal(false)
     if(!game.act(F.PURSUE,id,0,0))return false
+    if(!ground.active)note('')
     return changeCourse()
   }
   function investigate(id){
@@ -204,7 +209,7 @@ function campaignState(){
     $('training').disabled=pending
   }
   function arrived(){
-    if(ground.active&&follow&&!drag&&game.readGame(F.JOB,-1,F.JOB_ACTION)===F.JOB_LAND)home()
+    if(ground.active&&follow&&!drag&&chartOrder(F.JOB_ACTION)===F.JOB_LAND)home()
     wake=true
     save()
   }
@@ -334,5 +339,5 @@ function campaignState(){
   })
   return {get rate(){return rate},reserves,rations,funds,routes,load,prepare,save,slots,saveManual,removeManual,loadManual,resume,continueGame,get source(){return source},get ready(){return ready},get replacing(){return slots.exists||ready},intercept,land,returnToMap,pursue,investigate,status,dock,
     checkpoint,changeCourse,pauseChanged,arrived,newGame,manual,open:()=>port.open||setup.open||!!$('shipAccount').open||!!$('shipDesk').open,
-    pending:()=>pending,first:()=>first,exists:()=>true}
+    pending:()=>pending,first:()=>first,exists:()=>true,launch}
 }

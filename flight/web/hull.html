@@ -25,7 +25,7 @@
       <path d="m10 20 7 4v4l-7-4zm0 8 7 4v3l-7-4zM26 24l9-5v5l-9 5zm0 8 9-5v4l-9 5z" fill="currentColor" stroke="none"/>
       <path d="m13 12 9-5 9 5-9 5Z" fill="#94794d"/>
     </svg>
-    <span><b>Жилой блок</b><em><span id="hullBase"></span> → <span id="hullExtended"></span></em></span>
+    <span><b id="hullQuarterName"></b><em><span id="hullBase"></span> → <span id="hullExtended"></span></em></span>
     <span id="hullQuarterState"></span>
   </button>
   <button id="hullInfirmary">
@@ -33,12 +33,12 @@
       <path d="M22 2 40 12v20L22 42 4 32V12ZM22 7l14 8v14l-14 8-14-8V15Z" fill="#222e37"/>
       <path d="M18 12h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="currentColor" stroke="none"/>
     </svg>
-    <span><b>Лазарет</b><em id="hullCare"></em></span>
+    <span><b id="hullWardName"></b><em id="hullCare"></em></span>
     <span id="hullWardState"></span>
   </button>
 </div>
 <div class="shipRail hullQuote">
-  <div><b id="hullBenefit"></b><div id="hullBalance" role="status"></div></div>
+  <div><div id="hullProducer"></div><b id="hullBenefit"></b><div id="hullBalance" role="status"></div></div>
   <button id="hullInstall" class="shipGold"></button>
   <button id="hullDock" class="shipGold" hidden>Стыковка →</button>
   <button id="hullToWard" hidden>В лазарет →</button>

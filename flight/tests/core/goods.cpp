@@ -72,7 +72,8 @@ void catalogue(){
         assert(Cargo::make(boundary,kind,false)==-1);
         for(int i:{0,1,12345,boundary-1})for(bool trophy:{true,false}){
             int id=Cargo::make(i,kind,trophy);
-            assert(id>=Cargo::trophyBase && Cargo::number(id)==i && Cargo::loot(id)==trophy && Cargo::kind(id)==kind);
+            assert(kind>=MOD_FAN ? Cargo::series(id) && id< -1 : id>=Cargo::trophyBase);
+            assert(Cargo::issuedGear(id) && Cargo::number(id)==i && Cargo::loot(id)==trophy && Cargo::kind(id)==kind);
             assert(!Cargo::crate(id));
             if(kind<EMPTY_GEAR)assert(id==Cargo::trophyBase+16*i+kind*2+trophy);
         }
@@ -83,12 +84,12 @@ void catalogue(){
     }
     assert(Cargo::make(Cargo::expandedLimit,MOD_TICK,false)==-1);
     assert(Cargo::make(Cargo::serialLimit-1,CASING,true)>0);
-    assert(totals[HELMET]==11 && totals[SUIT]==11 && totals[MODULE]==16 && totals[BATTERY]==1);
-    std::set<unsigned> stocks;
+    assert(totals[HELMET]==11 && totals[SUIT]==11 && totals[MODULE]==19 && totals[BATTERY]==1);
+    std::set<unsigned long long> stocks;
     int seen[ITEM_KIND_COUNT]{};
     for(unsigned day=0;day<8;++day)for(int index=0;index<townCount+ground::extraTowns;++index){
         Port port{index,42,day,50};
-        unsigned basket=0;
+        unsigned long long basket=0;
         int local[SLOT_COUNT]{};
         for(int k=MOD_TICK;k<ITEM_KIND_COUNT;++k){
             const auto def=gear::spec(k);
@@ -96,7 +97,7 @@ void catalogue(){
             if(cost<0)continue;
             ++seen[k];
             ++local[def.slot];
-            basket|=1u<<(k-MOD_TICK);
+            basket|=1ull<<(k-MOD_TICK);
             const int condition=port.condition(k);
             assert(cost==port.quote(def.value,true,condition,def.maximum));
             assert(condition>0 && condition<=def.maximum && (condition<def.maximum)==(def.tier==1));
@@ -106,7 +107,7 @@ void catalogue(){
     }
     for(int k=MOD_TICK;k<ITEM_KIND_COUNT;++k)assert(seen[k]);
     assert(stocks.size()>100);
-    std::printf("Goods: %zu distinct assortments, 16 modules, 11 helmets, 11 suits, one cell\n",stocks.size());
+    std::printf("Goods: %zu distinct assortments, 19 modules, 11 helmets, 11 suits, one cell\n",stocks.size());
 }
 void trade(){
     for(int kind=MOD_TICK;kind<ITEM_KIND_COUNT;++kind){

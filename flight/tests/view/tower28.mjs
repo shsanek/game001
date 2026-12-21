@@ -236,7 +236,7 @@ for(const [seed,route] of [[1,[93,474,477,858]],[3,[93,97,477,915]]]){
   console.log('evacuation',seed,Array.from(via),exit)
 }
 let wins=0,sorties=0
-for(let seed=1;seed<=1024&&sorties<36;++seed){
+for(let seed=1;seed<=4096&&sorties<36;++seed){
   const id=launch(seed)
   if(id<0)continue
   ++sorties

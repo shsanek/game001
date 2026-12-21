@@ -27,9 +27,7 @@ window.uiTest=(()=>{
       update()
       paint()
     }
-    click('#dock')
-    click('#portOrders')
-    click('[data-job="6"]')
+    signedJob31(F.JOB_SALVAGE,check,click)
     check($('portJobs').innerText.includes('Снять детали с сухогруза'),'Posting')
   }
 
@@ -75,7 +73,6 @@ window.uiTest=(()=>{
     click('#resume')
     arrive(1)
     click('.jobMain')
-    click('.jobMain')
     tactical.skipEntry()
     const med=job(F.SALVAGE_CELL,0),pump=job(F.SALVAGE_CELL,1),core=job(F.SALVAGE_CELL,2)
     check(tile(med,F.DISTRICT_ZONE)===F.BAY_SICKBAY && tile(pump,F.DISTRICT_ZONE)===F.BAY_DRIVE &&
@@ -96,6 +93,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_SALVAGE)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

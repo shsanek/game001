@@ -24,12 +24,12 @@ struct Plan {
     Board& b;
     battlelands::Stream s;
     bool deck,mine,wild;
-    int across,down,count,landing,engine;
-    Node nodes[20];
-    Edge edges[48];
+    int across=0,down=0,count=0,landing=0,engine=0;
+    Node nodes[20]{};
+    Edge edges[48]{};
     int edgeCount=0;
     bool spine[N]{};
-    int depth[N],queue[N];
+    int depth[N]{},queue[N]{};
     int at(int col,int row)const{return row*across+col;}
     int next(int n){return s.next(n);}
     void link(int a,int c){

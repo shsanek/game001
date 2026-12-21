@@ -39,6 +39,9 @@ extern "C" {
     // Districts use [37..39] for the RGBA light map, revision and site,
     // [40..42] for deck expansion and entry time, [43..45] for the shadow
     // radius and centre, and [47] to select this layout.
+    // Naval view [47]=31. [46] is the number of opponents. [16..45]
+    // hold the original pair. Two optional ships use four vec4 each at
+    // [48..79] (position, heading, engines, last impact).
     // In a generated world: nine vec4 (toward star XYZ, variation), then
     // stellar type and variation. draw() hover=-2 shows the star atlas
     // with craftX specifying a preview destination or -1 for no preview.

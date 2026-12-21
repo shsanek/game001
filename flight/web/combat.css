@@ -27,6 +27,13 @@
 #route strong{font-size:14px;color:#d6f5f7}
 #route:not(:has(:not(:empty))){display:none}
 #intent #cancelOrder{font-size:21px;color:#eed0a6;width:32px;height:36px;padding:0;flex:none}
+#details .sectorList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,214px),1fr));column-gap:12px}
+#details:has(.sectorList){width:clamp(310px,36vw,515px)}
+#details .sectorList span{font-variant-numeric:tabular-nums}
+#details .sectorList b{color:#c3efea}
+#intent.ownSector{border-color:#ff7768;background:#28191df5}
+#intent.ownSector #move:not(:disabled){background:#ff9482;border-color:#ffccbc;color:#2d1014}
+#intent.ownSector #details em,#intent.ownSector #details em b{color:#ff998b;font-weight:650}
 #move:disabled{opacity:.5}
 #intent #move:not(:disabled){background:linear-gradient(#bbe7e6,#7acdd1);border-color:#b4edec;color:#0c242c}
 #intent #move{white-space:nowrap;flex:none}
@@ -48,6 +55,9 @@
     display:block;flex:0 0 202px;align-self:center;border-left:1px solid var(--line);padding-left:12px;
     color:#bed2d9;font-size:12px;line-height:1.35;text-wrap:pretty
   }
+  /* A fourth action at an entrance must retain its shortcut, name and AP cost. */
+  #actionBar:has(#orders button:nth-child(4):last-child){gap:7px}
+  #orders:has(button:nth-child(4):last-child)~#roleHint{flex-basis:168px;line-height:1.2}
 }
 #moduleName{font-size:14px;color:#f7d8a8}
 #chargeCount{font-size:12px;color:#abdce0;font-weight:500}

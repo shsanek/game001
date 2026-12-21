@@ -36,6 +36,7 @@ struct Participant {
     damage::Vitals vitals;
     bool evacuated, started;
     unsigned fledRound;
+    unsigned arrival = 0; // regenerated from a mine wave, zero for the original roster
     int pressure;
     gear::Loadout gear;
     Stats initial;

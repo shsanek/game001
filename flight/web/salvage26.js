@@ -15,7 +15,7 @@ function salvageDescription(get,returning){
     (get(F.SALVAGE_HOLD)===7?'Весь лом на борту. ':'Груз опечатан. ')+'Продайте детали верфи или установите их бесплатно. При отмене заказа порт заберёт остаток.':
     'Опись закрыта. Заберите плату за работу.'
   const trust=get(F.SALVAGE_RELATION)
-  return 'На сухогрузе «Иней» погас свет. Зато в рации трещат чужие резаки. '+
+  return products.DeckModel[F.DECK_WRECK].name+' дрейфует без света. В рации трещат чужие резаки. '+
     (trust>0?'«Скат» помнит уговор и готов уступить вам узел воздуха.':
     trust<0?'«Скат» помнит последнюю встречу. Будут стрелять без предупреждения.':
     'Артель «Скат» предлагает раздел. Забрать дорогой узел в обход уговора можно только с боем.')+
@@ -28,7 +28,8 @@ function salvagePayoff(panel,get,run){
     const row=document.createElement('div')
     row.className='jobControls scrapPay'
     const title=document.createElement('b')
-    title.textContent=label+(get(F.SALVAGE_PRIORITY)===i?' ★':'')
+    title.title=productTip(products.salvage[i])
+    title.textContent=label+' '+products.salvage[i].model.split(' ')[0]+(get(F.SALVAGE_PRIORITY)===i?' ★':'')
     row.append(title)
     function add(id,caption,cmd){
       const option=document.createElement('button')

@@ -1,3 +1,4 @@
+import {signedJob31,starts31} from '../view/demand31.mjs'
 import {surfaceLeg30} from '../view/landing30.mjs'
 // The Wasm embedded in the packed game. Optionally supply an earlier
 // game.wasm to exercise migration of a signed contract and legacy combat.
@@ -36,11 +37,16 @@ function invalid(tail,value){
 function dock(seed,origin=F.START_FOUNDERS,port=0){
   assert.ok(game.startCampaign(seed,origin))
   act(F.SELECT,port)
-  for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)act(F.ADVANCE,3600)
+  for(let n=0;n<40&&game.readGame(F.SHIP,0,F.UNDERWAY);n++){
+    if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)return false
+    if(game.readGame(F.SHIP,0,F.PAUSED))act(F.PAUSE_FLIGHT)
+    act(F.ADVANCE,3600)
+  }
   assert.equal(read(F.DOCKED),port)
   act(F.PORT,1)
 }
-function sign(){
+function sign(archive=false){
+  if(archive)return signedJob31(game,F,F.JOB_DOWNLOAD)
   const id=offer(F.JOB_ID),price=offer(F.JOB_TOTAL),before=read(F.CREDITS)
   assert.ok(id>0&&price>0)
   refused(F.JOB_ORDER,F.JOB_LAND,id)
@@ -132,8 +138,8 @@ if(process.argv[2]){
   assert.equal(job(F.DATA_CELL),-1)
 }
 
-// The fourth posting has its own negotiation and daily availability.
-dock(13)
+// Independent negotiation and daily availability.
+dock(10)
 const patrol=job(F.JOB_ID,F.JOB_HUNT),raid=offer(F.JOB_ID)
 act(F.JOB_ORDER,F.JOB_MORE,raid)
 assert.equal(offer(F.JOB_TALKS),1)
@@ -149,7 +155,7 @@ act(F.PORT,1)
 assert.equal(offer(F.JOB_ID),-1)
 
 dock(13)
-const before=read(F.CREDITS),id=sign(),price=job(F.JOB_TOTAL)
+const before=read(F.CREDITS),id=sign(true),price=job(F.JOB_TOTAL)
 reload()
 act(F.PORT,1)
 launch(id)
@@ -196,7 +202,7 @@ reload()
 // One entire round off the terminal. The guards keep coming, progress
 // stays at one third, and reoccupation does not require another command.
 dock(9)
-const second=sign()
+const second=sign(true)
 launch(second)
 approach([124,123,85,165])
 connect(second)
@@ -215,7 +221,7 @@ assert.equal(job(F.DATA_HOLDER),2)
 win()
 
 dock(13)
-const abandoned=sign()
+const abandoned=sign(true)
 launch(abandoned)
 act(F.RETREAT,active())
 until(()=>read(F.OUTCOME)===F.RETREATED)
@@ -231,8 +237,7 @@ reload()
 // formation. The simulation drives every combat order through act().
 for(const port of [0,2]){
   const results=[0,0,0],risks=new Set(),intervals=new Set()
-  for(let seed=0;seed<50;seed++){
-    dock(seed,F.START_SETTLERS,port)
+  for(const seed of starts31(game,F,F.JOB_DOWNLOAD,n=>dock(n,F.START_SETTLERS,port),50)){
     if(seed===0)act(F.ARRANGE_ROLES)
     launch(sign())
     assert.equal(read(F.CREW_COUNT),12)

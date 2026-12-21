@@ -26,10 +26,18 @@ struct Cluster {
     bool enabled=false;
     int here=0,destination=-1;
     Word elapsed=0,visited=1;
+    // The top bit of the seven-system survey selects the patrol chart.
+    // Old voyages regenerate their exact routes, including signed targets.
+    bool localRoutes=false;
 
     static constexpr int words=4+orbit::capacity+(stars-1)*Local::words;
     template<class Visit> void header(Visit v){
-        v(here);v(destination);v(elapsed);v(visited);
+        v(here);v(destination);v(elapsed);
+        constexpr Word flag=1u<<31;
+        Word survey=visited|(localRoutes ? flag : 0);
+        v(survey);
+        localRoutes=survey&flag;
+        visited=survey&~flag;
     }
     template<class Visit> void fields(Visit v,orbit::Flight& ship){
         for(int& id:ship.systems)v(id);
@@ -60,6 +68,7 @@ struct Cluster {
             }
             if(expanded)geography::outposts(map);
             if(choir)geography::nurseries(map);
+            if(localRoutes)geography::approaches(map);
         }
         chart::active=atlas[here].map;
     }
@@ -69,6 +78,7 @@ struct Cluster {
             fleet().reset(seed);
         }else{
             generate(seed);
+            localRoutes=strong;
             if(strong)strongholds(true,true);
             for(int i=0;i<stars;++i){
                 auto& map=atlas[i].map;
@@ -146,6 +156,7 @@ struct Cluster {
     }
     bool valid(const orbit::Flight& ship,Word ticks,int docked,bool landed=false,int stage=0) const {
         if(!enabled)return local[0].fleet.valid(ship,ticks,docked);
+        if(localRoutes && !local[here].fleet.choir)return false;
         // A v16–39 voyage can already have made part of the trip with
         // the old drive. Only whole legacy steps can predate the change.
         const Word minimumTicks=elapsed/pace::stellar+elapsed%pace::stellar;

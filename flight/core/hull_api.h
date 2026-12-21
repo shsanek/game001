@@ -27,6 +27,30 @@ enum ModuleBlock { MODULE_READY, MODULE_FITTED, MODULE_PORT, MODULE_FUNDS, MODUL
 // (already included in OUTLAY and SALES).
 enum YardKey {
     YARD_PRICE, YARD_VALUE, YARD_CREDIT, YARD_COST, YARD_BALANCE, YARD_DEBT,
-    YARD_BASE, YARD_CAPACITY, YARD_FREE, YARD_BLOCK, YARD_SERIAL, YARD_SPENT, YARD_EARNED
+    YARD_BASE, YARD_CAPACITY, YARD_FREE, YARD_BLOCK, YARD_SERIAL, YARD_SPENT, YARD_EARNED,
+    YARD_STOCK // + PowerSlot, returns (4 * PowerModel + grade) on a new ship
 };
 enum YardBlock { YARD_READY, YARD_OWNED, YARD_PORT, YARD_SPACE, YARD_FUNDS, YARD_LOCKED };
+
+// GALAXY. RIG id = PowerSlot + PW_SLOTS * RigChoice. Zero choice reads
+// the installed part. I..III buy a system or kinetic guns. ENERGY_I..III
+// buy pulse guns. Swap exchanges two equal-size groups, including wear.
+// RIG_ORDER(id, RIG_PRICE, RIG_TOKEN) rechecks the full quote in port.
+// RIG_POWER + PowerKey projects that slot (or its sector) as in readPower.
+// RIG with id=-1 gives campaign totals and the current repair bill.
+enum RigChoice {
+    RIG_CURRENT, RIG_REPAIR, RIG_SWAP, RIG_I, RIG_II, RIG_III,
+    RIG_ENERGY_I, RIG_ENERGY_II, RIG_ENERGY_III, RIG_REMOVE, RIG_CHOICES
+};
+enum RigBlock { RIG_READY, RIG_SAME, RIG_INCOMPATIBLE, RIG_PORT, RIG_LOCKED, RIG_FUNDS };
+enum RigKey {
+    RIG_BLOCK, RIG_TOKEN, RIG_PRICE, RIG_CREDIT, RIG_DEBT, RIG_BALANCE,
+    RIG_SPENT, RIG_EARNED, RIG_PAID, RIG_BILL, RIG_ADJUSTMENT,
+    RIG_DRIVE_MW, RIG_CELL_MW, RIG_CELL_MJ, RIG_CAP_MW, RIG_FIELD_MW, RIG_CLOAK_MW,
+    RIG_PULSE_MJ, RIG_MAX_SALVO, RIG_GUN_WARNINGS, RIG_RANGE, RIG_POWER
+};
+// RIG_POWER + any PowerKey stays fixed. Use a separate range for
+// map projections of the same installed or proposed fittings.
+enum CloakKey {
+    CLOAK_CHANCE, CLOAK_SIGNATURE, CLOAK_SUPPLY
+};

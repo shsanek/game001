@@ -321,7 +321,7 @@ static void furniture(int id,unsigned k){
     const auto &a=map[id];
     if(guard(id))return guardrail(id);
     auto matches=[&](int j){
-        return part(j,a.part)&&map[j].p.z==a.p.z&&(a.part!=LOT_BENCH||map[j].zone==a.zone);
+        return part(j,a.part)&&!(a.part==LOT_MACHINE&&breaches::at(j)>.34f)&&map[j].p.z==a.p.z&&(a.part!=LOT_BENCH||map[j].zone==a.zone);
     };
     if(matches(a.to[3])&&inRange(map[a.to[3]].p,1.61f))return;
     int n=1;
@@ -368,7 +368,12 @@ static void work(int id){
     if(coord(id,PROP_KIND)>0 || coord(id,PROP_SCORCH)>0 ||
        coord(id,PIPE_END)>=0 || coord(id,STAIR_TO)>=0 ||
        readGame(JOB,-1,DATA_CELL)==id || readGame(JOB,-1,SHUTTLE_CRATE)==id ||
-       readGame(JOB,-1,SHIFT_LOWER)==id)return;
+       readGame(JOB,-1,SHIFT_LOWER)==id || readGame(STORY,-1,STORY_SUPPLY_EXTRA)==id)return;
+    if(breaches::at(id)>0){
+        breaches::fracture(id);
+        if(breaches::at(id)>.34f && a.part==LOT_MACHINE && a.zone!=BAY_HANGAR && a.zone!=BAY_BATTERY)
+            return breaches::burntMachine(id);
+    }
     if(alien)return resonance(id,k);
     if(model)return vessel(id,k);
     if(defending && (a.zone==BAY_MEDICAL || a.zone==BAY_BUNKS) &&

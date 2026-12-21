@@ -359,6 +359,24 @@ vec4 yardSky(vec2 uv){
     return vec4(sky,1.);
 }
 
+// In surveyed decks the fourth channel is the local damage field.
+// Fractured scale, soot and oil use the plate coordinates so joins,
+// fog edges and navigable grid lines survive rotation and zoom.
+vec3 scorched(vec3 rgb,vec2 p,float heat){
+    if(heat<.02)return rgb;
+    float scale=field(3.1*p),ash=field(p*1.7+.26*scale);
+    float grains=field(27.*p);
+    float burn=smoothstep(.03,.78,heat+.23*(ash-.5)+.39*(scale-.5));
+    float flow=field(vec2(p.x*17.+scale,p.y*.86+.7*ash));
+    float oil=smoothstep(.54,.67,.67*flow+.21*scale+.19*ash);
+    vec3 coal=vec3(.039,.032,.037)+vec3(.128,.072,.062)*ash*grains;
+    vec3 charred=.24*rgb+coal+oil*vec3(.04,.053,.085);
+    float hot=smoothstep(.52,.95,heat)*smoothstep(.59,.87,scale+.12*grains);
+    float slag=smoothstep(.6,.81,field(p*vec2(2.4,28.)+grains*.17));
+    charred+=hot*vec3(.46,.081,.013)*(.41+.83*slag)*(.86+.14*sin(viewpoint.z*6.+4.*p.y));
+    return mix(rgb,charred,clamp(burn*1.22,0.,1.));
+}
+
 // Iridescent shell with paired growth bands. A wave crosses the living
 // veins, while all seams stay fixed in the vessel's own coordinates.
 vec4 choirFloor(vec3 paint,vec3 w){
@@ -385,6 +403,7 @@ vec4 choirFloor(vec3 paint,vec3 w){
     vec4 oc=foundry(p);
     rgb*=1.-.34*terrainShadow(w)-.27*oc.r;
     rgb+=oc.g*vec3(.114,.042,.232)+oc.b*vec3(.022,.174,.184);
+    rgb=scorched(rgb,p,oc.a);
     return vec4(surveyLines(rgb,p),1.);
 }
 
@@ -453,5 +472,6 @@ vec4 workFloor(vec3 paint,vec3 w){
     vec3 light=vec3(.38,.476,.58)+vec3(.82,.76,.656)*(1.-shadow)*key;
     if(ship)light+=vec3(.054,.135,.141)*slit;
     vec3 rgb=runoff(body*light,w,oc,mud,grit,sweep);
+    if(ship && district())rgb=scorched(rgb,p,oc.a);
     return vec4(surveyLines(rgb,p),1.);
 }

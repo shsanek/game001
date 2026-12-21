@@ -34,7 +34,19 @@ struct Cargo {
     // Row 31 shares its last bit with trade receipts (even tag = crate).
     // An odd tag stores a shield, moving loot to the next bit. No previous
     // serial or shipment changes meaning.
-    static_assert(MOD_GUARD-MOD_TICK==31 && ITEM_KIND_COUNT==MOD_GUARD+1);
+    static_assert(MOD_GUARD-MOD_TICK==31 && MOD_FAN==MOD_GUARD+1);
+    // Previous releases use every positive tag. Reserve a disjoint
+    // high-bit range, retaining the same 21-bit counter and loot bit.
+    // The wire stays 32 bits. The JS API exposes the unsigned serial,
+    // preserving -1 as the unique empty slot.
+    static constexpr unsigned seriesBase=0x80000000u;
+    static constexpr unsigned span=2*expandedLimit;
+    static constexpr bool series(int serial){
+        return unsigned(serial)-seriesBase < (ITEM_KIND_COUNT-MOD_FAN)*span;
+    }
+    static constexpr bool issuedGear(int serial){
+        return serial>=trophyBase || series(serial);
+    }
     static constexpr int crateBase=trophyBase+31*expandedLimit*16+14;
     static constexpr bool crate(int serial){return serial>=crateBase && (serial&15)==14;}
     static constexpr bool guard(int serial){return serial>=crateBase && (serial&15)==15;}
@@ -45,11 +57,13 @@ struct Cargo {
         return serial>=trophyBase && ((serial>>1)&7)==EMPTY_GEAR;
     }
     static constexpr int number(int serial) {
+        if(series(serial))return int((unsigned(serial)-seriesBase)%span)/2;
         const int payload=(serial-trophyBase)/16;
         return expanded(serial) ? (payload%expandedLimit)/(guard(serial)?2:1) : payload;
     }
     static constexpr int make(int index, int type, bool loot) {
         if(!gear::known(type) || unsigned(index)>=unsigned(issueLimit(type)))return -1;
+        if(type>=MOD_FAN)return int(seriesBase+(type-MOD_FAN)*span+2*index+unsigned(loot));
         if(type==MOD_GUARD)return crateBase+1+index*32+int(loot)*16;
         if(type>EMPTY_GEAR){
             index+=(type-MOD_TICK)*expandedLimit;
@@ -61,7 +75,7 @@ struct Cargo {
     static constexpr Entry shipment(int number,int kind,int port,int paid){
         return {crateBase+16*number,(port*COMMODITY_COUNT+kind)*2048+paid};
     }
-    static bool loot(int serial){return trophy(serial) || (serial>=trophyBase && (serial&(guard(serial)?16:1)));}
+    static bool loot(int serial){return trophy(serial) || (issuedGear(serial) && (serial&(guard(serial)?16:1)));}
     int find(int serial) const {
         for(int i=0;i<count;++i) if(items[i].source==serial)return i;
         return -1;
@@ -72,12 +86,13 @@ struct Cargo {
         items[count]={};
     }
     static int kind(int serial) {
+        if(series(serial))return MOD_FAN+int((unsigned(serial)-seriesBase)/span);
         if(serial<0 || crate(serial))return EMPTY_GEAR;
         if(expanded(serial))return MOD_TICK+(serial-trophyBase)/(expandedLimit*16);
         if(serial>=trophyBase)return (serial>>1)&7;
         return gear::fixture(serial/SLOT_COUNT).items[serial%SLOT_COUNT].kind;
     }
-    int read(int id,int key) const {
+    long long read(int id,int key) const {
         if (id < 0 || id >= count) return -1;
         const int serial = items[id].source, type = kind(serial);
         if(crate(serial))switch(key){
@@ -134,8 +149,8 @@ struct Cargo {
         constexpr int buckets=4096;
         int seen[buckets]{};
         auto unique=[&](int serial,int type){
-            if(serial<0 || trophy(serial) || !gear::known(type) || kind(serial)!=type)return false;
-            if(serial>=trophyBase){
+            if(trophy(serial) || !gear::known(type) || kind(serial)!=type)return false;
+            if(issuedGear(serial)){
                 if(number(serial)>=next)return false;
                 serial=trophyBase+number(serial);
             }else{
@@ -157,7 +172,7 @@ struct Cargo {
             }
         for(int i=0;i<count;++i){
             auto x=items[i];
-            if(x.source<0)return false;
+            if(x.source<0 && !series(x.source))return false;
             if(crate(x.source)){
                 if(number(x.source)>=issued || x.condition<=0)return false;
                 for(int j=0;j<i;++j)if(items[j].source==x.source)return false;
@@ -177,7 +192,7 @@ struct Cargo {
         bool take(int kind,bool trophy){
             if(free<=0)return false;
             if(trophy && next>=0){
-                if(next>=serialLimit-field::units*SLOT_COUNT || make(next,kind,true)<0)return false;
+                if(next>=serialLimit-field::units*SLOT_COUNT || make(next,kind,true)==-1)return false;
                 ++next;
             }
             --free;

@@ -1,3 +1,4 @@
+import {signedHunt31} from './patrol31.mjs'
 // A twelve-person first commission in the packaged game. The reference
 // branch uses the same legal orders one by one, without the squad control.
 import assert from 'node:assert/strict'
@@ -21,11 +22,14 @@ function mission(g){
     if(g.readGame(F.SHIP,0,F.PAUSED))order(g,F.PAUSE_FLIGHT)
     order(g,F.ADVANCE,3600)
   }
-  order(g,F.SELECT,0)
-  while(g.readGame(F.SHIP,0,F.UNDERWAY))tick()
-  order(g,F.PORT,1)
-  order(g,F.JOB_ORDER,F.JOB_ACCEPT,job(F.JOB_ID,F.JOB_HUNT))
-  order(g,F.PORT)
+  if(g===ref)signedHunt31(g,F,20)
+  else{
+    order(g,F.SELECT,0)
+    while(g.readGame(F.SHIP,0,F.UNDERWAY))tick()
+    order(g,F.PORT,1)
+    order(g,F.JOB_ORDER,F.JOB_ACCEPT,job(F.JOB_ID,F.JOB_HUNT))
+    order(g,F.PORT)
+  }
   const goal=job(F.JOB_TARGET)&255
   order(g,F.COURSE,...[F.JOB_X,F.JOB_Z].map(k=>Math.round(job(k)*1000)))
   for(let i=0;i<60&&fleet(-1,F.FLEET_PENDING)<0;i++){

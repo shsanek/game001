@@ -65,7 +65,8 @@ const frontierVoices=[
   'Внизу темно. Весь свет уходит в цеха.',
   'Шахтёры ждут расчёта третью неделю.'
 ]
-function quayReport(id,state){
+function quayReport(id,state,owner){
+  if(owner===F.FCT_CHOIR)return 'У причала Ирт принимают груз. К колыбелям без ответа дозора не пускают.'
   const made=tradeQuote(id,F.PRODUCES)
   if(!state)return quayVoices[made]
   if(ground.station(id))return ['',
@@ -96,7 +97,12 @@ function portInterface({save,dock,leave,time,launch}){
   const sections={portOrders:'Заказы',portHire:'Найм',portMarket:'Рынок',portCargo:'Склад',portAccount:'Казна',
     portCourses:'Маршруты',portRest:'Отдых'}
   const content=$('portContent'),scroll=$('portScroll'),notice=$('portNotice'),account=$('shipAccount')
-  const jobs=jobsUI({core:game,game:read,commit,route:(locate=false)=>{leave();if(locate)jobLocate();else jobRoute()}})
+  const jobs=jobsUI({core:game,game:read,commit,scout:point=>{
+    leave()
+    if(!game.act(F.COURSE,...point,0))return
+    journey.changeCourse()
+    if(ship(F.PAUSED))pause()
+  },route:(locate=false)=>{leave();if(locate)jobLocate();else jobRoute()}})
   const hud=$('supplyHud'),panel=$('portPanel'),scene=$('portView')
   let tab,member=0,trade,lastTrade,cache='',lastHud=''
   let returnToShip
@@ -197,6 +203,7 @@ function portInterface({save,dock,leave,time,launch}){
   account.oncancel=e=>{e.preventDefault();close()}
   function commit(cmd,a=0,b=0,c=0){
     const was=read(F.CREDITS)
+    const changes=reputation.receipt()
     const lot=cmd===F.SELL_CARGO?game.readGame(F.CARGO,a,F.TRADE_KIND):-1
     const margin=lot<0?0:game.readGame(F.CARGO,a,F.SELL_PRICE)-game.readGame(F.CARGO,a,F.PAID_PRICE)
     if(!game.act(cmd,a,b,c)){
@@ -210,6 +217,13 @@ function portInterface({save,dock,leave,time,launch}){
     const change=read(F.CREDITS)-was
     save()
     render()
+    notice.textContent=changes()
+    if(cmd===F.MINE_ORDER){
+      revision=-1
+      notice.textContent=a===F.MINE_BUY?'Координаты записаны в журнал · −'+oreRead(F.ORE_FEE)+' кр.':
+        a===F.MINE_REFINE?'Получено ремкомплектов · '+oreRead(F.ORE_KITS):'Иридий продан за '+oreRead(F.ORE_PRICE)+' кр.'
+      return true
+    }
     if(cmd===F.STORY_ORDER)return true
     if(cmd===F.JOB_ORDER&&(a===F.JOB_SCRAP_SELL||a===F.JOB_SCRAP_FIT)){
       notice.textContent=a===F.JOB_SCRAP_SELL?salvageParts[c]+' · Продано за '+salvageRead(F.SALVAGE_PRICE,c)+' кр.':
@@ -222,7 +236,8 @@ function portInterface({save,dock,leave,time,launch}){
       lot>=0?commodityNames[lot]+' · разница '+tradeDelta(margin)+' кр.':
       cmd===F.SELL_CARGO?'Продано':cmd===F.FIT_CARGO?'Снаряжение обновлено':cmd===F.REPAIR_CARGO?'Очередь ремонта обновлена':jobEvents[game.readGame(F.JOB,0,F.JOB_EVENT)]
     if(cmd===F.JOB_ORDER&&[F.JOB_CLAIM,F.JOB_SHIFT_HIRE,F.JOB_DONATE,F.JOB_CANCEL].includes(a))return true
-    notice.textContent=label+(change?'   /   '+(change>0?'+':'−')+Math.abs(change)+' кр.':'')
+    notice.textContent=label+(change?'   /   '+(change>0?'+':'−')+Math.abs(change)+' кр.':'')+
+      (notice.textContent?' · '+notice.textContent:'')
     if(cmd===F.HIRE&&read(F.ROSTER_COUNT)===read(F.ROSTER_LIMIT))
       notice.textContent+=game.readGame(F.HULL,F.QUARTERS,F.MODULE_INSTALLED)
         ?' · Штат полон.':' · Мест нет. Расширить штат можно в разделе «Корабль».'
@@ -243,15 +258,21 @@ function portInterface({save,dock,leave,time,launch}){
     $('portType').textContent=type+' · ДЕНЬ '+read(F.WORLD_DAY)+' · '+time()
     const section=ground.active?F.TOWN:F.TILE
     const state=game.readGame(section,id,F.WAR_STATE)
+    const uid=game.readGame(section,id,F.UID),operator=factions.port(uid)
     if(square){
-      const line=portElement($('portType'),'span','portCondition',portCondition(section,id))
+      if(operator>=0){
+        const owner=portElement($('portType'),'span','portOwner',factions.name(operator))
+        portElement(owner,'span','',factions.role(uid))
+        owner.title=factions.interest(operator)
+      }
+      const line=portElement($('portType'),'span','portCondition',portCondition(section,id,false))
       line.setAttribute('data-war',state)
       portSpecialty(id)
     }
     const news=square&&(storyPortNews()||debtNotice())
     if(news)portElement($('portType'),'span','storyNews',news)
     else if(square){
-      const voice=quayReport(id,state)
+      const voice=quayReport(id,state,operator)
       if(voice)portElement($('portType'),'span','quayVoice',voice)
     }
     $('portCrew').textContent='Команда '+n+'/'+read(F.ROSTER_LIMIT)
@@ -278,6 +299,7 @@ function portInterface({save,dock,leave,time,launch}){
         (count===undefined?'':'<b>'+count+'</b>')
       sign('portOrders','Заказы',active?undefined:jobs.count())
       $('portOrders').title=active?jobs.goal():'Предложения порта'
+      if(oreTracking())$('portOrders').innerHTML+='<small>'+mineName()+'</small>'
       if(active)$('portOrders').innerHTML+='<small>'+jobs.goal()+'</small>'
       sign('portHire','Найм',fresh)
       sign('portMarket','Рынок')
@@ -401,7 +423,8 @@ function statement(root,rest){
     portElement(row,'b','',value)
   }
   const cash=portElement(report,'article',''),supply=portElement(report,'article','')
-  const repairs=hullStatus(F.HULL_RECEIPT)
+  const repairs=hullStatus(F.HULL_RECEIPT)+rigTotal(F.RIG_PAID)
+  const fittings=rigTotal(F.RIG_SPENT),returned=rigTotal(F.RIG_EARNED)
   const upgrades=game.readGame(F.HULL,-1,F.HULL_SPENT)
   const hulls=game.readGame(F.YARD,-1,F.YARD_SPENT),credit=game.readGame(F.YARD,-1,F.YARD_EARNED)
   portElement(cash,'h3','','Казна · кредиты')
@@ -410,12 +433,14 @@ function statement(root,rest){
     ['На старте',F.INITIAL_FUNDS,''],['Заказы',F.REWARDS,'+'],['Продажи',F.SALES,'+'],
     ['Найм',F.HIRING,'−'],['Закупки',F.OUTLAY,'−'],['Жалованье',F.PAYROLL,'−']
   ]){
-    const amount=read(key)-(key===F.OUTLAY?upgrades+hulls+spent+repairs:key===F.SALES?credit+sold:key===F.HIRING?read(F.TRYOUT_SPENT):0)
+    const amount=read(key)-(key===F.OUTLAY?upgrades+hulls+spent+repairs+fittings:key===F.SALES?credit+sold+returned:key===F.HIRING?read(F.TRYOUT_SPENT):0)
     line(cash,title,(amount?sign:'')+amount)
     if(key===F.HIRING&&read(F.TRYOUT_SPENT))line(cash,'Осмотры','−'+read(F.TRYOUT_SPENT))
     if(key===F.SALES&&sold)line(cash,'Продажа грузов','+'+sold)
     if(key===F.OUTLAY&&spent)line(cash,'Покупка грузов','−'+spent)
     if(key===F.SALES&&credit)line(cash,'Зачёт за корабли','+'+credit)
+    if(key===F.SALES&&returned)line(cash,'Зачёт за оснащение','+'+returned)
+    if(key===F.OUTLAY&&fittings)line(cash,'Системы и орудия','−'+fittings)
     if(key===F.OUTLAY&&hulls)line(cash,'Покупка кораблей','−'+hulls)
     if(key===F.OUTLAY&&repairs)line(cash,'Ремонт на верфи','−'+repairs)
     if(key===F.OUTLAY&&upgrades)line(cash,'Модули корабля','−'+upgrades)

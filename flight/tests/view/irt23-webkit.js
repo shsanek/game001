@@ -67,7 +67,7 @@ window.uiTest=(()=>{
     check($('boardingApproach').hidden&&$('boardingOrigin').innerText.includes('сразу'),'Stealth')
     if(ward)check($('boardingOrigin').innerText.includes('лазарет'),'Missing module')
     yield 'brief'
-    click('#boardingStart')
+    dock31(game,F,click)
     tactical.skipEntry()
     check(read(F.SITE)===F.DECK&&!read(F.INFILTRATION)&&read(F.ROUND)===1,'Start')
     check($('mapName').textContent.includes(attack?'Мантия':ward?'Аргос':'Веспер'),'Vessel '+$('mapName').textContent)

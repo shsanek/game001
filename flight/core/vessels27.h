@@ -12,26 +12,27 @@ inline DeckModel design(const world::Clock* clock,int location,int job){
     if(job==JOB_SALVAGE)return DECK_WRECK;
     if(job==JOB_SHUTTLE || job==JOB_DOWNLOAD)return DECK_STATION;
     if(!clock)return DeckModel(1+location%6);
-    if(clock->hull.defending){
+    if(clock->hull.defending && job!=JOB_HUNT){
         constexpr DeckModel own[]={DECK_VESPER,DECK_SWIFT,DECK_ARGOS};
         return own[clock->hull.kind];
     }
-    if(clock->irtContact())return intercept::irt::hull(clock->pending())==IRT_MANTLE ? DECK_MANTLE : DECK_NEEDLE;
-    // The light patrols around ports fly couriers, industrial camps use
-    // converted haulers and the veterans have gun decks. Losses, travel
-    // time and later recruitment cannot change the model.
-    const int group=clock->pending();
-    return group<3 ? DECK_SWIFT : group==4 || group==5 || group==6 || group==10 ? DECK_ARGOS : DECK_VESPER;
+    switch(clock->opponentHull()){
+    case NAV_NEEDLE:return DECK_NEEDLE;
+    case NAV_MANTLE:return DECK_MANTLE;
+    case NAV_SWIFT:return DECK_SWIFT;
+    case NAV_ARGOS:return DECK_ARGOS;
+    default:return DECK_VESPER;
+    }
 }
 
 struct Plan {
     Board& b;
     battlelands::Stream s;
-    int keel,hand;
+    int keel=0,hand=0;
     int post=-1;
     // Mark only deliberately low internal screens. Never infer their
     // height from a camera cut or from holes in the outer hull.
-    int screens[9],screenCount=0; // up to seven across the hold and two on the return
+    int screens[9]{},screenCount=0; // up to seven across the hold and two on the return
     void screen(int p){
         auto& t=b.tiles[p];
         t.part=LOT_WALL;
@@ -44,7 +45,7 @@ struct Plan {
         for(int i=1;i<=absInt(tail);++i)screen(id(end,y+(tail>0?i:-i)));
     }
     struct Rack { int start,row,length,zone; DistrictPart part; };
-    Rack racks[80];
+    Rack racks[80]{};
     int count=0;
     int id(int x,int y)const{return cell(x,keel+hand*y);}
     int next(int n){return s.next(n);}
@@ -346,6 +347,7 @@ struct Plan {
         // a courier. Formation is in world rows, independent of handedness.
         const bool alien=model==DECK_NEEDLE || model==DECK_MANTLE;
         keel=12+next(5);
+        b.deckKeel=keel;
         hand=s.sign();
         if(alien)choir(model==DECK_MANTLE);
         else{
@@ -408,7 +410,7 @@ inline bool generate(Board& b,const world::Clock* clock,unsigned key,unsigned se
                      bool quiet,unsigned mask,int job,bool screens=true){
     if((key&3)!=DECK || key!=mapKey(DECK,key>>2))return false;
     const auto model=design(clock,key>>2,job);
-    const bool own=clock && clock->hull.defending;
+    const bool own=clock && clock->hull.defending && job!=JOB_HUNT;
     const bool irt=clock && clock->irtContact();
     // An owner's ship travels intact between systems. Other ships have a
     // permanent local registration. Contact time can still change tactics.

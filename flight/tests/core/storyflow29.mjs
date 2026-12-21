@@ -1,3 +1,4 @@
+import {signedJob31} from '../view/demand31.mjs'
 import {surfaceLeg30} from '../view/landing30.mjs'
 // Browser Wasm only. Optional arguments are the previous campaign and
 // the pre-pressure build, to exercise both generations of real saves.
@@ -57,7 +58,7 @@ const ids=Array.from({length:F.STORY_COUNT},(_,i)=>i)
 const offered=()=>ids.filter(id=>story(F.STORY_OFFERED,id)===1)
 const order=(id,act)=>send(F.STORY_ORDER,id,story(F.STORY_PHASE,id),act)
 for(const id of ids){
-  dock(17)
+  dock([11,13,88,4,7,17][id])
   assert.deepEqual(offered(),[])
   for(const other of ids)deny(F.STORY_ORDER,other,F.STORY_NEW,F.STORY_START)
   const signature=play(g,F,id)
@@ -77,8 +78,7 @@ for(const id of ids){
 // A loaded signed contract cannot become a discovery on a cancelled
 // settlement. Even the completed field objective is insufficient.
 dock()
-const first=job(F.JOB_ID,F.JOB_DOWNLOAD)
-send(F.JOB_ORDER,F.JOB_ACCEPT,first)
+const first=signedJob31(g,F,F.JOB_DOWNLOAD)
 surfaceLeg30(g,F)
 send(F.JOB_ORDER,F.JOB_LAND,first)
 assert.ok(g.voyageAuto())
@@ -101,19 +101,28 @@ damage(7,read(F.WORLD_DAY)+1)
 damage(8,3)
 // Remove the original receipt from the rolling event log. No subsequent
 // copy can replace the first issuer or the first commission number.
-for(let day=0;day<4;day++){
+// Today's dispatch offers the second studio order on day four in world 1.
+dock(1)
+const original=play(g,F,F.STORY_ECHO)
+for(let day=0;day<3;day++){
   for(const kind of [0,1,2,4,5,6]){
     const id=job(F.JOB_ID,kind)
-    if(id>0)send(F.JOB_ORDER,F.JOB_DECLINE,id)
+    if(id<=0)continue
+    for(let i=0;i<2&&job(F.JOB_ID,kind)===id;i++)send(F.JOB_ORDER,F.JOB_MORE,id)
+    if(job(F.JOB_ID,kind)===id)send(F.JOB_ORDER,F.JOB_DECLINE,id)
   }
-  send(F.PORT,0);tick(3200);tick(3100);send(F.PORT,1)
+  send(F.PORT,0)
+  const date=read(F.WORLD_DAY)
+  while(read(F.WORLD_DAY)===date)tick(500)
+  send(F.PORT,1)
 }
 assert.equal(job(F.JOB_EVENTS),12)
-assert.ok(Array.from({length:12},(_,i)=>job(F.JOB_EVENT_ID,i)).every(x=>x!==first))
+assert.ok(Array.from({length:12},(_,i)=>job(F.JOB_EVENT_ID,i)).every(x=>x!==original))
 reload()
 assert.deepEqual(offered(),[F.STORY_ECHO])
-play(g,F,F.STORY_ECHO)
-assert.equal(story(F.STORY_SOURCE),first)
+const repeat=play(g,F,F.STORY_ECHO)
+assert.notEqual(repeat,original)
+assert.equal(story(F.STORY_SOURCE),original)
 assert.deepEqual(offered(),[F.STORY_ECHO])
 reload()
 reload(offer,true)
@@ -183,7 +192,7 @@ assert.equal(read(F.OUTCOME),F.VICTORY)
 reload()
 send(F.RETURN_CREW);reload()
 assert.equal(story(F.STORY_STAGE),F.STORY_NO_STAGE)
-assert.equal(story(F.STORY_RESULT),3)
+assert.equal(story(F.STORY_RESULT),32)
 assert.equal(read(F.REWARDS),earned)
 send(F.PORT,1)
 deny(F.STORY_ORDER,F.STORY_ECHO,F.STORY_FORK,F.STORY_LAND)
@@ -208,7 +217,7 @@ for(const [index,path] of process.argv.slice(2).entries()){
     imports++
   }
   g=old
-  dock(42)
+  dock(index?42:138)
   reload(data(),true,!index)
   assert.deepEqual(offered(),[])
   play(g,F,F.STORY_DEBT,F.JOB_ARCHIVE)
@@ -232,6 +241,14 @@ for(const [index,path] of process.argv.slice(2).entries()){
   reload()
   assert.equal(story(F.DEBT_BALANCE,debt),240)
   assert.equal(read(F.REWARDS),320)
+  for(let n=0;n<12&&job(F.JOB_ID,F.JOB_DELIVERY)<1;n++){
+    send(F.PORT,0)
+    const day=read(F.WORLD_DAY)
+    while(read(F.WORLD_DAY)===day)tick(500)
+    send(F.PORT,1)
+    assert.equal(story(F.DEBT_BALANCE,debt),240)
+  }
+  assert.ok(job(F.JOB_ID,F.JOB_DELIVERY)>0)
   const source=job(F.JOB_ID,F.JOB_DELIVERY)
   const installment=job(F.JOB_SETTLEMENT,F.JOB_DELIVERY)
   assert.ok(installment<0)

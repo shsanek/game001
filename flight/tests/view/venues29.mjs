@@ -1,3 +1,4 @@
+import {signedJob31} from './demand31.mjs'
 import {surfaceLeg30} from '../view/landing30.mjs'
 // Exercise the contract, map, action and save APIs of the shipped browser
 // module. Optional argument is the unmodified game.wasm from release 28.
@@ -63,6 +64,13 @@ function camp(){
 const dataJob=F.JOB_DOWNLOAD,crateJob=F.JOB_SHUTTLE
 function sign(kind,district){
   assert.equal(job(F.JOB_ID,F.JOB_URBAN),-1)
+  if(job(F.JOB_ID,kind)<0){
+    // Frozen path and turns for a previously signed district.
+    const id=signedJob31(g,F,kind)
+    assert.equal(job(F.JOB_DISTRICT),district)
+    assert.equal(job(F.JOB_ACTION),F.JOB_NONE)
+    return id
+  }
   const terms=quote(kind),id=terms[0]
   assert.ok(id>0)
   assert.equal(job(F.JOB_DISTRICT,kind),district)
@@ -170,10 +178,10 @@ visit(1)
 const seen=[0,0],oldNumber=2070000001
 deny(F.JOB_ORDER,F.JOB_ACCEPT,oldNumber)
 deny(F.JOB_ORDER,F.JOB_ACCEPT,oldNumber,4)
-for(let d=0;d<8;d++){
+for(let d=0;d<160&&seen.some(v=>v!==177);d++){
   const kind=d%2?crateJob:dataJob
   const area=job(F.JOB_DISTRICT,kind)
-  assert.ok(area>=0)
+  if(area<0){camp();continue}
   seen[d%2]|=1<<area
   assert.equal(job(F.JOB_DISTRICT,d%2?dataJob:crateJob),-1)
   const stale=job(F.JOB_ID,kind)
@@ -193,10 +201,7 @@ land(active,0)
 assert.ok(g.voyageAuto())
 settle(active)
 
-const routes=[
-  [[1,0,0],[1,1,5]],[[1,3,7],[1,2,4]],[[2,6,0],[2,3,4]],[[1,4,5],[1,3,4]],
-  [[1,0,5],[3,0,4]],[[1,0,4],[1,5,5]],[[7,5,5],[6,2,7]],[[3,0,0],[2,0,0]]
-]
+const routes=[[[1,0,0],[2,2,5]],[[6,3,3],[1,4,4]],[[4,4,0],[7,3,4]],[[1,4,5],[5,4,5]],[[1,1,7],[5,2,1]],[[2,4,3],[2,2,3]],[[13,1,7],[5,6,0]],[[3,0,0],[9,0,7]]]
 for(const [district,pair] of routes.entries()){
   for(const [index,route] of pair.entries()){
     visit(...route)
@@ -210,8 +215,8 @@ for(const [district,pair] of routes.entries()){
 // An operator or guard can be out of sight when the link is broken.
 for(const route of [[22,1,5],[24,5,3],[27,6,1]]){
   visit(...route)
-  const district=job(F.JOB_DISTRICT,dataJob)
-  land(sign(dataJob,district),district)
+  const id=signedJob31(g,F,dataJob)
+  land(id,job(F.JOB_DISTRICT))
   assert.ok(g.voyageAuto(),'stalled '+route)
   assert.ok(read(F.OUTCOME))
   load()

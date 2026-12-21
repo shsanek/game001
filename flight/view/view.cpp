@@ -5,7 +5,7 @@
 #include "../core/ground.h"
 namespace {
 #include "geometry.inc"
-static float cameraData[48];
+static float cameraData[80];
 #include "demo.inc"
 #include "yard.inc"
 #include "berths.inc"
@@ -16,6 +16,7 @@ static float cameraData[48];
 #include "ground.inc"
 #include "tactical.inc"
 #include "portrait.inc"
+#include "stern31.inc"
 } // namespace
 
 int drawTitle(float width,float height,float seconds,int hull,int configuring){
@@ -61,7 +62,7 @@ int drawFitting(int person,int source,int index,int slot){
        fitInfo(source,index,person,slot,LOAD_AFTER)<0)return 0;
     auto kit=suits::Outfit::read(person,false);
     auto get=[&](int key){
-        return source==PERSON?personItem(person,index,key):int(readGame(source,index,key));
+        return source==PERSON?int(personItem(person,index,key)):int(readGame(source,index,key));
     };
     const suits::GearPart part{get(KIND),get(CONDITION),get(MAX_CONDITION)};
     if(slot==HELMET)kit.helmet=part;
@@ -144,4 +145,14 @@ float groundRay(float x,float y,float z,float mode){
     surface::generate();
     if(mode==1)return surface::terrain::pick(x,y);
     return surface::lift(surface::height(globe::normalized({x,y,z})));
+}
+
+#if defined(__wasm__)
+__attribute__((export_name("drawNaval")))
+#endif
+int drawNaval(float width,float height,float yaw,float pitch,float zoom,int group,float offset){
+    countV=opaque=0;
+    if(width>0 && height>0 && zoom>0 && readNaval(0,0,NAV_RESULT)!=NAV_IDLE)
+        stern::scene(width,height,yaw,pitch,zoom,group,offset);
+    return countV;
 }

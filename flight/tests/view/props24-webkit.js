@@ -130,10 +130,9 @@ window.uiTest=(()=>{
     click('#originFounders');click('#startWorld')
     click('#firstPort')
     while(ship(F.UNDERWAY))advance()
-    click('#dock');click('#portOrders')
-    click('[data-job="'+F.JOB_HUNT+'"]')
+    signedHunt31(check,click)
     check($('portJobs').innerText.includes('скрытно'),'Bounty terms')
-    click('.jobMain');click('.jobMain')
+    click('.jobMain')
     const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
     for(let i=0;i<30&&fleet(-1,F.FLEET_PENDING)<0;i++){
       if(fleet(0,F.FLEET_VISIBLE)===1&&fleet(-1,F.FLEET_TRACK)!==0)click('#jobRoute')
@@ -196,6 +195,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareHunt31(38)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

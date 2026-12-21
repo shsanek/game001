@@ -34,8 +34,25 @@
 #boardingNotice #boardingRisk{font-size:13px;max-width:275px;color:#b9c9de}
 #boardingNotice .boardingButtons{margin-top:19px}
 #boardingNotice button{border-radius:4px}
+#boardingNotice:has(#approachNaval:not([hidden])){
+  width:min(504px,94vw);padding:17px 24px;
+}
+#boardingNotice:has(#approachNaval:not([hidden])) svg{width:36px}
+#boardingNotice:has(#approachNaval:not([hidden])) .boardingSides{margin:12px auto 9px}
+#boardingNotice:has(#approachNaval:not([hidden])) .boardingButtons{margin-top:11px;grid-template-columns:1.55fr 1fr}
+#boardingNotice .boardingButtons:has(#openNaval[hidden]) #boardingCrew{order:-1}
+#boardingNotice .boardingButtons:has(#openNaval:not([hidden])) #boardingStart:not([hidden])~#boardingCrew{grid-column:1/-1}
+#boardingNotice #boardingStart:disabled{background:#24232c;color:#c5b7b2}
+#dockingField{font-size:14px;line-height:1.55;color:#86e2cf;text-wrap:balance}
+#dockingField.unavailable{color:#ffb085}
+#boardingNotice #boardingStart{min-height:42px}
+#boardingNotice #boardingStart:not([disabled]):hover{background:#ffcf94}
+#approachNaval{margin-top:12px;padding:12px 0;border-block:1px solid #d5ac8644}
+#openNaval{width:100%;background:#16334b;border-color:#76c2ec;color:#c5eeff;height:42px}
+#openNaval:hover{background:#265379}
+#boardingNotice #navalRisk{font-size:13px;line-height:1.42;margin-top:8px;color:#c7deeb;text-wrap:pretty}
 #boardingStart{background:#efbb7f;color:#15121a}
-#boardingStart:hover{background:#ffcf94}
+
 @media(max-height:500px){
   #boardingNotice{padding:14px}
   #boardingNotice svg,#pirateContact small{display:none}

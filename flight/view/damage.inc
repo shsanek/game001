@@ -136,6 +136,23 @@ static void flight(const Beat &b,bool lights,float size){
     const float fade=ramp(.18f,0,age);
     const bool focus=b.focus();
     V a=b.scatter?b.source:b.hand,d=b.end();
+    if(itemskills::spread(b.type)){
+        // One simultaneous burst. A screened ray ends below the target.
+        if(b.screened){d=blend(a,d,.61f);d.z=b.target.z+.53f;}
+        for(int j=-2;j<=2;j++){
+            const float s=j*(b.type==BEAM_LANE?.054f:.121f);
+            V tip=offset(d,b.side,s);
+            tip.z+=.11f*fsin(5.f*j+b.cell);
+            const auto head=blend(a,tip,progress);
+            if(lights)halo(head,.36f*size,b.color(),int(102*fade));
+            else{
+                rod(blend(a,tip,sites::max2(0,progress-.46f)),head,.023f*size*fade,b.color(),4);
+                const float r=.048f*size*fade;
+                ball(head.x,head.y,head.z,r,r,r,0xfffaeb,4);
+            }
+        }
+        return;
+    }
     if(b.kind==COIL)return induction(b,lights,size,a,d,progress,fade);
     float length=fsqrt(dot(sub(d,a),sub(d,a)));
     V head=blend(a,d,progress);
@@ -184,7 +201,7 @@ static void effect(const Beat &b,float zoom,bool lights){
     const float hit=b.since();
     if(b.seen&&b.species)natural(b,lights,size);
     else if(b.seen){
-        if(!b.scatter){
+        if(!b.scatter&&!b.secondary){
             // A ring under the caster and a moving spark in the gauntlet
             // make the source clear even when it is not the active suit.
             float fade=ramp(.23f,-.012f,hit);

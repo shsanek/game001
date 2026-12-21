@@ -42,6 +42,7 @@ function storyLand(id,{panel,add,button,act,controls,help,cancel}){
   return true
 }
 function storyAftermath(outcome,labels,reasons){
+  if(supplyAftermath(outcome,labels,reasons)||echoAftermath(outcome,labels,reasons)||convoyAftermath(outcome,labels,reasons))return
   const job=k=>game.readGame(F.JOB,-1,k)
   if(storyRead(F.STORY_STAGE)===F.STORY_STAGE_ECHO&&job(F.DATA_CELL)>=0){
     labels[F.VICTORY]='Запись получена'

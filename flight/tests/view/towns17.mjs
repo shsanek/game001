@@ -1,4 +1,5 @@
 import {loadPage,store} from './packed.mjs'
+import {dock31} from './dock31.mjs'
 import assert from 'node:assert/strict'
 
 // Reach every industry with ordinary routes and the live trade ledger.
@@ -19,7 +20,16 @@ for(const [w,h] of [[612,672],[1240,760],[1440,900]]){
     function trip(id){
       assert.ok(game.act(F.SELECT,id,0,0))
       for(let i=0;i<100&&read(F.DOCKED)!==id;i++){
-        if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0)assert.ok(game.act(F.AVOID,0,0,0))
+        if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+          if(read(F.GROUND_PLANET)>=0)assert.ok(game.act(F.AVOID,0,0,0))
+          else{
+            dock31(game,F)
+            assert.ok(game.voyageAuto())
+            assert.equal(read(F.OUTCOME),F.VICTORY)
+            assert.ok(game.act(F.RETURN_CREW,0,0,0))
+          }
+          continue
+        }
         if(game.readGame(F.SHIP,0,F.PAUSED))game.act(F.PAUSE_FLIGHT,0,0,0)
         assert.ok(game.act(F.ADVANCE,1800,0,0))
       }
@@ -62,7 +72,17 @@ for(const [w,h] of [[612,672],[1240,760],[1440,900]]){
     else climates.add(read(F.GROUND_KIND))
     if(seed===42&&id===0&&!town){
       const offered=Array.from({length:F.STORY_COUNT},(_,i)=>game.readGame(F.STORY,i,F.STORY_OFFERED)).filter(v=>v===1).length
-      assert.ok($('portOrders').innerHTML.endsWith('<span>Заказы</span><b>'+(7+offered)+'</b>'))
+      // Port demand now decides which commissions can actually be issued.
+      const jobs=[F.JOB_HUNT,F.JOB_DELIVERY,F.JOB_ARCHIVE,F.JOB_DOWNLOAD,F.JOB_SHUTTLE,F.JOB_SHIFT,F.JOB_SALVAGE,F.JOB_RAID]
+        .filter(kind=>game.readGame(F.JOB,kind,F.JOB_ID)>0)
+      assert.deepEqual(jobs,[F.JOB_HUNT,F.JOB_DELIVERY])
+      assert.ok(jobs.every(kind=>game.readGame(F.JOB,kind,F.JOB_NEED)>0))
+      assert.ok($('portOrders').innerHTML.endsWith('<span>Заказы</span><b>'+(jobs.length+offered)+'</b>'))
+      click('portOrders')
+      const board=$('portJobs').children[0].children.find(e=>e.className==='jobList')
+      assert.equal(board.children.length,jobs.length+offered)
+      assert.deepEqual(board.children.map(row=>row['data-job']).filter(Number.isInteger).sort(),jobs.sort())
+      click('portBack')
       assert.ok(!$('portUrban'))
       click('portCourses');click('portBack')
       click('leavePort');click('descend')

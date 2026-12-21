@@ -1,0 +1,298 @@
+#navalHUD{
+  --sheet:#08121eed;--edge:#95c7ea55;--dim:#b3c7d7;--ice:#97ecff;--sun:#ffda8d;
+  --gap:5px;--rail:258px;--w:1440px;--lip:12px;--font:14px;
+  font-variant-numeric:tabular-nums;
+  color:#e7f2ff;font-size:var(--font);line-height:1.26
+}
+#navalHUD button{
+  font:inherit;font-weight:550;min-width:0;height:auto;min-height:34px;
+  border:1px solid #8daec93d;border-radius:4px;background:#1a3043b8;
+  color:inherit;gap:3px;padding:4px 6px;touch-action:manipulation;outline-offset:-2px;transition:none
+}
+#navalHUD button:hover{border-color:#b3d8f6ab;background:#375873}
+#navalHUD button[aria-pressed=true]{color:var(--ice);background:#163b50;border-color:#76d5ee}
+#navalHUD button:active{background:#356784}
+#navalHUD .nhWarning{color:#ffac94}
+#navalHUD .nhDim{color:#a7bac7;background:#13202c}
+#nhStatus,#nhDeck,#nhSignal,#nhResult,#nhSheet,#navalHUD #nhHelp{
+  border:1px solid var(--edge);background:var(--sheet);border-radius:7px;
+  box-shadow:0 6px 24px #02091640,0 1px 3px #01081759
+}
+#navalHUD #nhHelp{position:absolute;top:14px;left:138px;width:42px;height:42px;color:var(--sun);font-size:18px}
+#navalHUD #nhHelp:hover{border-color:var(--sun)}
+#nhStatus{
+  position:absolute;display:grid;grid-template-columns:1fr 44px 1fr;
+  top:12px;left:50%;transform:translateX(-50%);width:min(450px,100% - 400px);
+  align-items:center;background:#08121ece;color:var(--ice);padding-inline:6px
+}
+#nhStatus button{background:none;border-color:transparent;height:44px;white-space:pre}
+#nhStatus #nhCompass{padding:0}
+#nhCompass svg{width:100%;height:100%;stroke:var(--sun);color:var(--sun)}
+#nhStatus button:not(#nhCompass){display:grid;gap:5px;padding-inline:10px}
+#nhStatus #nhEnemy{color:#ffc49c}
+#nhStatus i{height:3px;background:linear-gradient(to right,currentColor var(--health),#6787a340 var(--health))}
+#nhStatus .nhImpact i{box-shadow:0 0 10px 1px currentColor}
+#nhDeck{
+  position:absolute;bottom:var(--lip);left:50%;transform:translateX(-50%);
+  display:grid;grid-template-columns:22fr 33.5fr 25fr 19.5fr;grid-template-rows:150px 1fr;row-gap:9px;
+  width:min(var(--w),100% - 2*var(--lip));height:var(--rail);
+  background:linear-gradient(#101f30ef,#06111bf7);
+  padding:9px 0 0;align-items:stretch
+}
+#nhDeck>section{min-width:0;min-height:0;padding:0 clamp(9px,.8vw,16px)}
+#nhLine{
+  position:absolute;bottom:calc(100% + 7px);left:50%;max-width:100%;width:max-content;
+  transform:translateX(-50%);text-align:center;pointer-events:none;
+  display:flex;align-items:center;gap:6px
+}
+#nhSignal{font-size:13px;font-weight:550;padding:5px 13px;color:var(--sun)}
+#nhLine #nhSave{pointer-events:auto;background:#102738;min-height:36px;border-color:#76d5ee}
+#nhLine #nhSave:hover{background:#225273}
+#nhSignal:empty,#nhAlert:empty{display:none}
+#nhHelm,#nhGuns,#nhSupply{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+#nhHelm{grid-template-rows:auto 1fr 1fr 1fr}
+#nhHelm>div,#nhAttack,#nhGroups{display:flex;gap:var(--gap)}
+#nhHelm label{color:var(--dim);display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+#nhSet{margin-left:auto;color:var(--ice)}
+#nhActual{font-size:18px;color:#f5fbff;font-weight:600}
+#nhHelm #nhThrottle button{min-width:60px}
+#nhEngine button{flex:1}
+#nhSetting{width:30%;align-self:center;text-align:center;color:var(--ice)}
+#nhSpeed[aria-valuetext^="Нейтраль"]{opacity:.55}
+#nhSpeed{
+  --zero:23.077%;
+  flex:1;min-width:0;cursor:ew-resize;touch-action:none;appearance:none;margin:0;
+  background:linear-gradient(to right,#cf9276 var(--zero),#e2fbff var(--zero),#e2fbff calc(var(--zero) + 2px),#578ba9 calc(var(--zero) + 2px)) center / 100% 4px no-repeat
+}
+#nhSpeed::-webkit-slider-thumb{appearance:none;width:15px;height:23px;border:1px solid #ddf8ff;background:#86d3ec;border-radius:3px}
+#nhSpeed::-moz-range-thumb{width:15px;height:23px;border:1px solid #ddf8ff;background:#86d3ec;border-radius:3px}
+#nhSteer{justify-content:space-between;align-items:center;color:var(--dim);white-space:nowrap}
+#nhSteer kbd{font:inherit;font-weight:600;color:var(--ice);padding:2px 6px;border-radius:3px;background:#1a3043}
+#nhSteer[data-turn="-1"] kbd:first-child,#nhSteer[data-turn="1"] kbd:last-child{background:var(--ice);color:#08121e}
+#nhGroups button,#nhAttack button{flex:1}
+#nhGuns{grid-template-rows:1fr auto 36px;border-inline:1px solid var(--edge)}
+#nhGroups>div{flex:1;display:grid;min-width:0;grid-template-rows:1fr 24px;row-gap:3px}
+#nhGroups .nhGun{flex-direction:column;position:relative;padding:2px 1px;gap:1px;line-height:1.13}
+#nhGroups .nhHealth{font-size:11px}
+#nhGroups .nhPair{gap:2px}
+#nhGroups .nhBoost{padding-inline:1px;margin-left:2px}
+#nhGroups .nhGun::after{content:"";position:absolute;bottom:0;left:0;width:var(--load);height:2px;background:#668194}
+#nhGroups .nhGun.nhReady::after{background:#80e7ba}
+#nhGroups .nhGun[aria-pressed=true]{border-color:var(--sun);color:var(--sun);background:#4637248c}
+#nhGroups b{font-size:var(--font);font-weight:620}
+#nhGroups .nhGun span,#nhGroups strong{font-size:12px;color:var(--dim);font-weight:475}
+#nhGroups .nhReady strong{font-weight:650;color:#95f3c9}
+#nhGroups .nhPending strong{color:var(--sun)}
+#nhForecast{display:flex;justify-content:space-between;color:var(--dim);align-items:center;min-height:19px}
+#nhPrediction{color:#e2eef7;font-weight:500}
+#nhAttack button{font-size:12px;line-height:1.15;padding:1px 3px;white-space:normal}
+#nhAttack #nhFire{flex:1.10;white-space:pre-line}
+#nhAttack #nhAuto{display:flex;flex-direction:column;gap:1px;flex:1.13;white-space:nowrap}
+#nhAuto b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--sun)}
+#nhAuto[aria-pressed=true] b{color:#8cf3bd}
+#nhAuto.nhVeiled b{color:var(--ice)}
+#nhGroups .nhGun.nhDischarge span{color:var(--sun)}
+#nhAttack #nhAction[aria-disabled=true]{background:none;color:var(--dim);border-color:#90b3ca36}
+#nhAttack #nhAction[aria-disabled=false],#nhConfirm #nhAccept{color:#8cf3bd;border-color:#80e7ba;background:#115348}
+#nhAttack #nhAction[aria-disabled=false]:hover,#nhConfirm #nhAccept:hover{background:#1c675a}
+#navalHUD :is(#nhCourse,#nhContact){
+  position:absolute;bottom:calc(var(--rail) + var(--lip) + 56px);pointer-events:none;background:#071420dc;
+  border:1px solid var(--edge);border-radius:7px;padding:8px 11px;font-size:13px
+}
+#nhCourse{left:16px;display:grid;grid-template-columns:101px 1fr;align-items:center;gap:8px 6px;width:263px}
+#nhJets{grid-column:1/-1;display:grid;gap:4px;padding-top:6px;border-top:1px solid var(--edge);pointer-events:auto}
+#nhJets #nhJetsHead{justify-content:flex-start;gap:6px}
+#nhJetsRate{color:var(--ice)}
+#nhCourse>svg{width:101px;height:101px}
+#nhCourse>div{display:grid;gap:7px;min-width:122px}
+#nhTurn{color:var(--dim)}
+#nhMotion{color:var(--ice);font-size:12px;white-space:nowrap}
+#nhFuture,#nhContact .nhReady{color:#8cf3bd}
+#nhContact{right:16px;width:263px;line-height:1.45}
+#nhContact b{font-size:13px}
+#nhInitiative{display:block;color:var(--sun)}
+#nhRisk{font-size:12px;color:#ffbd99;padding-bottom:5px;margin:2px 0 5px;border-bottom:1px solid var(--edge)}
+#nhRisk:empty,#nhInitiative:empty{display:none}
+#nhConfirm{
+  width:390px;padding:19px;color:#e7f2ff;background:#08121e;
+  border:1px solid var(--edge);border-radius:8px;line-height:1.4
+}
+#nhConfirm::backdrop{background:#010a18a6}
+#nhConfirm h2{color:#fbeac5;font:500 24px Georgia,serif;margin:0}
+#nhConfirm div{display:flex;gap:8px}
+#nhConfirm button{height:40px;flex:1}
+#nhAttack #nhFire:not(.nhReady,.nhPending){color:#ccd7e0;background:#142230}
+#nhAttack #nhFire.nhReady,#nhResult #nhAgain,#nhDrill #nhRestart,#nhResult #nhReturn:has(+[hidden]){
+  background:linear-gradient(#ffe1a3,#efb968);border-color:#ffe7ba;color:#241e14;font-weight:700
+}
+#nhAttack #nhFire.nhReady:hover,#nhResult #nhAgain:hover,#nhDrill #nhRestart:hover{background:#ffe5af}
+#nhAttack #nhFire.nhPending{color:var(--sun);border-color:#deb778}
+#nhDeck #nhGuard{padding-inline:7px}
+#nhShield{
+  --feed:#8bdfff;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:repeat(3,1fr);height:100%;gap:3px 6px
+}
+#nhShieldTitle{align-self:center;text-align:center;font-weight:650;color:var(--ice)}
+#nhMax{display:block;color:var(--dim);font-size:11px;font-weight:500;white-space:nowrap}
+#nhShield #nhEqualize{grid-area:1/4;align-self:center;font-size:12px;padding:2px}
+#nhShield label{
+  display:grid;grid-template-columns:minmax(0,1fr);padding:3px 4px 0;align-items:center;cursor:ew-resize;
+  background:#12293c;border-radius:4px;
+  box-shadow:inset 0 0 0 1px #98ccf438
+}
+#nhShield label:hover,#nhShield label:focus-within{background:#1c3e55;box-shadow:inset 0 0 0 1px #8bdfff}
+#nhShield label.nhUnderFire{background:#473921;box-shadow:inset 0 0 0 2px var(--sun)}
+#nhShield label.nhStruck{background:#562527;box-shadow:inset 0 0 0 2px #ff866a}
+#nhField0{grid-area:1/2/2/4}
+#nhField1{grid-area:2/3/3/5}
+#nhField2{grid-area:3/2/4/4}
+#nhField3{grid-area:2/1/3/3}
+#nhShield strong{font-weight:550;color:#f1f8ff}
+#nhShield .nhPair{line-height:1.2;gap:3px}
+#nhShield [id^=nhCharge]{
+  margin-left:auto;min-width:22px;text-align:center;padding-bottom:2px;
+  background:linear-gradient(to right,#89e3bc var(--field),#668194 var(--field)) bottom / 100% 2px no-repeat
+}
+#nhShield [id^=nhRate]{font-size:12px;color:#8ce5c5}
+#nhShield [id^=nhPart]{color:var(--ice);width:42px;text-align:right}
+#nhShield input{height:25px;width:0}
+#nhDeck #nhSupply{
+  padding-inline:8px;grid-template-rows:27px repeat(3,1fr) 30px 24px;row-gap:2px;border-left:1px solid var(--edge)
+}
+#nhSupply .nhPair,#nhSupply .nhPair b{font-size:12px}
+#nhSupply #nhStored{font-size:13px}
+#nhStored{padding-bottom:3px;background:linear-gradient(to right,#ffce86 var(--free),#b28450 var(--free),#b28450 var(--stored),#415464 var(--stored)) bottom / 100% 3px no-repeat}
+#nhSupply #nhRefill{min-height:27px;min-width:76px;padding:2px 5px;font-size:13px}
+#nhSupply #nhRefill[aria-pressed=true]{color:var(--sun);border-color:#e4b75e;background:#4637248c}
+#nhSupply #nhPeak{color:var(--sun)}
+#nhSupply #nhVeil button{min-height:30px;font-size:13px}
+#nhVeil{display:flex;gap:6px}
+#nhVeil button{flex:1}
+#nhVeilSlot{display:flex;gap:5px;align-items:center}
+.nhPair{display:flex;align-items:center;justify-content:space-between;gap:3px;color:#c5d8e6;font-size:13px;white-space:nowrap}
+.nhPair b{font-size:14px;color:#f1f8ff;font-weight:600}
+.nhPair #nhWait{color:var(--ice)}
+.nhPair .nhHealth{font-size:12px;color:#b9d1df}
+.nhPair .nhHealth.nhWarning,.nhPair #nhWait.nhWarning{color:#ffa789}
+#nhGrid>div>.nhPair:first-child{justify-content:flex-start;gap:5px}
+#navalHUD .nhBoost{
+  font-size:12px;font-weight:550;min-height:23px;height:24px;
+  margin-left:auto;padding:1px 5px;color:#e4edf5;background:#1a3043b8;border-color:#8daec93d
+}
+#navalHUD .nhBoost:hover{background:#584328;border-color:var(--sun)}
+#navalHUD .nhBoost[aria-pressed=true]{color:#10202a;background:var(--sun)}
+#navalHUD .nhBoost.nhDim{color:#99abb7;background:#132432;border-color:#799ab13d}
+#navalHUD .nhBoost svg{width:9px;height:13px;flex:none}
+#navalHUD .nhBoost:not(.nhDim,[aria-pressed=true]) svg{color:#ffce86}
+#nhGrid .nhHealth::before{
+  content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:#8ce5c5;vertical-align:2px;margin-right:4px
+}
+#nhGrid .nhHealth.nhWarning::before{background:#ff986a}
+#nhGroups .nhGun strong{white-space:nowrap}
+#nhDeck #nhGrid{
+  grid-column:1/-1;display:grid;grid-template-columns:1fr 1.14fr repeat(3,1fr);
+  border-top:1px solid var(--edge);background:#0b1c2a;border-radius:0 0 7px 7px;padding:7px 0
+}
+#nhGrid>div{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px 1fr 18px;
+  padding-inline:clamp(9px,.8vw,15px)
+}
+#nhGrid>div+div{border-left:1px solid var(--edge)}
+#nhGrid #nhProduction,#nhGrid #nhLevel{font-size:16px;color:#c8efff}
+#nhGrid #nhLevel{
+  display:block;min-width:57px;text-align:center;padding-bottom:3px;
+  background:linear-gradient(to right,#89e3bc var(--charge),#385362 var(--charge)) bottom / 100% 3px no-repeat
+}
+#nhGrid label{gap:8px;cursor:ew-resize}
+#nhGrid label b{color:var(--feed);text-align:right;width:41px;flex:none}
+#nhGrid [id^=nhEffect]{color:var(--feed)}
+:is(#nhGrid,#nhShield) input{
+  flex:1;min-width:0;height:26px;cursor:ew-resize;touch-action:none;appearance:none;margin:0;
+  background:linear-gradient(to right,var(--feed) var(--part),#395267 var(--part)) center / 100% 6px no-repeat
+}
+:is(#nhGrid,#nhShield) input::-webkit-slider-thumb{
+  appearance:none;width:14px;height:19px;border-radius:3px;background:var(--feed);
+  border:1px solid #fff9;box-shadow:0 0 0 2px #0b1c2a
+}
+:is(#nhGrid,#nhShield) input::-moz-range-thumb{
+  width:14px;height:19px;border-radius:3px;background:var(--feed);
+  border:1px solid #fff9;box-shadow:0 0 0 2px #0b1c2a
+}
+#nhRow0{--feed:#8ce5c5}
+#nhRow3{--feed:#ffce86}
+#nhRow4{--feed:#8bdfff}
+#nhResult{
+  position:absolute;bottom:var(--lip);left:50%;width:min(410px,100% - 16px);
+  max-height:calc(100% - 22px);overflow:auto;transform:translateX(-50%);text-align:center;padding:15px 20px
+}
+#nhResult small{color:var(--sun);font-size:13px}
+#nhResult h2,#nhSheet h2{color:#fbeac5;font:500 27px Georgia,serif;margin:3px 0}
+#nhScore{color:var(--dim);white-space:pre-line;margin:10px 0;line-height:1.55}
+#nhResult div:last-child{display:flex;gap:9px}
+#nhResult button{height:40px;flex:1}
+#nhSheet{
+  width:min(660px,100% - 20px);max-width:none;max-height:min(90%,920px);padding:0;
+  font-size:14px;line-height:1.4;background:#091622;color:#e3eef5;overflow:hidden
+}
+#nhSheet[open]{display:flex;flex-direction:column}
+#nhSheet::backdrop{background:#010a18a6}
+#nhBar{
+  display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid var(--edge);padding:10px 16px
+}
+#nhBar h2{margin-right:auto;font-size:23px}
+#nhBar button{min-width:38px}
+#nhBar #nhDismiss{font-size:21px;line-height:1}
+#nhDetails{overflow:auto;overscroll-behavior:contain;padding:14px 18px}
+#nhAlert{padding:10px 16px;border-top:1px solid var(--edge)}
+#nhDetails p{color:#c1d5e5;margin:10px 0}
+#nhDrill{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:6px;align-items:flex-end}
+#nhDrill label{color:var(--dim);flex:1}
+#nhDrill select{
+  display:block;width:100%;margin-top:5px;height:36px;font:inherit;color:#e3eef5;
+  background:#132a3c;border:1px solid var(--edge);border-radius:5px
+}
+#nhManual h3{color:var(--sun);font-size:16px;font-weight:550;margin:18px 0 0}
+#nhManual dl{display:grid;grid-template-columns:auto 1fr;gap:6px}
+#nhManual dd{margin:0;color:var(--dim)}
+#nhManual dt{font-weight:600;letter-spacing:1px;color:var(--ice)}
+@media(max-width:1360px){
+  #navalHUD{--font:13px}
+  #nhDeck #nhSupply{padding-inline:5px}
+  #nhDeck #nhSupply .nhPair{font-size:11.5px;letter-spacing:-.1px}
+  #nhFree{font-size:11px;letter-spacing:-.25px}
+  #nhShield [id^=nhPart]{width:38px}
+  #nhShield [id^=nhCharge]{min-width:18px}
+  #nhShield [id^=nhRate]{font-size:11px}
+  #nhShield strong{font-size:11.5px}
+  #nhShield .nhPair{gap:2px}
+  #nhSupply #nhStored{font-size:12px}
+  #nhDeck .nhPair,#nhSet{font-size:12px}
+  #nhActual{font-size:16px}
+  .nhPair b{font-size:13px}
+  #nhGroups .nhBoost,#nhGroups .nhGun strong{font-size:11px}
+  #nhAttack #nhFire{font-size:11px}
+}
+
+#nhSizes{
+  display:flex;gap:4px;position:absolute;top:14px;left:192px;
+  padding:3px;border:1px solid var(--edge);background:var(--sheet);border-radius:6px
+}
+#nhSizes button{width:53px;white-space:nowrap}
+#nhSizes button[aria-pressed=true]{color:var(--sun);border-color:#e4b75e;background:#4637248c}
+#nhDrill select:disabled{opacity:.42}
+#nhPursuit{pointer-events:auto;padding-bottom:7px;border-bottom:1px solid var(--edge);margin-bottom:6px}
+#nhPursuit .nhPair{margin-bottom:5px}
+#nhRoster{display:grid;gap:3px}
+#nhRoster button{
+  display:grid;grid-template-columns:16px 1fr auto 47px;align-items:center;text-align:left;
+  min-height:30px;font-size:12px;gap:5px;padding:2px 6px
+}
+#nhRoster button[aria-pressed=true]{color:var(--sun);background:#493827ab;border-color:#ffc878}
+#nhRoster b{white-space:nowrap;font-weight:600}
+#nhRoster button i{display:block;font:600 19px/1 system-ui;text-align:center}
+#nhRoster small{font-size:12px;text-align:right}
+#nhRoster .clear small{color:#8cf3bd}
+#nhRoster .firing :is(small,i){color:#ff8966;font-weight:700}
+#nhRoster button:disabled{opacity:.6}

@@ -112,7 +112,7 @@ function combatPanel(game,F,read,$,pilot){
     if(a(F.PUSH_CELL)>=0)return ([F.PORT_HAUL,F.IRT_SNARE].includes(a(F.ACTION_TYPE))?'Притянут на гекс ':'Сдвиг на гекс ')+cell(a(F.PUSH_CELL))
     if(a(F.DRUM_HIT))return 'Взрыв бочки · гекс '+cell(a(F.TARGET))
     if(a(F.VICTIM)<0)return 'Помеха · гекс '+cell(a(F.TARGET))
-    if(!a(F.HIT))return 'Промах'
+    if(!a(F.HIT))return a(F.COVER_ROLL)>a(F.PASS_CHANCE)?'Укрытие':'Промах'
     const zone=faunaZone(species(a(F.VICTIM)),d(F.CRITICAL))
     if(d(F.REBIRTH_HP))return zone+' −'+d(F.ARMOR_LOST)+' · Пульсар · Здоровье '+d(F.REBIRTH_HP)
     return zone+' −'+d(F.ARMOR_LOST)+' · Здоровье −'+d(F.HP_LOST)+
@@ -122,7 +122,7 @@ function combatPanel(game,F,read,$,pilot){
   function summary(i){
     const a=action(i)
     const name=a(F.EVENT)===F.REACTED?'Реакция'+(species(a(F.ACTOR))>0||a(F.ACTION_TYPE)>F.FOCUSED?' · '+type(a):''):
-      a(F.EVENT)===F.SCATTERED?'Отклонение':type(a)
+      a(F.EVENT)===F.SCATTERED?'Отклонение':a(F.EVENT)===F.SECTOR_IMPACT?'Сектор · '+type(a):type(a)
     return name+' · '+who(a(F.ACTOR))+(a(F.VICTIM)>=0&&!stance(a)?' → '+who(a(F.VICTIM)):'')
   }
   function brief(i){
@@ -226,14 +226,20 @@ function combatPanel(game,F,read,$,pilot){
       })
       if([F.CRATE_TAKEN,F.SHUTTLE_CALLED_IN,F.SHUTTLE_LAUNCHED].includes(log(F.EVENT)))events.push({
         sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:0,fatigue:0,
-        item:['Контейнер в руках','Челнок вызван','Челнок взлетел'][log(F.EVENT)-F.CRATE_TAKEN]
+        item:[supplyField()===F.STORY_STAGE_COLD?'Кассета с узла I':supplyField()?'Лекарства у нас':convoyStage()===F.STORY_STAGE_CRASH?'Маяк у проводника':convoyStage()===F.STORY_STAGE_FILTERS?'Фильтры у нас':convoyStage()===F.STORY_STAGE_PROOF?'Самописец у нас':
+          echoField()===F.STORY_STAGE_PAPERS?'Дело изъято':echoField()===F.STORY_STAGE_TAPE?'Кассета у нас':'Контейнер в руках','Челнок вызван','Челнок взлетел'][log(F.EVENT)-F.CRATE_TAKEN]
       })
       if([F.SHIFT_POWERED,F.SHIFT_LIFTED,F.SHIFT_SAVED].includes(log(F.EVENT)))events.push({
         sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:0,fatigue:0,
-        item:['Подано питание из шахты','Смена поднялась на галерею','Смена выведена из цеха'][log(F.EVENT)-F.SHIFT_POWERED]
+        item:['Подано питание из шахты','Смена поднялась на галерею',convoyStage()===F.STORY_STAGE_MINE?'Смена выведена из шахты':'Смена выведена из цеха'][log(F.EVENT)-F.SHIFT_POWERED]
+      })
+      if([F.DRILL_STARTED,F.MINE_LIFTED].includes(log(F.EVENT)))events.push({
+        sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:0,fatigue:0,
+        item:log(F.EVENT)===F.DRILL_STARTED?'Бур запущен · первая волна':'Челнок взлетел с рудой'
       })
       if(log(F.EVENT)===F.LINKED_TERMINAL)events.push({
-        sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:0,item:'Копирование запущено',fatigue:0
+        sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:0,item:supplyField()===F.STORY_STAGE_COLD?'Узел II работает':supplyField()?'Второй ящик у нас':echoField()===F.STORY_STAGE_AIR?'Начало эфира':
+          echoField()===F.STORY_STAGE_PAPERS?'Номер сверен':'Копирование запущено',fatigue:0
       })
       if(log(F.EVENT)===F.ACTIVATED_PERK)events.push({
         sequence:log(F.SEQUENCE),name:pilot(log(F.ACTOR)),ap:log(F.VALUE),
@@ -298,7 +304,7 @@ function combatPanel(game,F,read,$,pilot){
       add((dome?'Свод':wall?'Заслон':'Щит')+' +'+get(F.PROTECTION),detail+'. Бонус к обеим защитам. Учитывается сильнейшее поле.')
     }
     if(id<read(F.CREW_COUNT)&&get(F.WILD_POLLEN)>0)add('Пыльца','При начале хода в облаке +'+get(F.WILD_POLLEN)+' усталости.')
-    if(get(F.CONTROL_COUNT))add('Под контролем','При выходе возможна реакция. Дальние действия недоступны.')
+    if(get(F.CONTROL_COUNT))add('Под контролем','При выходе возможна реакция. Стрелять можно только из дробовика.')
     if(get(F.TAUNT_SOURCE)>=0)add('Вызов','Цель на ближайший ход — '+pilot(get(F.TAUNT_SOURCE))+'. Если пути нет, противник выберет другую цель.')
     if(get(F.RALLIED_THIS_ROUND))add('Маяк','Проверка уже была в этом раунде.')
     if(get(F.SUPPRESSION))add('Помеха','Оба навыка −'+Math.min(100,get(F.SUPPRESSION)*10)+'% до конца хода.')
@@ -331,7 +337,7 @@ function combatPanel(game,F,read,$,pilot){
       effects.push(['Действия',(actions.join(', ')||'Нет действий')+
         (wild===F.NEEDLEBLOOM||wild===F.SUNCROWN?' · Залпов осталось '+get(F.CHARGES):'')])
     }else{
-      const gear=slot=>itemNames[game.itemInfo(id,slot,F.KIND)]
+      const gear=slot=>fieldName(id,game.itemInfo(id,slot,F.KIND))
       const active=get(F.COMBAT_ROLE)
       const charge=active===F.ROLE_RANGED||active===F.ROLE_HYBRID?' · Заряд '+get(F.CHARGES):''
       const module=gear(F.MODULE)
@@ -343,7 +349,7 @@ function combatPanel(game,F,read,$,pilot){
       }
       if(foe)effects.push(['Поведение',raiderHabit(speciality,game.itemInfo(id,F.MODULE,F.KIND))],
         ['В сумке',gear(F.BACKUP)],['Шлем и костюм',gear(F.HELMET)+' · '+gear(F.SUIT)])
-      const tip=get(F.GUARDING)?moduleSkill(game,F,F.GUARD_WALL).effect+' до следующего хода.':roleTip(game,F,active)
+      const tip=get(F.GUARDING)?moduleSkill(game,F,F.GUARD_WALL).effect+' до следующего хода.':roleTip(game,F,active,game.itemInfo(id,F.MODULE,F.KIND))
       effects.unshift([module,(actions.join(', ')||condition)+charge],[role(id),tip])
     }
     if(foe)effects.push(['Опыт до дележа',get(F.FOE_XP)])
@@ -395,6 +401,20 @@ function combatPanel(game,F,read,$,pilot){
       latest.textContent=stance(a)||a(F.DRUM_HIT)?title:
         (a(F.EVENT)===F.REACTED&&a(F.ACTION_TYPE)!==F.WHIP_RETURN?'Реакция':type(a))+' · Бросок '+(a(F.HIT_ROLL)||a(F.COVER_ROLL))+' · '+result(i)
       latest.title=title+' · Подробнее (J)'
+      if(a(F.EVENT)===F.SECTOR_IMPACT){
+        const reports=[]
+        let hits=0,allies=0
+        for(let j=0;j<read(F.ATTEMPTS)&&action(j)(F.SEQUENCE)===lastAttack;j++){
+          const ray=action(j)
+          if(ray(F.HIT)){
+            hits++
+            if((ray(F.VICTIM)<read(F.BATTLE_LIMIT))===(ray(F.ACTOR)<read(F.BATTLE_LIMIT)))allies++
+          }
+          reports.push(brief(j))
+        }
+        latest.textContent=type(a)+' · Попадания '+hits+' из '+reports.length+(allies?' · По своим '+allies:'')
+        latest.title=reports.reverse().join('\n')+' · Подробнее (J)'
+      }
     }
     if(!journal.hidden)renderJournal()
   }

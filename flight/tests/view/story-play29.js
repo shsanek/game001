@@ -11,7 +11,7 @@ function storyPlay29(game,F,story,requestedKind){
   function advance(){
     if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
       if(read(F.GROUND_PLANET)>=0)act(F.AVOID)
-      else {act(F.INTERCEPT);battle()}
+      else {dock31(game,F);battle()}
     }else{
       if(ship(F.PAUSED))act(F.PAUSE_FLIGHT)
       act(F.ADVANCE,1800)
@@ -84,4 +84,30 @@ function surfaceLeg30(game,F,back=false){
   }
   if(back)send(F.ASCEND)
   if(job(F.JOB_ACTION)!==(back?F.JOB_CLAIM:F.JOB_LAND))throw Error('No action at destination')
+}
+
+// Bridge earlier tactical regressions through a real campaign encounter.
+// A failed stealth attempt and an incoming attack both need a physical
+// docking. In WebKit, leave the encounter through the actual result button.
+function dock31(game,F,click,render){
+  const read=k=>game.readGame(F.GAME,0,k)
+  const result=()=>game.readGame(F.ENCOUNTER,0,F.EN_RESULT)
+  const check=(ok,step)=>{if(!ok)throw Error('Docking '+step+' world '+read(F.WORLD_SEED))}
+  if(result()!==F.NAV_LIVE){
+    const radio=game.readGame(F.FLEET,game.readGame(F.FLEET,-1,F.FLEET_PENDING),F.FLEET_BOARDING)===1
+    if(click)click(radio?'#openNaval':'#boardingStart')
+    else check(game.act(radio?F.OPEN_NAVAL:F.INTERCEPT),'entry')
+  }
+  if(result()===F.NAV_LIVE){
+    const order=(cmd,a=0)=>check(game.navalOrder(cmd,a,0),'order '+cmd)
+    order(F.NAV_PRIORITY,F.PW_CLOAK)
+    if(!game.readPower(0,0,F.PW_CLOAK_REASON))order(F.NAV_CLOAK,1)
+    order(F.NAV_BOARD)
+    order(F.NAV_PAUSE)
+    for(let i=0;i<180&&result()===F.NAV_LIVE;i++)check(game.navalStep(1000),'advance')
+    check(result()===F.NAV_BOARDED,'outcome '+result())
+    if(click){(render||paint)();click('#nhReturn')}
+    else check(game.act(F.END_NAVAL,F.NAV_BOARDED),'landing')
+  }
+  check(read(F.SCENARIO)===F.TACTICAL,'tactical')
 }

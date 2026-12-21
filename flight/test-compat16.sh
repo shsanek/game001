@@ -10,7 +10,7 @@ case "${1:-}" in
 esac
 root="build/compat16-$suite"
 mkdir -p "$root/build" "$root/snapshots"
-cp -R build.sh build-core.sh core web view tests "$root/"
+cp -R build.sh build-core.sh core web view tests data "$root/"
 echo "Historical movement, encounters and dates only · $root"
 printf '#define ASTERA_16 1\n' >"$root/core/pace.h"
 cat core/pace.h >>"$root/core/pace.h"
@@ -22,8 +22,9 @@ if [ "$suite" = core ]; then
         "${CXX:-c++}" -std=c++17 -Wall -Wextra -Wpedantic -Werror -O2 -ffp-contract=off -Icore "$@"
     }
     native_compile -c core/game.cpp -o build/test-engine.o
+    native_compile -c core/naval31.cpp -o build/test-naval.o
     for test in galaxy jobs economy goods itemskills hire workshop studies hull ward yard ground fauna save15 origins voyage16; do
-        native_compile build/test-engine.o "tests/core/$test.cpp" -o "build/$test"
+        native_compile build/test-engine.o build/test-naval.o "tests/core/$test.cpp" -o "build/$test"
         "build/$test"
         node "tests/core/$test.mjs" dist/game.wasm
     done
@@ -33,7 +34,7 @@ else
           -o build/render -framework OpenGL -framework CoreGraphics -framework ImageIO -framework CoreFoundation
     fi
     "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
-      core/game.cpp view/view.cpp tests/view/yard.cpp -o build/yard-view
+      core/game.cpp core/naval31.cpp view/view.cpp tests/view/yard.cpp -o build/yard-view
     build/yard-view >build/yard-view.txt
     for test in itemskills outfit motion-frames stellar wide-frames jobs jobs-frames port-frames kit looks workshop studies hull ward yard yard-frames ground faunaview ground-orbital save15; do
         node "tests/view/$test.mjs"

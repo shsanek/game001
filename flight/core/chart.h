@@ -53,6 +53,7 @@ struct Route {
     Point base,watch,turn;
     unsigned crew;
     Point crossing{}; // second lane in reach of a reinforced patrol
+    double leash=0; // shorter range assigned to a local picket
 };
 constexpr int patrols=10, routeLimit=patrols+3, vessels=routeLimit+2;
 constexpr int warState(int damage){

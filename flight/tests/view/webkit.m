@@ -113,6 +113,28 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
     NSString *path = [NSString stringWithFormat:@"tests/view/%@.js", suite ?: @"webkit"];
     NSString *script = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error];
     check(script != nil, error);
+    if ([suite isEqualToString:@"damage31-webkit"]) {
+        NSString *flights = [NSString stringWithContentsOfFile:@"tests/view/damage31-flights.json"
+                                                   encoding:NSUTF8StringEncoding error:&error];
+        check(flights != nil, error);
+        js(web, [NSString stringWithFormat:@"const flights31=%@; void 0", flights]);
+    }
+    if ([script containsString:@"signedJob31("]) {
+        NSString *saves = [NSString stringWithContentsOfFile:@"tests/view/demand31-saves.json"
+                                                  encoding:NSUTF8StringEncoding error:&error];
+        NSString *reader = [NSString stringWithContentsOfFile:@"tests/view/signed31.js"
+                                                   encoding:NSUTF8StringEncoding error:&error];
+        check(saves && reader, error);
+        js(web, [NSString stringWithFormat:@"const jobSaves31=%@;\n%@", saves, reader]);
+    }
+    if ([script containsString:@"signedHunt31("]) {
+        NSString *saves = [NSString stringWithContentsOfFile:@"tests/view/patrol31-saves.json"
+                                                  encoding:NSUTF8StringEncoding error:&error];
+        NSString *reader = [NSString stringWithContentsOfFile:@"tests/view/patrol31.js"
+                                                   encoding:NSUTF8StringEncoding error:&error];
+        check(saves && reader, error);
+        js(web, [NSString stringWithFormat:@"const patrolSaves31=%@;\n%@", saves, reader]);
+    }
     if ([script containsString:@"signedDistrict28("]) {
         NSString *saves = [NSString stringWithContentsOfFile:@"tests/view/urban28-saves.json"
                                                   encoding:NSUTF8StringEncoding error:&error];
@@ -122,7 +144,7 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
         check(reader != nil, error);
         js(web, [NSString stringWithFormat:@"const saves28=%@;\n%@", saves, reader]);
     }
-    if ([script containsString:@"storyPlay29("]) {
+    if ([script containsString:@"storyPlay29("] || [script containsString:@"dock31("]) {
         NSString *helper = [NSString stringWithContentsOfFile:@"tests/view/story-play29.js"
                                                    encoding:NSUTF8StringEncoding error:&error];
         check(helper != nil, error);
@@ -149,14 +171,23 @@ static void run(int width, int height, NSString *scenario, NSString *suite, NSSt
     // Reload inside this same ephemeral WebView. Both storage slots should
     // survive a document reload, and neither should reach the next test.
     NSString *battle = @"[read(F.SELECTED),read(F.ROUND),$('details').innerText].join('|')";
-    // Hull and clinic trips finish in flight. Compare the active vessel instead of
-    // the hidden command panel left behind by a concluded battle.
+    // Campaign trips can finish outside battle. Compare the active state
+    // instead of text left in a hidden tactical panel by a concluded battle.
+    if ([scenario isEqualToString:@"--stories"] || [scenario isEqualToString:@"--debt"])
+        battle=@"[read(F.SELECTED),read(F.ROUND),read(F.SCENARIO),read(F.DOCKED),read(F.GROUND_PLANET),"
+                "read(F.CREDITS),read(F.REWARDS),storyRead(F.STORY_PHASE,F.STORY_CONVOY),storyRead(F.STORY_PHASE,F.STORY_SHAFT),"
+                "storyRead(F.STORY_PHASE,F.STORY_DEBT),storyRead(F.DEBT_BALANCE,F.STORY_DEBT)].join('|')";
     if ([scenario isEqualToString:@"--wards"])
         battle=@"[read(F.DOCKED),read(F.ROSTER_COUNT),read(F.REWARDS),storyRead(F.STORY_PHASE,F.STORY_WARDS),storyRead(F.CLINIC_BEDS,F.STORY_WARDS)].join('|')";
     if ([scenario isEqualToString:@"--board"])
         battle=@"[read(F.DOCKED),read(F.ROSTER_COUNT),read(F.CREDITS),read(F.REWARDS),game.readGame(F.JOB,-1,F.JOB_ID)].join('|')";
     if ([scenario isEqualToString:@"--hull"])
         battle=@"[read(F.SELECTED),read(F.ROUND),hullStatus(F.HULL_HP),hullStatus(F.HULL_BILL),read(F.CREDITS)].join('|')";
+    // On the wreck a patrol may act first. In that case the selection panel
+    // is hidden and can still contain a pilot from the previous exercise.
+    if ([scenario isEqualToString:@"--vessels"])
+        battle=@"[read(F.SELECTED),read(F.ROUND),read(F.ACTIVE),read(F.FOCUS),read(F.AUTOMATIC),read(F.DECK_MODEL),"
+                "$('details').hidden,read(F.AUTOMATIC)?$('round').innerText:$('details').innerText].join('|')";
     NSString *bytes = @"new Uint8Array(game.memory.buffer,game.savePtr(),game.saveSize()).join(',')";
     NSString *expected = js(web, battle);
     NSString *campaign = js(web, bytes);

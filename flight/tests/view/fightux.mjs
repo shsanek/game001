@@ -21,7 +21,7 @@ for(const [w,h] of sizes){
   assert.match($('vitals').innerHTML,/Здоровье.*60\/60.*Шлем.*100.*Корпус.*100/)
   assert.equal($('conditions').textContent,'Стойкость')
   assert.match($('turnName').textContent,/Лев/)
-  assert.match($('moduleName').textContent,/Контур/)
+  assert.match($('moduleName').textContent,/Карабин К-2Ш/)
   assert.match($('orders').innerHTML,/data-order="1".*<svg.*Контакт.*4 ОД.*Импульс/)
   key('KeyY')
   assert.equal($('autoSpeed').textContent,'×2')
@@ -143,9 +143,9 @@ for(const [w,h] of sizes){
   }
   click('inHand')
   assert.match($('kitModule').innerHTML,/Щит.*Защитник.*Заслон/)
-  assert.match($('kitBackup').innerHTML,/itemIcon.*Гребень.*Ближний бой/)
+  assert.match($('kitBackup').innerHTML,/itemIcon.*Нож МН-1.*Ближний бой/)
   click('equipModule')
-  assert.match($('moduleName').textContent,/Гребень/)
+  assert.match($('moduleName').textContent,/Нож МН-1/)
   assert.match($('orders').innerHTML,/Искра.*Фаза/)
   assert.doesNotMatch($('orders').innerHTML,/Заслон/)
 }

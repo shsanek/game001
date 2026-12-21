@@ -45,10 +45,9 @@ window.uiTest=(()=>{
     wait()
     check(cell(pilot)===id,'Arrival '+id)
   }
-  function* scenes(){
-    const master=window.packTrip==='master'
+  function arrive(seed){
     click('#titleNew')
-    $('worldSeed').value='1'
+    $('worldSeed').value=String(seed)
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click('#originFounders')
     click('#startWorld')
@@ -58,15 +57,31 @@ window.uiTest=(()=>{
       check(game.act(F.ADVANCE,3600,0,0),'Flight')
       journey.checkpoint();update();paint()
     }
-    click('#dock')
-    click('#portOrders')
-    document.querySelector('[data-job="'+F.JOB_SHIFT+'"]').scrollIntoView({block:'nearest'})
-    if(master)yield 'board'
-    click('[data-job="5"]')
+  }
+  function* scenes(){
+    const master=window.packTrip==='master'
+    if(master){
+      // In release 31 a different port needs workers evacuated. Check
+      // the live listing before replaying the older signed agreement.
+      arrive(4)
+      click('#dock');click('#portOrders')
+      const row='[data-job="'+F.JOB_SHIFT+'"]'
+      check(document.querySelector(row+' .jobNeed'),'Workshop demand')
+      yield 'board'
+      click(row)
+      check($('portJobs').innerText.includes('Вывести рабочих из цеха'),'Current listing')
+      yield 'posting'
+      const total=game.readGame(F.JOB,F.JOB_SHIFT,F.JOB_TOTAL),money=read(F.CREDITS)
+      click('.jobMain')
+      check(job(F.JOB_KIND)===F.JOB_SHIFT&&job(F.JOB_TOTAL)===total&&
+        read(F.CREDITS)===money+job(F.JOB_ADVANCE),'Current agreement')
+      click('#portBack');click('#leavePort');menu.show()
+    }
+    arrive(1)
+    signedJob31(F.JOB_SHIFT,check,click)
     check($('portJobs').innerText.includes('Вывести рабочих из цеха'),'Posting')
-    if(master)yield 'posting'
-    const before=read(F.CREDITS)
-    click('.jobMain')
+    if(master)yield 'signed'
+    const before=read(F.CREDITS)-job(F.JOB_ADVANCE)
     const total=job(F.JOB_TOTAL)
     click('.jobMain')
     check(tactical&&job(F.SHIFT_STAGE)===0,'Workshop')
@@ -131,6 +146,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareJob31(F.JOB_SHIFT)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

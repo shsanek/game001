@@ -1,3 +1,4 @@
+import {signedHunt31} from './patrol31.mjs'
 // The shipped browser module, its controls and its own campaign saves.
 // All branches begin at a port or a contact reached through normal travel.
 import assert from 'node:assert/strict'
@@ -52,12 +53,9 @@ function intercept(id){
   assert.equal(read(F.BEACON_CELL),-1)
 }
 function hunt(seed){
-  port(seed)
-  act(F.PORT,1)
-  const target=job(F.JOB_HUNT,F.JOB_TARGET)&255
-  const course=[F.JOB_X,F.JOB_Z].map(k=>Math.round(job(F.JOB_HUNT,k)*1e3))
-  act(F.JOB_ORDER,F.JOB_ACCEPT,job(F.JOB_HUNT,F.JOB_ID))
-  act(F.PORT)
+  signedHunt31(g,F,seed)
+  const target=job(-1,F.JOB_TARGET)&255
+  const course=[F.JOB_X,F.JOB_Z].map(k=>Math.round(job(-1,k)*1e3))
   act(F.COURSE,...course)
   intercept(target)
   assert.equal(read(F.INFILTRATION),1)

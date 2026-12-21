@@ -28,21 +28,58 @@ export function loadLegacy(w,h,reduced){
 export function loadTrial(w,h,reduced){
   return loadPage(w,h,reduced,'#trial')
 }
+// Closing the helm removes only its own handlers. In particular, the
+// campaign must still receive pagehide and visibilitychange afterwards.
+function listen(events,name,fn){
+  if(!events[name]){
+    const handlers=new Set()
+    events[name]=event=>{for(const handle of handlers)handle(event)}
+    events[name].handlers=handlers
+  }
+  events[name].handlers.add(fn)
+}
+function unlisten(events,name,fn){
+  const handlers=events[name]?.handlers
+  if(handlers?.delete(fn)&&!handlers.size)delete events[name]
+}
 export function loadPage(innerWidth=612,innerHeight=672,reducedMotion=false,hash='',title=false,random=()=>42,storage=store){
   const listeners={},capture={}
   let frame,now=0
   const node=()=>({
-    events:{},querySelector(){return {}},style:{},classList:{add(){},remove(){},toggle(){}},getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v},
+    dataset:{},events:{},querySelector(){return {}},style:{setProperty(k,v){this[k]=v}},classList:{add(){},remove(){},toggle(){}},getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v},
     get textContent(){return this.text},set textContent(text){this.text=text;this.children.length=0},
-    children:[],append(el){this.children.push(el)},after(){},focus(){},showModal(){this.open=true},close(){this.open=false},addEventListener(e,fn){this.events[e]=fn},setPointerCapture(){}
+    // The helm inserts instrument labels, weapon groups and bars
+    // dynamically. Resolve the real handlers just as for static nodes.
+    get innerHTML(){return this.markup},set innerHTML(value){
+      this.markup=value
+      for(const [,id] of String(value).matchAll(/ id="(nh\w+)"/g))ids.set(id,node())
+    },
+    // No hover or keyboard focus in this synthetic DOM.
+    matches(selector){
+      assert.ok(selector.split(',').every(test=>test===':hover'||test===':focus-visible'),selector)
+      return false
+    },
+    firstChild:{},firstElementChild:{style:{}},getBoundingClientRect(){return {bottom:0,top:innerHeight}},
+    children:[],add(el){this.children.push(el)},append(el){this.children.push(el);if(el.id)ids.set(el.id,el)},after(){},focus(){},showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},
+    addEventListener(e,fn){listen(this.events,e,fn)},
+    removeEventListener(e,fn){unlisten(this.events,e,fn)}
   })
   const ids=new Map([...html.matchAll(/ id="(\w+)"/g)].map(([,id])=>[id,node()]))
   const $=id=>ids.get(id)
+  // The quarry locates its three exit labels by class instead of ID.
+  const gates=Array.from(html.matchAll(/<span class="oreGate">([^<]+)<\/span>/g),([,text])=>Object.assign(node(),{textContent:text}))
+  $('quarryMarkers').querySelectorAll=selector=>{
+    assert.equal(selector,'.oreGate')
+    assert.equal(gates.length,3)
+    return gates
+  }
   for(const [,id,attrs] of html.matchAll(/ id="(\w+)"([^>]*)>/g))if(/\bhidden\b/.test(attrs))$(id).hidden=true
   const env={
+    Option:class{constructor(text,value){this.text=text;this.value=value}},
     crypto:{getRandomValues:array=>array.fill(random())},location:{hash},document:{...node(),body:node(),createElement:node,getElementById:$},window:node(),
     matchMedia:()=>({matches:reducedMotion}),
-    addEventListener:(e,fn,first)=>(first?capture:listeners)[e]=fn,atob,btoa,performance,setTimeout(){},clearTimeout(){},
+    removeEventListener(e,fn,first){unlisten(first?capture:listeners,e,fn)},
+    addEventListener(e,fn,first){listen(first?capture:listeners,e,fn)},atob,btoa,performance,setTimeout(){},clearTimeout(){},
     innerWidth,innerHeight,devicePixelRatio:1,requestAnimationFrame(fn){frame=fn},
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}
   }

@@ -94,7 +94,7 @@ struct Facade {
     float span;
     unsigned key;
     bool inner;
-    int from,to;
+    int from,to,ground;
     float height;
     bool low;
 };
@@ -152,7 +152,7 @@ static void trace(){
             V b=nodes[path[m]].p,d=offset(b,a);
             nodes[n].out=nodes[path[m]].in=wallCount;
             walls[wallCount]={middle(a,b),unitV(d,1),fsqrt(squared(d.x,d.y)),
-                                hash(seed+unsigned(n)*53),part(owner,LOT_HALL),n,path[m],0,false};
+                                hash(seed+unsigned(n)*53),part(owner,LOT_HALL),n,path[m],nodes[path[m/2]].ground,0,false};
             if(walls[wallCount].span>walls[longest].span)longest=wallCount;
             ++wallCount;
             n=path[m];
@@ -177,6 +177,7 @@ static void trace(){
 static Color window(unsigned k){
     return k%5==1?ice:k%5==3?0xffd18a:coals;
 }
+#include "breaches31.inc"
 static void bake(){
     using namespace ruin;
     __builtin_memset(bounce,0,sizeof(bounce));
@@ -184,7 +185,15 @@ static void bake(){
         const auto &a=map[i];
         V p=a.p;
         if(!a.open())stain(Ash,p.x,p.y,.39f,.39f,a.wall()?1.85f:1.55f);
-        if(a.part==LOT_HALL)stain(Roof,p.x,p.y,.58f,.5f,1.52f);
+        // The roof channel has no daylight use below deck. Store a
+        // continuous mask of burnt plating for the floor material.
+        if(mine||town){
+            if(a.part==LOT_HALL)stain(Roof,p.x,p.y,.58f,.5f,1.52f);
+        }else if(breaches::live){
+            float heat=breaches::strength[i]=breaches::heat(i);
+            if(heat>0)stain(Roof,p.x,p.y,.58f,.5f,1.42f,heat);
+            if(heat>.31f)continue;
+        }
         if(a.part==LOT_GATE)stain(Cold,p.x,p.y,.17f,.26f,2.88f,.95f);
         if(a.part==LOT_BENCH)stain(Cold,p.x,p.y,.22f,.13f,1.81f,.81f);
         if(a.part==LOT_MACHINE)stain(Warm,p.x,p.y,.39f,.33f,3.98f,1.18f);
@@ -194,6 +203,7 @@ static void bake(){
         const auto &w=walls[n];
         if(w.span<1.6f)continue;
         V a=w.p,d=w.tangent;
+        if(breaches::wall(w)>.31f)continue;
         stain(window(w.key)==ice?Cold:Warm,a.x-d.y*.47f,a.y+d.x*.47f,.17f,.17f,3.66f,.94f);
         stain(Ash,a.x,a.y,.14f,.14f,1.18f,.89f);
     }
@@ -214,6 +224,7 @@ static void gather(int site,int location,float t,float e){
     // can join two cornices. Pure visibility changes only affect shading.
     static unsigned old;
     unsigned key=seed;
+    breaches::prepare(key,site);
     for(int i=0;i<samples;++i){
         SiteCell &a=map[i];
         a.p={coord(i,X),coord(i,Z),coord(i,Y)};

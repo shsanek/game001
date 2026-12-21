@@ -1,0 +1,36 @@
+/* Faction reputation keeps the same signed colours in the journal and at the desk. */
+.repValue{color:#d5dde2;font:600 1em system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.repValue.repPlus{color:#99e1c4}
+.repValue.repMinus{color:#f9ad91}
+.jobDesk .repLink{padding:0 12px;height:30px;font:14px system-ui;color:#b9e8e1;border-color:#629a9770;background:#183338}
+.jobDesk .repLink:hover{background:#265157}
+.repClient{padding:8px 12px;margin-bottom:12px;border-left:2px solid #6faca7;background:#8cada60e;font-size:14px}
+.repLead,.repGroup .repName{display:flex;align-items:center;gap:8px}
+.repLead b,.repGroup .repName{font:19px/1.2 Georgia,serif;color:#f5deb6}
+.repLead button,.repGroup .repName strong{margin-left:auto}
+.repInterest{margin-top:3px;color:#c3d0d5}
+.repPreview{color:#e0e8ed;margin-top:4px}
+.quay #portDesk:has(#portJobs:not([hidden]) .repGrid){max-width:950px;width:min(950px,100% - 24px);padding-block:20px}
+.repGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.repGroup{display:flex;flex-direction:column;gap:5px;border:1px solid #af95644d;background:#0b152070;
+  padding:10px 14px;font:14px/1.36 system-ui;color:#c3d0d5}
+.repGroup .repEvent{margin-top:auto;border-top:1px solid #99b7c629;padding-top:5px;color:#d9bd97}
+.repGroup .repTerms{color:#a7d9d4}
+.repGuide{font:14px/1.42 system-ui;color:#d0dce2}
+.repJournal summary{cursor:pointer;color:#a8e0cd;margin-block:5px}
+.repJournal .repGrid{grid-template-columns:1fr}
+.jobDesk .jobChoice .repSource{color:#a4d5cc}
+@media(min-width:950px) and (min-height:780px){
+  .quay #portDesk:has(#portJobs:not([hidden]) .repClient){max-width:756px;padding-block:16px}
+  .jobDesk .jobSheet:has(.repClient) .jobPrice{padding-block:9px;margin-block:12px}
+}
+/* The chart's ordinary transaction list uses flex rows. Keep this
+   narrow column independent of the wide two-column port display. */
+#records .repJournal div{display:block;gap:0;padding:0;border:0}
+#records .repJournal .repGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#records .repJournal .repGroup{padding:9px;min-width:0}
+#records .repJournal .repName{display:flex;gap:4px;font-size:16px}
+#records .repJournal .repEvent{margin-top:5px}
+#records .repJournal .repMinus{color:#f9ad91}
+#records .repJournal .repPlus{color:#99e1c4}
+.repMarket{font-size:14px;color:#b1ded5}

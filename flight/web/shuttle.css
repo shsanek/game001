@@ -14,6 +14,7 @@
   font:650 12px/1.4 -apple-system,sans-serif;box-shadow:0 2px 6px #000a;border:1px solid currentColor;
   border-radius:3px;padding:2px 6px}
 #crateLabel{color:#ffd077;background:#352211ed}
+#supplyLabel{color:#b4ddff;background:#152845ed}
 #bayLabel{color:#95ffee;background:#092d2bf0}
 #shuttleMarkers span:after{content:"";position:absolute;left:calc(50% - 5px);top:calc(50% - 3px);
   transform:rotate(var(--bearing)) translateY(var(--reach,17px));border-inline:5px solid transparent;

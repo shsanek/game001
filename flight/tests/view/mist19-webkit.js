@@ -191,17 +191,19 @@ window.uiTest=(()=>{
     click('#originFounders');click('#startWorld')
     click('#firstPort')
     while(ship(F.UNDERWAY))advance()
-    click('#dock');click('#portOrders')
-    click('[data-job="'+F.JOB_HUNT+'"]')
+    // Depart 22 ticks later to retain this exact deck and its pinned path.
+    if(ship(F.PAUSED))game.act(F.PAUSE_FLIGHT)
+    check(game.act(F.ADVANCE,22),'Departure')
+    signedHunt31(check,click)
     check($('portJobs').innerText.includes('При абордаже бой начнётся сразу'),'Bounty terms')
-    click('.jobMain');click('.jobMain')
+    click('.jobMain')
     const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
     for(let i=0;i<30&&fleet(-1,F.FLEET_PENDING)<0;i++){
       if(fleet(0,F.FLEET_VISIBLE)===1&&fleet(-1,F.FLEET_TRACK)!==0)click('#jobRoute')
       advance()
     }
     check($('boardingNotice').open&&$('boardingApproach').hidden,'Encounter dialog')
-    click('#boardingStart')
+    dock31(game,F,click)
     tactical.tickEntry(.68)
     yield 'airlock'
     tactical.skipEntry()
@@ -251,6 +253,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareHunt31(42)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

@@ -45,15 +45,17 @@ export function tables(){
       values=preset==='pulse'?[4,15,limit-1,0,-4,low,high,35,armor]:[7,20,limit,10,-2,low,high,40,armor,110]
     }else values=[...ints(cost),...ints(effect)]
     const [ap,fatigue,maxRange,accuracy,perHex,low,high,directPct,armorPct,powerPct=100]=values
-    const charge=+(!!preset||['IRT_CHORD','DECK_TRIP'].includes(code))
+    const sector=['FAN_SWEEP','SHEAR_CUT','BEAM_ARC','BEAM_LANE'].includes(code)
+    const charge=+(sector||!!preset||['IRT_CHORD','DECK_TRIP'].includes(code))
     const self=['WHIP_RETURN','GUARD_WALL'].includes(code)
-    const minRange=self?0:charge||['PORT_HAUL','IRT_SNARE'].includes(code)?2:1
+    const minRange=self?0:sector?1:charge||['PORT_HAUL','IRT_SNARE'].includes(code)?2:1
     const wear=charge&&id>=actionCodes.indexOf('GLINT_PULSE')?2:0
-    return {id,code,name:abilityNames[id],profile:key||module,specialist:id>=actionCodes.indexOf('MINE_CHIP'),
+    return {id,code,name:abilityNames[id],profile:key||module,specialist:id>=actionCodes.indexOf('MINE_CHIP')&&id<=actionCodes.indexOf('IRT_BASH'),
       ap,fatigue,minRange,maxRange,self,accuracy,perHex,low,high,directPct,armorPct,powerPct,charge,wear}
   })
   const supplies=counted(api,'Supply','SUPPLY_COUNT')
   const names=quoted(arr(read('web/gear.js'),'itemNames'))
+  const former=new Map([...pick(goods,/if\(!modern\)switch\(kind\)\{([^}]*)\}/).matchAll(/case (\w+):return (\d+);/g)].map(([,k,v])=>[k,+v]))
   const ids=counted(api,'ItemKind','ITEM_KIND_COUNT')
   const service=ints(table(goods,'service')),legacy=ints(table(goods,'legacy'))
   const catalogue=table(goods,'catalogue').replace(/\/\/[^\n]*/g,'')
@@ -73,6 +75,7 @@ export function tables(){
     const [maximum,load,tier,price,vision=0]=weapon?ints(stats):ints(other.replace(/,0,([A-Z]+),/,','))
     const game={price,marketId:supplies.length+id,slot,maximum,load,tier,vision}
     if(id<legacy.length)game.legacyPrice=legacy[id]
+    if(former.has(code))game.legacyPrice=former.get(code)
     if(weapon){
       game.actions=code==='DUPLEX'?['CONTACT','PULSE']:actions.filter(x=>x.profile===code&&!x.specialist).map(x=>x.code)
       const charges=game.actions.map(c=>actions.find(x=>x.code===c).charge)
@@ -136,8 +139,8 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   assert.equal(byKey.size,c.items.length+c.variants.length+c.proposals.length)
   assert.deepEqual(c.items.map(({domain,id,code,oldName,game})=>({domain,id,code,oldName,game})),source.items)
   for(const name of ['actions','workshop','bays','layouts','excluded']) assert.deepEqual(c[name],source[name],name)
-  assert.equal(c.items.filter(x=>x.domain==='ItemKind').length,39)
-  assert.equal(c.items.filter(x=>x.game.slot==='MODULE').length,16)
+  assert.equal(c.items.filter(x=>x.domain==='ItemKind').length,42)
+  assert.equal(c.items.filter(x=>x.game.slot==='MODULE').length,19)
   assert.equal(c.excluded[0].id,7)
   assert.equal(c.excluded[0].code,'EMPTY_GEAR')
   assert.deepEqual(c.specialists.map(s=>s.action),c.actions.filter(a=>a.specialist).map(a=>a.code))
@@ -145,7 +148,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     assert.ok(read('core/itemskills.h').includes('role=='+s.role+' ? '+s.action))
     assert.ok(read('web/intercept.js').split('\n').some(row=>row.includes("['"+s.name+"'")&&row.includes('F.'+s.action)))
   }
-  const seen=new Set()
+  const seen=new Set(),shortNames=new Set()
   for(const [code,x] of byKey){
     assert.ok(c.categories[x.category]&&c.families[x.family]&&c.manufacturers.some(m=>m.id===x.manufacturer&&c.origins[m.origin]),code)
     assert.equal(x.name,x.kind+' '+x.model)
@@ -156,6 +159,12 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     for(const parent of x.predecessors)assert.ok(byKey.has(parent)&&byKey.get(parent).years[0]<x.years[0],code+' ← '+parent)
     if(x.source)assert.ok(byKey.get(x.source)?.domain==='ItemKind'&&!x.game,code)
     if(x.status==='proposal')assert.ok(!('id'in x||'code'in x||'game'in x),code)
+    if(x.domain==='ItemKind'){
+      assert.ok(x.short&&x.short.length<=18&&x.short.includes(x.model.split(' ')[0]),code+' short')
+      assert.ok(x.note&&x.note.length<=80,code+' note')
+      assert(!shortNames.has(x.short),x.short)
+      shortNames.add(x.short)
+    }
     if(!x.game)continue
     const g=x.game
     assert.ok(g.price===null?['IrtHull','DeckModel'].includes(x.domain):g.price>0,code)
@@ -166,7 +175,13 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   assert.deepEqual(byKey.get('MOD_PRISM').game.actions,['PRISM_PULSE','PRISM_FOCUS'])
   assert.deepEqual(c.actions.filter(a=>a.profile==='MOD_PRISM').map(a=>[a.minRange,a.maxRange,a.low,a.high,a.armorPct]),[[2,5,40,55,70],[2,6,40,55,70]])
   assert.equal(byKey.get('MOD_PRISM').id,15)
-  assert.ok(byKey.get('MOD_PRISM').name.includes('карабин'))
+  assert.equal(byKey.get('MOD_PRISM').name,'Импульсный карабин К-3Б «Клин»')
+  assert.equal(byKey.get('MOD_PRISM').short,'Карабин К-3Б')
+  const hardware=[...table(read('core/ship_rig31.h'),'catalog').matchAll(/\{"([^"]+)","([^"]+)",(\d+)\}/g)]
+  assert.deepEqual(c.proposals.map(x=>[x.name,x.manufacturer,x.yardPrice]),
+    hardware.filter(m=>+m[3]).map(([,name,maker,price])=>[name,maker,+price]))
+  for(const x of c.proposals)assert.ok(x.status==='fitting'&&!('id'in x||'code'in x||'game'in x))
+  assert.equal(byKey.get('plan.maneuver').yardPrice,300)
   const template=read('PRODUCERS.html'),marker=/<script type="application\/json" id="catalog">[\s\S]*?<\/script>/
   assert.ok(marker.test(template))
   const output=template.replace(marker,()=>'<script type="application/json" id="catalog">'+JSON.stringify(c).replaceAll('<','\\u003c')+'</script>')

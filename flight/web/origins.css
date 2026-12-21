@@ -119,7 +119,7 @@ body.titleOpen #scene{cursor:default}
   .launchScreen .launchColumn{width:min(91%,680px);margin:auto;padding-block:20px}
   .launchScreen #launchHeader{padding:10px 0;min-height:110px;justify-content:center}
 }
-@media(max-height:785px),(max-width:899px){
+@media(max-height:820px),(max-width:899px){
   .launchScreen .launchColumn{padding-block:13px}
   #launchHeader{margin-bottom:10px;gap:5px}
   .launchScreen h2{font-size:36px}

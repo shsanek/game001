@@ -28,18 +28,26 @@ function shiftPanel(update,locate){
     target=!stage?workers:stage===1?first:end||escort?exit:workers
     const brief=!stage?'Шахта · к рабочим':stage===1?'Галерея · к пульту':end?'Смена у выхода':
       !escort?'Вернитесь за сменой':'Ведёт '+crewName(game.readGame(F.PERSON,actor,F.PERSON_ID))+' · до выхода '+(read(F.TILES)-workers)
-    $('shiftStatus').textContent=brief
+    const mine=convoyStage()===F.STORY_STAGE_MINE
+    const n=mine?storyRead(F.STORY_RESCUE_LOAD):0
+    $('shiftStatus').textContent=mine?brief+' · '+n+'/6':brief
+    if(mine){
+      const r=read(F.ROUND)
+      const fan=n+(r>6)+(r>9)+(r>12)===6
+      $('shiftStatus').textContent+=!stage?' · Нет тока':fan?' · Тяга есть':' · Нет тяги'
+    }
     go.textContent=!stage?'Нижний пульт':stage===1?'Верхний пульт':escort||end?'К выходу':'Найти смену'
     go.title='Показать цель на поле · гекс '+(target+1)
     go.disabled=!!read(F.AUTOMATIC)
     pin.textContent=!stage?'Рабочие':stage===1?'Подъёмник':target===exit?'Выход':'Смена'
+    if(mine&&stage<2)pin.textContent=stage?'Клеть':'Привод'
     go.hidden=action!==F.JOB_NONE
     button.hidden=!go.hidden
-    if(!button.hidden)button.textContent=shiftHint(action)
+    if(!button.hidden)button.textContent=mine&&stage===1?'Пустить клеть':shiftHint(action)
     go.onclick=()=>locate(target,upper)
     button.onclick=()=>{
       if(action!==F.JOB_NONE&&job(F.SHIFT_ACTION)===action&&
-         game.act(F.JOB_ORDER,action,job(F.JOB_ID),0))update()
+         game.act(F.JOB_ORDER,action,storyRead(F.STORY_STAGE)>0?storyRead(F.STORY_SOURCE):job(F.JOB_ID),0))update()
     }
   }
   function project(camera,busy){

@@ -124,11 +124,13 @@ struct Market:District {
         const int buy=ask(kind);
         return buy>0 && value>=buy ? buy-1 : value;
     }
-    int resale(const Cargo& cargo,int i) const {
+    int resale(const Cargo& cargo,int i,int quarters=4) const {
         const int value=bid(cargo.read(i,TRADE_KIND)),paid=cargo.read(i,PAID_PRICE);
         // Selling back to the source can never profit, even after a
         // change of day, relations or import line.
-        return source(cargo.items[i])==index && value>=paid ? paid-1 : value;
+        if(value<=0)return value;
+        const int full=source(cargo.items[i])==index && value>=paid ? paid-1 : value;
+        return full*quarters/4;
     }
     int read(int kind,int key) const {
         switch(key){
@@ -181,9 +183,9 @@ struct Book {
         return true;
     }
     template<class Account>
-    bool sell(const Market& p,int i,int serial,Account& bank,Cargo& cargo){
+    bool sell(const Market& p,int i,int serial,Account& bank,Cargo& cargo,int quarters=4){
         if(cargo.read(i,SERIAL)!=serial || !Cargo::crate(serial))return false;
-        const int price=p.resale(cargo,i);
+        const int price=p.resale(cargo,i,quarters);
         if(!bank.deposit(price,bank.sales))return false;
         earned+=price;
         if(p.limited && price>cargo.read(i,PAID_PRICE) && p.flow.fulfilled()<premiumLots)

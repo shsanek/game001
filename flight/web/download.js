@@ -34,7 +34,10 @@ function downloadPanel(update){
   const panel=$('transferPanel'),markers=$('transferMarkers'),button=$('plugIn')
   const labels=[$('transferTarget'),$('transferGateA'),$('transferGateB')]
   const posts=active?[target,job(F.DATA_GATE_A),job(F.DATA_GATE_B)]:[]
-  $('transferGuide').hidden=!active
+  const raid=active&&job(F.JOB_KIND)===F.JOB_RAID
+  $('transferGuide').hidden=!active||raid
+  $('raidGuide').hidden=!raid
+  panel.setAttribute('aria-label',raid?'Налёт на базу':'Выгрузка данных')
   panel.hidden=markers.hidden=!active
   const order=storyRead(F.STORY_STAGE)>0?storyRead(F.STORY_SOURCE):job(F.JOB_ID)
   button.onclick=()=>{
@@ -62,9 +65,23 @@ function downloadPanel(update){
     $('transferLeft').textContent='ещё '+left+(left===1?' раунд':left<5?' раунда':' раундов')
     $('transferFill').style.width=100*done/total+'%'
     labels[0].textContent=linked?(open?'Вернитесь':'Копирование'):open?'Терминал':canLink?'Точка занята':'Ждите своего хода'
+    const air=echoField()===F.STORY_STAGE_AIR
+    button.textContent=air?'В эфир':'Подключить'
+    if(raid){
+      button.textContent='Отключить'
+      $('transferGoal').textContent=open?(linked?'Пауза · верните узел':'Займите узел связи'):
+        'Узел · '+crewName(game.readGame(F.PERSON,holder,F.PERSON_ID))
+      labels[0].textContent=linked?(open?'Вернитесь':'Отключение'):'Узел связи'
+      if(!linked)$('transferWaves').textContent='Резерв по тревоге · '+incoming
+    }
+    if(air){
+      $('transferGoal').textContent=open?(linked?'Эфир прерван · верните точку':'Займите передатчик'):
+        'Передатчик · '+crewName(game.readGame(F.PERSON,holder,F.PERSON_ID))
+      labels[0].textContent=linked?(open?'Вернитесь':'В эфире'):'Передатчик'
+    }
     if(read(F.URBAN_KIND)===7)labels[0].textContent+=' · 43'
     for(let i=1;i<3;i++){
-      labels[i].hidden=next<0
+      labels[i].hidden=next<0||raid&&job(F.JOB_SIZE)===2&&i===1
       labels[i].classList.toggle('imminent',both||posts[i]===next)
     }
   }
@@ -74,5 +91,5 @@ function downloadPanel(update){
     if(entry)return
     jobMarkers(camera,posts.map((post,i)=>[labels[i],post,i?1.32:1.55]))
   }
-  return {active,refresh,project}
+  return {active,raid,refresh,project}
 }

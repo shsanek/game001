@@ -31,7 +31,11 @@ inline int Vitals::read(int key) const {
 }
 
 using Effect = itemskills::Effect;
-constexpr Effect effect(int type) { return itemskills::profile(type).effect; }
+constexpr Effect effect(int type, int distance=1) {
+    auto e=itemskills::profile(type).effect;
+    if(distance>1)e.power-=(distance-1)*itemskills::falloff(type);
+    return e;
+}
 constexpr int criticalChance = 25;
 constexpr int zoneChance(int type) {
     return type == COMB_PHASE || type == MINE_CHIP ? 0 : type == FORK_CROWN ? 100 :
@@ -126,9 +130,9 @@ struct Result {
         return result;
     }
     int hpAfter(Effect e) const { return mods.savedHP ? mods.savedHP : hpBefore - impact(e).hp; }
-    double read(int key, int type, int maxHP = fixture().hp) const {
+    double read(int key, int type, int maxHP = fixture().hp,int distance=1) const {
         if (!valid(type,maxHP,gear::ceiling(critical() ? HELMET : SUIT))) return -1;
-        const auto e = effect(type);
+        const auto e = effect(type,distance);
         const auto delta = loss(e);
         switch (key) {
             case ZONE_ROLL: return zoneRoll;
@@ -157,9 +161,9 @@ struct Result {
     }
 };
 
-inline Result apply(Vitals &vitals, int type, int (*roll)(int sides), int maxHP = fixture().hp, Modifiers mods = {}) {
+inline Result apply(Vitals &vitals, int type, int (*roll)(int sides), int maxHP = fixture().hp, Modifiers mods = {},int distance=1) {
     if (!vitals.hp || !vitals.valid(maxHP,gear::ceiling(SUIT),gear::ceiling(HELMET)) || !roll) return {};
-    const auto e = effect(type);
+    const auto e = effect(type,distance);
     const int sides = e.high - e.low + 1;
     const int zone = roll(100);
     const int threshold = zoneChance(type);

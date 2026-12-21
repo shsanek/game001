@@ -2,6 +2,9 @@
 // the face of the module, so its luminous centre can drive the effects too.
 #include "role-rigs.inc"
 constexpr Color energy(int kind){
+    if(kind==MOD_FAN)return 0xffb346;
+    if(kind==MOD_SHEAR)return 0x55ffdc;
+    if(kind==MOD_BEAM)return 0xdf91ff;
     if(kind==MOD_GUARD)return rigs::guard;
     if(kind==MOD_PIKE)return rigs::reach;
     constexpr Color colours[]={0xde8441,0xc89154,0x68abc1,0xcf7243,0x9ca6e3,
@@ -10,7 +13,7 @@ constexpr Color energy(int kind){
     return kind==LENS?0xc465ff:kind==ARC?0xff932d:kind==COIL?0x487cff:0x21e5eb;
 }
 #include "transducers.inc"
-static V module(const Frame &hand,const Livery &l){
+static V module(const Frame &hand,const Livery &l,float narrow=0){
     const auto &piece=l.kit.module;
     if(!piece.worn())return hand.p;
     const int kind=piece.kind;
@@ -25,6 +28,25 @@ static V module(const Frame &hand,const Livery &l){
     block(hand.move(.085f,0,0),.019f,.053f,.059f,inset);
     if(kind==MOD_GUARD)return rigs::shield(f,piece,l.detail);
     if(kind==MOD_PIKE)return rigs::vane(f,piece);
+    if(kind>=MOD_FAN && kind<=MOD_BEAM){
+        const bool heavy=kind==MOD_SHEAR;
+        const Color edge=kind==MOD_BEAM?porcelain:shell;
+        const float reach=heavy?.34f:.225f;
+        block(f.move(-.04f,0,.052f),.177f,.109f,.068f,slate);
+        block(f.move(-.12f,0,.04f),.073f,.135f,.069f,edge);
+        block(f.move(.02f,0,.12f),.086f,.032f,.012f,light);
+        if(heavy)block(f.move(.048f,0,-.073f),.133f,.069f,.059f,iron);
+        const int leaves=heavy?2:kind==MOD_BEAM?5:3;
+        for(int i=0;i<leaves;i++){
+            const float s=2.f*i/(leaves-1)-1;
+            const float width=heavy?.082f:.205f-.09f*narrow;
+            V root=f.at(.036f,s*.067f,.05f),tip=f.at(reach-.044f*s*s,s*width,.077f+.044f*s*s);
+            flute(root,tip,.074f,heavy?.078f:.047f,edge,6);
+            flute(blend(root,tip,.84f),tip,heavy?.082f:.056f,heavy?.083f:.051f,light,6);
+            flute(tip,offset(tip,f.x,.026f),.042f,.025f,core,6);
+        }
+        return f.at(reach,0,.072f);
+    }
     if(kind>=MOD_TICK)return transducer(f,l,shell,light,core);
     int n=l.detail?12:8;
     if(kind==LENS){

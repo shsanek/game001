@@ -343,8 +343,14 @@ function renderer(canvas,game) {
     gl.depthMask(true)
     gl.bindVertexArray(null)
   }
+  let duel
   function paint(count){
-    const value=new Float32Array(game.memory.buffer,game.worldView(),48)[46]
+    const view=new Float32Array(game.memory.buffer,game.worldView(),48)
+    if(count&&view[47]===31){
+      duel??=navalRenderer(gl,program,batch,light)
+      return duel(game,view,count)
+    }
+    const value=view[46]
     if(count&&value!==backgroundSeed)bakeSky(value)
     gl.disable(gl.DEPTH_TEST)
     gl.clear(gl.DEPTH_BUFFER_BIT)

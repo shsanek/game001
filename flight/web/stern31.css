@@ -1,0 +1,43 @@
+#titleScreen.naval{background:transparent;overflow:hidden}
+#titleScreen.naval>:not(#navalStage){display:none}
+#navalStage,#navalLook,#navalHUD{position:absolute;inset:0}
+#navalLook{touch-action:none;cursor:grab}
+#navalLook:active{cursor:grabbing}
+#navalTools,#navalCamera{
+  position:absolute;display:flex;align-items:center;top:14px;gap:4px;
+  background:#07111ec4;border:1px solid #9db9ca5c;border-radius:6px;overflow:hidden
+}
+#navalTools{left:16px}
+#navalCamera{right:16px}
+#navalTools button,#navalCamera button{
+  background:none;color:#daeaf3;border:0;border-radius:0;height:40px;
+  font-size:14px;font-weight:550;outline-offset:-3px;touch-action:manipulation
+}
+#navalTools button:hover,#navalCamera button:hover{background:#698eaf4d}
+#navalCamera :is(#navalIn,#navalOut){font-size:21px}
+#navalTools #navalPause:enabled{color:#ffdc95}
+[id^=navalTarget]{
+  position:absolute;border:none;transform:translate(-50%,-50%);flex-direction:column;gap:2px;
+  font-size:14px;font-weight:650;color:#ffbc91;text-shadow:0 1px 5px #000,0 0 3px #000;
+  white-space:nowrap;touch-action:manipulation;background:none
+}
+[id^=navalTarget]::after{
+  content:"";width:9px;height:9px;border-bottom:2px solid;border-right:2px solid;
+  transform:rotate(var(--bearing,45deg));filter:drop-shadow(0 1px 2px #000)
+}
+[id^=navalTarget].below::after{order:-1}
+[id^=navalTarget]:hover{color:#fff3dd}
+[id^=navalTarget].group{
+  width:120px;height:40px;border-radius:4px;padding:2px 3px;color:#ffd2c5;
+  background:#101622b8;border:1px solid #eb987551
+}
+[id^=navalTarget].group.selected{color:#ffdc91;background:#382c1edb;border-color:#ffc878}
+[id^=navalTarget].group:hover{color:white;border-color:white}
+[id^=navalTarget].group.firing::after{border-color:#ff765a}
+#navalHUD{pointer-events:none}
+#navalHUD>*{pointer-events:auto}
+@media(max-width:500px){
+  #navalCamera{right:6px;gap:0}
+  #navalTools{left:6px;gap:0}
+  #navalTools button,#navalCamera button{padding:0 6px;font-size:12px}
+}

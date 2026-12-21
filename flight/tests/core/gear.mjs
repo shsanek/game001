@@ -38,7 +38,13 @@ while(read(F.ACTIVE)!==0){
 }
 const cell=unit(14,F.CELL)
 assert.equal(g.previewAttack(0,cell),1)
-assert.equal(g.actionInfo(F.PROBABILITY),78)
+assert.equal(g.actionInfo(F.ACTION_TYPE),F.FOCUSED)
+assert.equal(cell,86)
+assert.equal(g.actionInfo(F.DISTANCE),7)
+assert.equal(g.actionInfo(F.CHANCE),78)
+assert.equal(g.actionInfo(F.OBSTRUCTIONS),1)
+assert.equal(g.actionInfo(F.PASS_CHANCE),25)
+assert.equal(g.actionInfo(F.PROBABILITY),19.5)
 cmd(F.ATTACK,cell)
 assert.equal(unit(0,F.CHARGES),9)
 compare()
@@ -76,10 +82,12 @@ for(const fight of [false,true]){
     else cmd(F.END_TURN)
   }
   compare()
-  const won=read(F.OUTCOME)===F.VICTORY
-  assert.equal(read(F.TROPHIES),won?12:0)
-  assert.equal(read(F.RETURNED),won?24:0)
-  assert.equal(read(F.LOST_ITEMS),won?0:66)
+  assert.equal(read(F.OUTCOME),fight?F.VICTORY:F.DEFEAT)
+  assert.equal(read(F.ROUND),fight?23:12)
+  assert.equal(read(F.TROPHIES),fight?15:0)
+  assert.equal(read(F.RETURNED),fight?54:0)
+  assert.equal(read(F.LOST_ITEMS),fight?0:60)
+  assert.equal(read(F.USED_CHARGES),fight?72:0)
   const data=save()
   for(let n=0;n<2;n++){
     const serials=new Set()

@@ -16,6 +16,7 @@ function launch(game,seed,kind,origin=F.START_SETTLERS){
   for(let n=0;n<20&&game.readGame(F.SHIP,0,F.UNDERWAY);n++)act(game,F.ADVANCE,3600)
   act(game,F.PORT,1)
   const order=game.readGame(F.JOB,kind,F.JOB_ID)
+  if(order<0&&game===g)return -1
   act(game,F.JOB_ORDER,F.JOB_ACCEPT,order)
   surfaceLeg30(game,F)
   act(game,F.JOB_ORDER,F.JOB_LAND,order)
@@ -33,8 +34,8 @@ function neighbors(p){
 }
 for(const kind of [F.JOB_SHUTTLE,F.JOB_DOWNLOAD]){
   let hall=0,wired=0
-  for(let seed=0;seed<800&&hall+wired<160;seed++){
-    launch(g,seed,kind)
+  for(let seed=0;seed<8000&&hall+wired<160;seed++){
+    if(launch(g,seed,kind)<0)continue
     if(g.readGame(F.GAME,0,F.URBAN_KIND)>=0)continue
     const key=kind===F.JOB_SHUTTLE?F.SHUTTLE_CRATE:F.DATA_CELL
     const post=g.readGame(F.JOB,-1,key)

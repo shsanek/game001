@@ -44,7 +44,7 @@ int equip(int kind,int seed,int actor){
         step(SELECT);step(PAUSE_FLIGHT);step(ADVANCE,600);step(PORT,1);
         step(JOB_ORDER,JOB_CLAIM,1);step(JOB_ORDER,JOB_ACCEPT,3);
     }
-    const int mask=int(readGame(CATALOG,kind,ACTION_MASK));
+    const auto mask=static_cast<itemskills::Mask>(readGame(CATALOG,kind,ACTION_MASK));
     step(BUY_CARGO,kind+SUPPLY_COUNT);
     step(FIT_CARGO,actor,MODULE,int(readGame(CARGO,game(CARGO_COUNT)-1,SERIAL)));
     step(PORT);step(DESCEND);step(PURSUE);step(PAUSE_FLIGHT);step(ADVANCE,3600);step(INTERCEPT);
@@ -71,7 +71,7 @@ void live(){
         const int actor=kind<MOD_WHIP ? 0 : kind==MOD_WHIP || kind==MOD_NOVA ? 2 : 1;
         const int where=equip(kind,seeds[kind-MOD_TICK],actor);
         const auto before=snapshot();
-        const int mask=unit(actor,AVAILABLE_ACTIONS);
+        const auto mask=static_cast<itemskills::Mask>(readGame(UNIT,actor,AVAILABLE_ACTIONS));
         assert(mask==gear::spec(kind).actions && itemInfo(actor,MODULE,KIND)==kind);
         denied(actor,where,CONTACT,BAD_SKILL);
         denied(actor,where,ACTION_COUNT,BAD_SKILL);

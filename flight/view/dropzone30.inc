@@ -22,6 +22,15 @@ static void districtPad(){
         if((j+1)%6==0){
             cyl(x,y,.37f,.09f,.74f,iron,5);
             cyl(x,y,.76f,.115f,.16f,amber,6);
+        }else if(padArea==8){
+            if(j==2){
+                for(int s=-1;s<=1;s+=2)rod({x+s*.45f,y,.0f},{x+s*.17f,y,1.87f},.085f,bronze,5);
+                box(x,y,1.94f,.94f,.39f,.22f,amber);
+                rod({x,y,1.89f},{x,y,.18f},.055f,iron,4);
+            }else{
+                cyl(x,y,.22f,.49f,h,slate,5,.13f);
+                if(j%3==0)cyl(x,y,.66f,.25f,.88f,0xa682da,5,.04f);
+            }
         }else if(padArea==6&&j%2){
             quay::shard({x,y,.11f},{x*1.25f,y*1.25f,1.4f+h},.42f,detail);
         }else if(padArea==5&&j==4){

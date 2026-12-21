@@ -64,7 +64,7 @@ window.uiTest=(()=>{
     click('#dock')
     click('#portMarket')
     yield 'overview'
-    const dust='.shopList [aria-label*="Пыль"]'
+    const dust='.shopList [aria-label*="Капюшон Р-1Ш"]'
     for(const tile of all('.shopList button')){
       point(tile)
       const box=get('.stockTip')
@@ -101,7 +101,7 @@ window.uiTest=(()=>{
     click('.shopCargo button:nth-child(2)')
     yield 'quote'
     change('.exchangeSide .stockFilter','near')
-    click('.shopList [aria-label*="Такт"]')
+    click('.shopList [aria-label*="Багор БГ-1"]')
     yield 'module'
     click('.slotPick:nth-child(2)')
     check(get('.stockCompareHead').innerText.includes('В сумке'),'Spare item')

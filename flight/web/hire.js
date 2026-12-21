@@ -112,7 +112,7 @@ function hireDesk({content,notice,commit,crew}){
     for(const s of [F.MODULE,F.BACKUP,F.BATTERY,F.SPARE,F.HELMET,F.SUIT]){
       const kind=gearAt(s,F.KIND),amount=gearAt(s,F.CONDITION)
       const name=itemNames[kind],piece=portElement(kit,'span','')
-      piece.setAttribute('aria-label',piece.title=hireSlots[s]+' · '+name+(kind===F.EMPTY_GEAR?'':' · '+amount))
+      piece.setAttribute('aria-label',piece.title=hireSlots[s]+' · '+name+(kind===F.EMPTY_GEAR?'':' · '+amount+' · '+productTip(products.ItemKind[kind])))
       piece.innerHTML=itemIcon(kind)
     }
     const armor=portElement(kit,'b','')

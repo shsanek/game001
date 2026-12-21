@@ -1,4 +1,5 @@
 #include "api.h"
+#include "naval_state31.h"
 #include "orbit.inc"
 #include "intercept.h"
 #include "projection.h"
@@ -18,6 +19,7 @@
 #include "shift26.h"
 #include "street28.h"
 #include "story_stage29.h"
+#include "mine31.h"
 
 namespace {
 using U32 = unsigned;
@@ -67,15 +69,17 @@ struct State {
     Record history[historyLimit];
     PlannedOrder order{};
     approach::Watch watch{};
+    mine31::Run mine{};
     download::Raid raid{};
     shuttle::Sortie pickup{};
     shift::Rescue rescue{};
     salvage::Run scrap{};
     street28::Battle street{};
+    naval31::Breaches rival{};
     // A district supplies the terrain. Only drills and pre-existing
     // street contracts end when the operator holds a console.
     bool secureConsole() const {return street.active() && !raid.active() && !pickup.active();}
-    bool sortie() const {return street.active() || scrap.active() || raid.active() || pickup.active() || rescue.active();}
+    bool sortie() const {return mine.active() || street.active() || scrap.active() || raid.active() || pickup.active() || rescue.active();}
 };
 State game{};
 field::Board board{};
@@ -99,7 +103,12 @@ world::Clock travel{};
 bool worldMap() { return worldActive && (mode == COMPANY || chartPreview); }
 
 bool specialField() { return mode==TACTICAL && (board.infiltration || game.watch.boarding); }
+int mineSteps[field::capacity],mineGoal=-1;
 void updateExposure() {
+    if(game.mine.active()){
+        for(int i=0;i<board.cells;++i)mineSteps[i]=-1;
+        mineGoal=game.mine.destination(board,schedule.active(),mineSteps);
+    }
     if (!board.infiltration) return;
     for (int i=0;i<board.cells;++i)
         exposure[i]=game.watch.quiet(board) && approach::warning(board,i);
@@ -163,7 +172,7 @@ unsigned pirateSurvivors() {
 }
 bool canPrepare() {
     if (chartPreview) return false;
-    return mode == COMPANY || (mode == TACTICAL && schedule.round == 1 && !schedule.cursor &&
+    return mode == COMPANY || (mode == TACTICAL && !game.mine.started && schedule.round == 1 && !schedule.cursor &&
         !withdrawing && !journal.count && !checks.count && schedule.active() >= 0 &&
         !schedule.people[schedule.active()].switched && schedule.people[schedule.active()].ap == schedule.people[schedule.active()].maxAP());
 }
@@ -173,6 +182,10 @@ void record(Event event, U32 value) {
     game.history[game.sequence % historyLimit] = {game.sequence, U32(event), game.selected, value};
     if (game.count < historyLimit) ++game.count;
 }
+
+int encounter(U32,int,int,bool,bool,U32,bool,const fauna::Packs*,bool,approach::Start,int,int);
+#include "convoy31_battle.inc"
+#include "encounter31.inc"
 
 // Explicit little-endian wire format. Never copy a struct's padding or expose
 // pointers to the live state in the browser snapshot.
@@ -318,7 +331,11 @@ constexpr U32 outpostVersion=45;
 // Never insert a new patrol into the path of a restored older flight.
 constexpr U32 choirVersion=46;
 constexpr int choirBytes=4*(1+world::Clock::choirWords);
-constexpr bool fleetFormat(U32 v){return v==outpostVersion || v==choirVersion;}
+// v70 sits immediately above the fleets, below every signed order,
+// story, trade and battle record. Legacy campaigns begin neutral.
+constexpr U32 reputationVersion=70;
+constexpr int reputationBytes=4*(1+reputation31::Ledger::words);
+constexpr bool fleetFormat(U32 v){return v==outpostVersion || v==choirVersion || v==reputationVersion;}
 constexpr int outpostBytes(bool explored){return 4*(1+world::Clock::extraWords(explored));}
 constexpr int estateWords=(field::estateGrid.cells+31)/32;
 static_assert(estateWords*32>=field::capacity);
@@ -355,7 +372,26 @@ constexpr bool wideGalaxy(U32 version){
 }
 constexpr U32 damageVersion=48;
 constexpr int damageBytes=4*(1+hull::Damage::words);
-constexpr int capacity = urbanBytes + salvage::bytes + shiftBytes + shuttleBytes + propBytes + damageBytes + largeBattleBytes + galaxyExtra + commerceExtra + shipExtra + groundExtra + recruitExtra + 4 + orderBytes + tradeBytes + storyBytes(true,true) + approachBytes + formationBytes + estateBytes + outpostBytes(true) + choirBytes + raidBytes;
+// Only campaigns with wear or refits, a past result, or a suspended
+// engagement use these wrappers. Every older nested offset stays fixed.
+constexpr U32 oldRigVersion=64, reportVersion=65, oldNavalVersion=66;
+constexpr U32 rigVersion=67, navalVersion=68; // Separate maneuvering thrusters
+constexpr int rigBytes=4*(1+decltype(travel.hull.armory)::words);
+constexpr int reportBytes=4*(1+Engagement::words);
+int navalBytes(naval31::Layout layout=naval31::Layout::Current){return 4+naval31::bytes(layout);}
+// v69 wraps the current hull, fresh impacts in a suspended engagement
+// and/or a boarded opponent. A drill never owns this record.
+constexpr U32 breachVersion=69;
+constexpr int breachBytes=4*(3+3*naval31::Breaches::words);
+bool breachFormat(){
+    return travel.hull.breaches.any() || game.rival.any() ||
+           (engaged() && (naval31::impacts(0).any() || naval31::impacts(1).any()));
+}
+// Only campaigns that acquired a survey need this trailer. A reused
+// hostile berth keeps its earlier combat modifiers in the attack history.
+constexpr U32 mineVersion=72;
+constexpr int mineBytes=4*(1+mine31::Claim::words+mine31::Run::words+3*combat::Journal::limit);
+constexpr int capacity = mineBytes + reputationBytes + breachBytes + rigBytes + reportBytes + 4 + naval31::maxBytes + urbanBytes + salvage::bytes + shiftBytes + shuttleBytes + propBytes + damageBytes + largeBattleBytes + galaxyExtra + commerceExtra + shipExtra + groundExtra + recruitExtra + 4 + orderBytes + tradeBytes + storyBytes(true,true) + approachBytes + formationBytes + estateBytes + outpostBytes(true) + choirBytes + raidBytes;
 U32 campaignLayout() {
     if (!travel.cluster.enabled) return worldVersion;
     if(hasRecruits()){
@@ -370,6 +406,7 @@ U32 campaignLayout() {
     return mode == TACTICAL && board.wide() ? yardBattleVersion : yardVersion;
 }
 U32 campaignVersion(){
+    if(travel.jobs.reputation.used())return reputationVersion;
     if(travel.cluster.fleet().choir)return choirVersion;
     return travel.ground.packs.expanded ? outpostVersion : campaignLayout();
 }
@@ -447,6 +484,11 @@ bool valid(const State &s, const field::Board *savedBoard, const turns::Schedule
                (r.event==SALVAGE_STOWED && (!run.pad(*savedBoard,r.target,r.actor()>=field::crew) ||
                    !(run.hold(r.actor()>=field::crew)&(1<<item)))))return false;
         }
+        const bool mining=r.event==DRILL_STARTED || r.event==MINE_LIFTED;
+        if(mining && (!s.mine.active() || r.actor()>=field::crew ||
+           (r.event==DRILL_STARTED && (seq!=s.mine.sequence || int(r.target)!=s.mine.drill)) ||
+           (r.event==MINE_LIFTED && (age || !queue.objectiveWon || !s.mine.pad(*savedBoard,int(r.target)))) ||
+           (!age && savedBoard->positions[r.actor()]!=int(r.target))))return false;
         const bool rescue=r.event>=SHIFT_POWERED && r.event<=SHIFT_SAVED;
         if(rescue && (!s.rescue.active() || r.actor()>=field::crew ||
            (r.event==SHIFT_POWERED && (seq!=s.rescue.power || int(r.target)!=s.rescue.lower(*savedBoard))) ||
@@ -459,8 +501,11 @@ bool valid(const State &s, const field::Board *savedBoard, const turns::Schedule
              (!age && (s.pickup.called!=queue.round || s.pickup.carrier<0)))) ||
            (r.event==SHUTTLE_LAUNCHED && (age || !queue.objectiveWon)) ||
            (!age && r.event==CRATE_TAKEN && s.pickup.carrier!=r.actor())))return false;
-        if(r.event==LINKED_TERMINAL && (!s.raid.active() || !s.raid.linked || r.target!=unsigned(s.raid.terminal) ||
-             r.actor()>=field::crew))return false;
+        if(r.event==LINKED_TERMINAL){
+            const int terminal=s.raid.active() && s.raid.linked ? s.raid.terminal :
+                s.pickup.packed ? s.pickup.spare : s.pickup.index;
+            if(terminal<0 || r.target!=unsigned(terminal) || r.actor()>=field::crew)return false;
+        }
         if (attack) {
             bool known = false;
             for (int type = CONTACT; type < ACTION_COUNT; ++type) {
@@ -492,7 +537,7 @@ bool valid(const State &s, const field::Board *savedBoard, const turns::Schedule
             if (r.ap() > turns::allowance || r.fatigue() > queue.people[r.actor()].initial.stamina ||
                 (r.event == MOVED && !r.ap())) return false;
         } else if (!scrapping && (r.value >= unsigned(savedBoard->extent) ||
-                   (!loading && !rescue && !turn && r.event != SELECTED_CELL && r.event != STARTED && r.event != REFORMED &&
+                   (!loading && !rescue && !mining && !turn && r.event != SELECTED_CELL && r.event != STARTED && r.event != REFORMED &&
                     r.event != WITHDREW && r.event != EVACUATION && r.event != LINKED_TERMINAL))) return false;
         if (!age && savedBoard->focus != (r.event == SELECTED_CELL || active < 0 ? r.actor() : active)) return false;
         // A later move, panic or casualty can invalidate past occupancy.
@@ -594,7 +639,7 @@ void manifest(const world::Clock* clock=worldActive ? &travel : nullptr) {
     const auto die = [&](int n) { return int(roll(random,U32(n))); };
     // A successful extraction under fire leaves the field in enemy
     // hands. Nobody absent from the manifest can be rescued there.
-    const bool held=(game.pickup.active() || game.rescue.active() || game.scrap.active()) && schedule.firstPass>schedule.crewOnField;
+    const bool held=(game.mine.active() || game.pickup.active() || game.rescue.active() || game.scrap.active()) && schedule.firstPass>schedule.crewOnField;
     const int result=held && outcome()==VICTORY ? RETREATED : outcome();
     report.resolve(squad,schedule,result,die);
     // On restore the snapshot's clock has not yet replaced the live one.
@@ -678,9 +723,14 @@ bool reflectedRanks() {
 void deploy(Event event, U32 pirates, const fauna::Packs* packs=nullptr) {
     awards = {};
     auto patrol=worldActive ? travel.patrol(game.seed,pirates) : gear::Patrol{};
-    if((game.street.active() && squad.origin==VOYAGE) || game.pickup.active() || game.rescue.active() || game.scrap.active())patrol={game.seed,__builtin_popcount(pirates),true,true};
+    if((game.street.active() && squad.origin==VOYAGE) || (game.pickup.active() && !convoy31::dispatch::filters(travel)) || game.rescue.active() || game.scrap.active())patrol={game.seed,__builtin_popcount(pirates),true,true};
     if(board.district())patrol.assign(board.site(),pirates);
     if(game.street.active() && worldActive && patrol.berth>=0)patrol.local=travel.jobs.active.specialist();
+    if(worldActive && !game.raid.active() && !game.rescue.active() && !game.scrap.active() &&
+       ((!game.pickup.active() && board.site()==DECK) || (game.street.active() && travel.jobs.active.kind()==JOB_SHUTTLE))){
+        patrol.assignSweep(pirates);
+        if(event==REFORMED && patrol.sweep>=0)patrol.matchSweep(schedule.people[patrol.sweep].gear);
+    }
     if(event==REFORMED && patrol.berth>=0)patrol.matchGrant(schedule.people[patrol.berth].gear);
     if(event==REFORMED && patrol.count && !patrol.specialists &&
        schedule.people[field::crew+__builtin_ctz(pirates)].gear.items[HELMET].kind==VISOR)patrol={};
@@ -691,14 +741,15 @@ void deploy(Event event, U32 pirates, const fauna::Packs* packs=nullptr) {
             board.positions[i]=i<squad.deployed() ? squad.formation.cell(board,i) : -1;
         board.rebuild();
     }
-    squad.deploy(board,schedule,game.raid.active() ? 0 : pirates,patrol,game.sortie());
+    if(game.raid.arrived)patrol=game.raid.patrol(story_stage::terms(travel),game.seed);
+    squad.deploy(board,schedule,game.mine.active() ? 0 : game.raid.active() ? game.raid.arrived : pirates,patrol,game.sortie());
     if(packs)packs->deploy(board,schedule);
     // The generator reserves twelve berths before the roster is known.
     // Neither unfilled berths nor temporary gear may scout for this party.
     if(board.district())board.refreshVisibility(true);
     // The breaker yard supplies a deck plan. Rival positions still need
     // actual line of sight. Free movement never selects through a wall.
-    if(game.scrap.active() || game.street.active())for(auto& t:board.tiles)if(t.part!=LOT_VOID)t.explored=true;
+    if(game.mine.active() || game.scrap.active() || game.street.active())for(auto& t:board.tiles)if(t.part!=LOT_VOID)t.explored=true;
     if(game.rescue.active())game.rescue.survey(board);
     for (int id = 0; id < board.extent; ++id) schedule.people[id].control(board,id);
     board.focus = schedule.active();
@@ -740,7 +791,8 @@ int encounter(U32 seed, int site, int location, bool keepCrew, bool woundedOnDut
     const int extent=pirates>roster::Company::allPirates ? field::slots : field::units;
     if (!pirates || pirates>=(1u<<(extent-field::crew)) || (!wide && extent>field::units)) return 0;
     const auto key = field::mapKey(site,location);
-    const bool planned=wide && site!=REEF && !packs;
+    const bool mining=localJob==mine31::kind;
+    const bool planned=wide && site!=REEF && !packs && !mining;
     street28::Battle street{district};
     if(street.active()){
         if(!field::urban28::generate(board,key,seed,extent,pirates,district,street.goal))return 0;
@@ -752,7 +804,7 @@ int encounter(U32 seed, int site, int location, bool keepCrew, bool woundedOnDut
     }else if(worldActive && keepCrew && travel.irtContact()){
         if(!choirDeck::Plan{board}.build(travel,key))return 0;
     }else if (key == ~0u || !field::generate(board,key,seed,wide,extent,start==approach::QUIET,
-            wide && site!=REEF,packs!=nullptr,pirates,planned)) return 0;
+            wide && site!=REEF,packs!=nullptr || mining,pirates,planned)) return 0;
     if (!keepCrew) {
         recruit(squad,seed,TRAINING,woundedOnDuty);
         if(formation)squad.trainFormation();
@@ -770,10 +822,15 @@ int encounter(U32 seed, int site, int location, bool keepCrew, bool woundedOnDut
         game.rescue.stage=0;
     }else if(field::gallery24::site(board) && !field::gallery24::install(board,seed))return 0;
     cameraFloor=localJob==JOB_SHIFT || street.active() ? 0 : 1;
-    if(localJob==JOB_DOWNLOAD)game.raid.layout(board,street.goal);
-    if(localJob==JOB_SHUTTLE){
-        game.pickup.layout(board,travel.jobs.active);
-        game.pickup.crate=street.active() ? street.goal : shuttle::Sortie::locker(board);
+    if(mining && !game.mine.layout(board))return 0;
+    if(localJob==JOB_DOWNLOAD){
+        game.raid.layout(board,street.goal);
+        game.raid.arrived=(1u<<story_stage::terms(travel).posted)-1;
+    }
+    if(localJob==JOB_SHUTTLE || localJob==JOB_HUNT){
+        story_stage::layout(game.pickup,board,travel);
+        game.pickup.crate=street.active() ? street.goal : game.pickup.index>=0 ?
+            game.pickup.index : shuttle::Sortie::locker(board);
     }
     if(localJob==JOB_SALVAGE)game.scrap.start(board,travel,seed);
     deploy(STARTED,pirates,packs);
@@ -794,7 +851,8 @@ pirates::Decision choose() {
         if(game.scrap.active())
             return game.scrap.decision(board,schedule,travel);
         objective::Order order;
-        if(game.secureConsole())order=game.street.orders(board,schedule);
+        if(game.mine.active())order.goal=board.entry[0];
+        else if(game.secureConsole())order=game.street.orders(board,schedule);
         else if(worldActive && board.district()){
             if(game.raid.active())order=game.raid.defend(board,actor);
             else if(game.pickup.active()){
@@ -964,6 +1022,10 @@ ActionReason panelReason(int actor,int panel){
 struct TurnOption { int command, action; };
 TurnOption suggestOption(field::Board& b,turns::Schedule& turn,bool projected) {
     const int actor=turn.active();
+    if(game.mine.active() && !withdrawing){
+        const int action=game.mine.action(b,turn);
+        if(action!=MINE_NONE)return {MINE_ORDER,action};
+    }
     if(game.scrap.active() && !withdrawing){
         int action=game.scrap.action(b,turn);
         if(action!=JOB_NONE)return {JOB_ORDER,action};
@@ -988,7 +1050,7 @@ TurnOption suggestOption(field::Board& b,turns::Schedule& turn,bool projected) {
     // When hovering a path, show a follow-up skill before another walk.
     // The usual end-turn check still returns immediately for a free step.
     if (!projected && walk) return {MOVE,0};
-    const int mask=p.gear.actions();
+    const auto mask=p.gear.actions();
     for (int type=CONTACT;type<ACTION_COUNT;++type) {
         if (!(mask & gear::bit(type)) || hit::action(type).ap>p.ap) continue;
         const auto canUse=[&](int to){
@@ -1032,7 +1094,21 @@ bool tacticalAction(int cmd, int actor, int destination, int requested = -1, int
     const unsigned priorRound = schedule.round;
     Event event;
     U32 detail = U32(actor);
-    if(cmd==JOB_ORDER && game.scrap.active()){
+    if(cmd==MINE_ORDER){
+        auto& run=game.mine;
+        if(!run.active() || withdrawing || destination==MINE_NONE || destination!=run.action(board,schedule))return false;
+        game.selected=U32(board.positions[actor]);
+        if(destination==MINE_START){
+            run.started=schedule.round;
+            run.sequence=game.sequence+1;
+            run.advance(board,schedule,awards);
+            moraleRolls().resetPressure();
+            event=DRILL_STARTED;
+        }else{
+            shuttle::Sortie::stop(schedule);
+            event=MINE_LIFTED;
+        }
+    }else if(cmd==JOB_ORDER && game.scrap.active()){
         if(withdrawing)return false;
         event=game.scrap.issue(board,schedule,travel.jobs,destination,detail);
         if(event==STARTED)return false;
@@ -1045,7 +1121,18 @@ bool tacticalAction(int cmd, int actor, int destination, int requested = -1, int
         auto& flight=game.pickup;
         if(withdrawing || destination==JOB_NONE || destination!=flight.action(board,schedule))return false;
         game.selected=U32(board.positions[actor]);
-        if(destination==JOB_PICKUP){
+        if(destination==JOB_PICKUP && flight.atSpare(board,actor)){
+            auto& stories=travel.jobs.stories;
+            ++stories.lead[stories.active()].result;
+            flight.packed=true;
+            event=LINKED_TERMINAL;
+        }else if(destination==JOB_PICKUP && flight.index>=0 &&
+           travel.jobs.stories.lead[STORY_DEBT].result==jobs::narrative::echo31::signedOrder){
+            travel.jobs.stories.lead[STORY_DEBT].result=jobs::narrative::echo31::indexed;
+            flight.crate=flight.volume;
+            event=LINKED_TERMINAL;
+        }else if(destination==JOB_PICKUP){
+            convoy31::openPods();
             flight.carrier=actor;
             event=CRATE_TAKEN;
         }else if(destination==JOB_CALL){
@@ -1114,8 +1201,26 @@ bool tacticalAction(int cmd, int actor, int destination, int requested = -1, int
         if(game.scrap.active() && actor<field::crew && !itemskills::self(p.attempt.type))game.scrap.anger(board);
         if (!itemskills::self(p.attempt.type)) alarm();
         carrier=game.watch.carrier(board);
-        resolve().apply(p.attempt,ATTACKED,&p.cover);
-        checkHealth();
+        if(itemskills::spread(p.attempt.type)){
+            hit::Attempt rays[field::slots];
+            rays[0]=p.attempt;
+            int n=1;
+            // Snapshot every test so a guard falling or a morale change
+            // cannot invalidate the odds shown for a later impact.
+            for(int i=0;i<board.extent;++i){
+                if(i==actor || i==p.attempt.victim || board.positions[i]<0)continue;
+                if(hit::sectorRay(board,schedule,p.attempt,board.positions[i],rays[n]))++n;
+            }
+            bool hit=false;
+            for(int i=0;i<n;++i){
+                hit|=resolve().apply(rays[i],i ? SECTOR_IMPACT : ATTACKED);
+                checkHealth();
+            }
+            if(!hit && schedule.people[actor].perks.has(PERK_TUNING))++schedule.people[actor].misses;
+        }else{
+            resolve().apply(p.attempt,ATTACKED,&p.cover);
+            checkHealth();
+        }
         event = ATTACKED;
         detail |= (U32(cost.ap) << 8) | (U32(cost.fatigue) << 16);
         removeFallen();
@@ -1185,6 +1290,7 @@ bool tacticalAction(int cmd, int actor, int destination, int requested = -1, int
     if(event==MOVED || event==INTERRUPTED || event==USED_PIPE || event==ATTACKED)detail|=U32(intent)<<24;
     if (schedule.round != priorRound) {
         if(game.secureConsole() && !withdrawing)game.street.advance(board,schedule);
+        if(game.mine.active())game.mine.advance(board,schedule,awards);
         if(game.raid.active())game.raid.advance(board,schedule,story_stage::terms(travel),game.seed,withdrawing);
         moraleRolls().resetPressure();
     }
@@ -1222,6 +1328,9 @@ static void depart(unsigned seed,int id,bool galaxy) {
     travel.bank.food=initial.provisions;
     travel.bank.ammo=initial.ammo;
     travel.hull.kind=initial.hull;
+    travel.hull.armory.reset(initial.hull);
+    recent={};
+    naval31::clear();
     stores={};
     stores.medicine=initial.medicine;
     squad={};
@@ -1329,6 +1438,11 @@ int startCrew(unsigned seed, int kind) {
 
 int act(int cmd, int a, int b, int c) {
     if (mode == ORBIT) return orbit::act(cmd, a, b, c);
+    if(engaged()){
+        if(b || c)return 0;
+        if(cmd==RESUME_NAVAL && !a){naval31::resume();return 1;}
+        return cmd==END_NAVAL && settleEngagement(a);
+    }
     if (worldActive && cmd == WORLD_VIEW) {
         if (mode != TACTICAL || b || c || (a!=0 && a!=1) || chartPreview == bool(a)) return 0;
         chartPreview = bool(a);
@@ -1354,9 +1468,10 @@ int act(int cmd, int a, int b, int c) {
         travel.course=travel.preview={};
         return 1;
     }
-    if(worldActive && mode==COMPANY && travel.cluster.enabled && (cmd==INSTALL || cmd==BERTH || cmd==BUY_HULL)){
+    if(worldActive && mode==COMPANY && travel.cluster.enabled && (cmd==INSTALL || cmd==BERTH || cmd==BUY_HULL || cmd==RIG_ORDER)){
         if(travel.pending()>=0 || !squad.count)return 0;
         if(cmd==BERTH)return travel.ward.command(a,b,c,squad,travel.hull.working(INFIRMARY));
+        if(cmd==RIG_ORDER)return travel.hull.rigOrder(a,b,c,travel.bank,travel.port,travel.cluster.flying());
         if(cmd==BUY_HULL)return !c && travel.hull.buy(a,b,squad,travel.bank,travel.port,travel.cluster.flying());
         return !b && !c && travel.hull.install(a,squad,travel.bank,travel.port,travel.cluster.flying());
     }
@@ -1365,11 +1480,18 @@ int act(int cmd, int a, int b, int c) {
         if(cmd==STUDY || cmd==TRAIN_FLIGHT)return travel.school.command(a,b,c,squad,cmd==TRAIN_FLIGHT);
         return travel.bank.workshop.command(cmd,a,b,c,travel.bank,stores);
     }
+    if(worldActive && mode==COMPANY && travel.cluster.enabled && cmd==MINE_ORDER){
+        if(c || !squad.count)return 0;
+        if(a!=MINE_LAND)return mine31::transact(travel,a,b);
+        if(!canDepart() || !mine31::allowed(travel,a,b))return 0;
+        const auto group=mine31::meeting(travel);
+        return encounter(group.seed,group.site,group.location,true,false,group.mask,true,nullptr,false,approach::STANDARD,mine31::kind);
+    }
     if(worldActive && mode==COMPANY && travel.cluster.enabled && cmd==JOB_ORDER){
         if(a==JOB_SCRAP_SELL || a==JOB_SCRAP_FIT)
             return salvage::redeem(travel,squad,a,b,c);
         if(a!=JOB_LAND)return travel.jobs.command(travel,squad,cmd,a,b,c);
-        const bool launchSite=travel.jobs.active.viaPad ? !travel.port : travel.port;
+        const bool launchSite=travel.jobs.active.viaPad || travel.jobs.active.kind()==JOB_RAID ? !travel.port : travel.port;
         if(c || b!=travel.jobs.active.id || !launchSite || travel.dialogue ||
            !canDepart() || (!download::ready(travel,orbit::state) && !shuttle::ready(travel,orbit::state) &&
                             !shift::ready(travel,orbit::state) && !salvage::ready(travel,orbit::state) &&
@@ -1377,8 +1499,8 @@ int act(int cmd, int a, int b, int c) {
         const int kind=travel.jobs.active.kind();
         const auto group=kind==JOB_URBAN ? street28::meeting(travel) : kind==JOB_SALVAGE ? salvage::meeting(travel) :
             kind==JOB_SHIFT ? shift::meeting(travel) : kind==JOB_SHUTTLE ? shuttle::meeting(travel) : download::meeting(travel);
-        if(!encounter(group.seed,group.site,group.location,true,false,group.mask,true,nullptr,false,approach::STANDARD,kind,
-                      travel.jobs.active.district()))return 0;
+        if(!encounter(group.seed,group.site,group.location,true,false,group.mask,true,nullptr,false,approach::STANDARD,
+                      kind==JOB_RAID ? JOB_DOWNLOAD : kind,travel.jobs.active.district()))return 0;
         travel.port=false;
         return 1;
     }
@@ -1387,6 +1509,7 @@ int act(int cmd, int a, int b, int c) {
         const story_stage::Stage stage(travel);
         if(a!=stage.story || b!=stage.phase || !travel.port || travel.dialogue ||
            !canDepart() || !stage.ready(travel,orbit::state))return 0;
+        if(stage.kind==STORY_STAGE_COLD && jobs::narrative::saltLot(stores.cargo)<0)return 0;
         const auto group=stage.meeting(travel);
         if(!encounter(group.seed,group.site,group.location,true,false,group.mask,true,nullptr,false,
                       approach::STANDARD,stage.mission))return 0;
@@ -1401,16 +1524,13 @@ int act(int cmd, int a, int b, int c) {
     if (cmd == REORDER || cmd == PREPARE || cmd == RAISE || cmd == LEARN_PERK ||
         cmd==PLACE_MEMBER || cmd==ARRANGE_ROLES) return prepare(cmd,a,b,c);
     if (worldActive && mode == COMPANY) {
-        if (cmd == INTERCEPT) {
-            if (a || b || travel.held() || travel.pending()<0 || (travel.irtContact() && !travel.cluster.fleet().boarding()) || !canDepart()) return 0;
-            const auto group=approach::meeting(travel);
-            return encounter(group.seed,group.site,group.location,true,false,group.mask,travel.cluster.enabled,
-                             travel.ground.active() ? &travel.ground.packs : nullptr,false,approach::start(travel,group.site));
-        }
+        if(cmd==INTERCEPT)return !a && !b && interceptContact();
+        if(cmd==OPEN_NAVAL)return !a && !b && canEngage() && naval31::begin(meetingAt(travel));
         const int changed=travel.command(cmd,a,b,c,squad,stores);
         // A signed hunt can move the meeting from a ship to a nearby base.
         if(changed && cmd==ADVANCE && travel.hull.defending && approach::meeting(travel).site!=DECK)
             travel.hull.defending=0;
+        if(changed && cmd==ADVANCE && underAttack())return naval31::begin(meetingAt(travel));
         return changed;
     }
     if (cmd == RETURN_CREW) {
@@ -1421,7 +1541,8 @@ int act(int cmd, int a, int b, int c) {
                                              : restartEncounter(game.seed+1,board.site(),board.location());
         // Only orbital groups can fulfill a patrol assignment.
         const int group=worldActive && !travel.ground.active() ? travel.pending() : -1;
-        if (worldActive && !game.sortie() && !travel.finish(outcome(),pirateSurvivors())) return 0;
+        const bool local=game.sortie() && convoy31::stage()!=STORY_STAGE_FILTERS;
+        if (worldActive && !local && !travel.finish(outcome(),pirateSurvivors())) return 0;
         const bool market=worldActive && travel.cluster.enabled;
         if(market && travel.hull.defending){
             static_cast<hull::Damage&>(travel.hull)=travel.hull.after(schedule.round,outcome());
@@ -1434,9 +1555,11 @@ int act(int cmd, int a, int b, int c) {
             travel.school.prune(squad);
             travel.ward.prune(squad);
             travel.bank.recharge(squad);
+            if(game.mine.active())travel.mine.close(travel.ground.map.serial(),
+                outcome()==VICTORY && schedule.objectiveWon && squad.count ? game.mine.wave(schedule.round) : 0);
             if(game.scrap.active())game.scrap.settle(travel.jobs,outcome());
-            if(game.sortie())story_stage::Stage(travel).settle(travel,outcome(),squad.count>0,game.raid.progress);
-            travel.jobs.resolve(travel,squad,group,outcome(),game.sortie());
+            if(game.sortie())story_stage::Stage(travel).settle(travel,outcome(),squad.count>0 && travel.hull.integrity,convoy31::load(convoy31::stage()),schedule.round,stores.cargo);
+            travel.jobs.resolve(travel,squad,group,outcome(),local);
         }
         mode = COMPANY;
         const U32 seed = worldActive ? orbit::state.seed : game.seed;
@@ -1460,6 +1583,8 @@ int act(int cmd, int a, int b, int c) {
             return tacticalAction(next.cmd,a,next.destination,next.skill,next.intent) || tacticalAction(END_TURN,a,0);
         }
     }
+    if(mode==TACTICAL && cmd==MINE_ORDER && game.mine.active() && b==travel.mine.uid)
+        return tacticalAction(cmd,schedule.active(),a);
     if(mode==TACTICAL && cmd==JOB_ORDER && (a==JOB_CONNECT || (a>=JOB_SPLIT && a<=JOB_DEPART) || (a>=JOB_PICKUP && a<=JOB_SHIFT_EXIT)) && b>0 && b==story_stage::token(travel))
         return tacticalAction(cmd,schedule.active(),a);
     if (mode == TACTICAL && (cmd == WAIT || cmd == END_TURN || cmd == MOVE || cmd == USE_PIPE || cmd == USE_PANEL || cmd == ATTACK || cmd == EQUIP || cmd == RETREAT || cmd == USE_PERK))
@@ -1501,6 +1626,16 @@ static bool finishAuto() {
                 }
             }
         }
+        if(game.mine.active() && !automatic()){
+            const int action=game.mine.action(board,schedule);
+            if(action!=MINE_NONE){
+                if(!act(MINE_ORDER,action,travel.mine.uid,0))break;
+                continue;
+            }
+            if(schedule.round>16 && act(RETREAT,actor,0,0))continue;
+            mission.goal=game.mine.destination(board,actor);
+            mission.hold=mission.goal<0;
+        }
         if(game.scrap.active() && !automatic()){
             const auto step=game.scrap.decision(board,schedule,travel);
             if(game.scrap.split(schedule))act(JOB_ORDER,JOB_SPLIT,travel.jobs.active.id,0);
@@ -1511,7 +1646,7 @@ static bool finishAuto() {
         if(game.rescue.active() && !automatic()){
             const int action=game.rescue.action(board,schedule);
             if(action!=JOB_NONE){
-                if(!act(JOB_ORDER,action,travel.jobs.active.id,0))break;
+                if(!act(JOB_ORDER,action,story_stage::token(travel),0))break;
                 continue;
             }
             const int to=game.rescue.nextStep(board,schedule);
@@ -1523,7 +1658,7 @@ static bool finishAuto() {
         if(game.pickup.active() && !automatic()){
             int action=game.pickup.action(board,schedule);
             if(action!=JOB_NONE){
-                if(!act(JOB_ORDER,action,travel.jobs.active.id,0))break;
+                if(!act(JOB_ORDER,action,story_stage::token(travel),0))break;
                 continue;
             }
             mission=game.pickup.orders(board,schedule);
@@ -1775,11 +1910,11 @@ double projectHex(int cell, int axis, double width, double height, double camera
     return mode == TACTICAL ? camera.project(board, cell, axis) : -1;
 }
 
-static int inspect(const gear::Loadout& kit, const damage::Vitals& v, const gear::Drop& drop,
+static double inspect(const gear::Loadout& kit, const damage::Vitals& v, const gear::Drop& drop,
                    int slot, int key, bool lift) {
     const auto& item = kit.items[slot];
     switch (key) {
-        case SERIAL: return item.serial;
+        case SERIAL: return item.serial==-1 ? -1. : double(unsigned(item.serial));
         case KIND: return item.kind;
         case CONDITION: return kit.condition(slot,v);
         case MAX_CONDITION: return gear::spec(item.kind).maximum;
@@ -1797,14 +1932,14 @@ static int inspect(const gear::Loadout& kit, const damage::Vitals& v, const gear
     return -1;
 }
 
-int itemInfo(int actor, int slot, int key) {
+double itemInfo(int actor, int slot, int key) {
     if (mode != TACTICAL || !field::validUnit(actor) || vacantSlot(actor) || !gear::validSlot(slot)) return -1;
     if (key == SWAP_REASON) return swapReason(actor,slot);
     const auto& p = schedule.people[actor];
     return inspect(p.gear,p.vitals,drops[actor][slot],slot,key,p.perks.has(PERK_LIFT));
 }
 
-int fitInfo(int source,int id,int member,int target,int key){
+double fitInfo(int source,int id,int member,int target,int key){
     if(!canPrepare() || !squad.slot(member) || !gear::validSlot(target))return -1;
     const auto& m=squad.at(member);
     auto kit=m.kit;
@@ -1843,7 +1978,7 @@ int traitInfo(int trait,int key){
     const auto& effect=character::traits[trait];
     return key==KIND ? effect.attr : key==TRAIT_BONUS ? effect.amount : -1;
 }
-int applicantItem(int id,int itemSlot,int key){
+double applicantItem(int id,int itemSlot,int key){
     if(!worldActive || !travel.cluster.enabled || !travel.port || unsigned(id)>=economy::applicants ||
        !gear::validSlot(itemSlot))return -1;
     const auto kit=travel.bank.candidate(travel.market(),id).outfit();
@@ -1856,7 +1991,7 @@ int applicantItem(int id,int itemSlot,int key){
     }
     return -1;
 }
-int personItem(int slot, int itemSlot, int key) {
+double personItem(int slot, int itemSlot, int key) {
     if (!hasRoster() || !squad.slot(slot) || !gear::validSlot(itemSlot)) return -1;
     if (key == SWAP_REASON) return preparationReason(slot,itemSlot);
     if (mode == TACTICAL && slot < squad.deployed()) return itemInfo(slot,itemSlot,key);
@@ -1894,7 +2029,7 @@ int perkInfo(int slot, int id, int key) {
     return m.perks.read(m.level,id,key);
 }
 
-static int personInfo(int slot, int key) {
+static double personInfo(int slot, int key) {
     const auto& m = squad.at(slot);
     const bool live = mode == TACTICAL && slot < squad.deployed();
     const auto& kit = live ? schedule.people[slot].gear : m.kit;
@@ -1953,7 +2088,65 @@ static int personInfo(int slot, int key) {
     return -1;
 }
 
+static double ore(int id,int key){
+    if(!worldActive || !travel.cluster.enabled)return key==ORE_ACTIVE || key==ORE_TRACK ? 0 : -1;
+    const auto& m=travel.mine;
+    const auto& run=game.mine;
+    const bool active=mode==TACTICAL && run.active();
+    switch(key){
+        case ORE_SITE:return m.uid;
+        case ORE_PORT:return travel.dockUID();
+        case ORE_ORBIT_X:case ORE_ORBIT_Z:return m.uid<0 ? -1 : jobs::waypointPosition(travel,m.uid,key==ORE_ORBIT_X ? JOB_X : JOB_Z);
+        case ORE_OFFER:return mode==COMPANY && travel.port ? mine31::offer(travel) : -1;
+        case ORE_TRACK:return m.uid>=0 && mine31::free(travel);
+        case ORE_HERE:return mode==COMPANY && mine31::ready(travel,orbit::state);
+        case ORE_FEE:return mine31::fee;
+        case ORE_KITS:return mine31::kits;
+        case ORE_PRICE:return mine31::price(travel.marketIndex());
+        case ORE_QUOTE:return mine31::price(ground::index(m.uid>=0 ? m.uid : mine31::offer(travel)));
+        case ORE_CARGO:return m.cargo();
+        case ORE_RAISED:return m.raised;
+        case ORE_SOLD:return m.sold;
+        case ORE_REFINED:return m.refined;
+        case ORE_RETURNS:return m.returns;
+        case ORE_LOST:return m.lost;
+        case ORE_ALLOWED:
+            if(!squad.count || chartPreview)return 0;
+            if(mode==COMPANY)return (id!=MINE_LAND || canDepart()) && mine31::allowed(travel,id,
+                id==MINE_BUY ? mine31::offer(travel) : id==MINE_LAND ? m.uid : travel.dockUID());
+            return active && !withdrawing && !automatic() && id!=MINE_NONE && id==run.action(board,schedule);
+        case ORE_ACTIVE:return active;
+        case ORE_X:case ORE_Y:case ORE_Z:case ORE_DISTANCE:case ORE_TICKS:case ORE_RISK:{
+            const int uid=m.uid>=0 ? m.uid : travel.port ? mine31::offer(travel) : -1;
+            if(uid<0)return -1;
+            if(key==ORE_DISTANCE || key==ORE_TICKS || key==ORE_RISK)
+                return jobs::dropzone::forecast(travel,uid,mine31::siteIndex,false,
+                    key==ORE_DISTANCE ? JOB_PAD_DISTANCE : key==ORE_TICKS ? JOB_PAD_TICKS : JOB_PAD_RISK);
+            const auto p=mine31::point(mine31::area(travel,uid));
+            return key==ORE_X ? p.x : key==ORE_Y ? p.y : p.z;
+        }
+    }
+    if(!active)return -1;
+    const int wave=run.wave(schedule.round);
+    switch(key){
+        case ORE_DRILL:return run.drill;
+        case ORE_PAD:return run.pad(board,id);
+        case ORE_EXIT:return board.entry[0];
+        case ORE_GATE:return unsigned(id)<3 ? run.tunnel[id] : -1;
+        case ORE_WAVE:return wave;
+        case ORE_NEXT:return wave+1;
+        case ORE_WAITING:return run.waiting(schedule.round);
+        case ORE_DEPLOYED:return run.deployed;
+        case ORE_AMOUNT:return run.cargo(schedule.round);
+        case ORE_MORE:return wave<3 ? 1 : 2;
+        case ORE_PATH:return id<0 ? mineGoal : board.validCell(id) ? mineSteps[id] : -1;
+        case ORE_MUSTER:return run.missing(board);
+    }
+    return -1;
+}
+
 double readGame(int section, int id, int key) {
+    if(section==MINE)return ore(id,key);
     if(section==GAME && key==URBAN_AVAILABLE)return field::urban28::available(id);
     if (section==TILE && key==GATHER_CELL) return gatherCell(id);
     if (section == CATALOG) return gear::info(id,key,travel.bank.modern);
@@ -1970,6 +2163,17 @@ double readGame(int section, int id, int key) {
             case PIPE_FATIGUE: return pipeFatigue;
             case PIPE_REASON: return pipeReason(actor,dest);
         }
+        return -1;
+    }
+    if(section==BREACH && worldActive && travel.cluster.enabled){
+        const auto& hull=travel.hull;
+        if(key==OWN_SECTOR && unsigned(id)<NAV_GROUPS)return hull.breaches.side[id]/10000.;
+        if(key==OWN_PART && unsigned(id)<PW_SLOTS)return hull.breaches.part[id]/1000.;
+        if(!estateBattle() || board.deckKeel<0 || travel.pending()<0)return -1;
+        const auto& hits=hull.defending && convoy31::stage()!=STORY_STAGE_FILTERS ? hull.breaches : game.rival;
+        if(key==DECK_KEEL && !id)return board.deckKeel;
+        if(key==DECK_SECTOR && unsigned(id)<NAV_GROUPS)return hits.side[id]/10000.;
+        if(key==DECK_PART && unsigned(id)<PW_SLOTS)return hits.part[id]/1000.;
         return -1;
     }
     if (section==GAME && !id && key==DECK_MODEL) return estateBattle() ? board.deckModel : DECK_LEGACY;
@@ -2006,6 +2210,37 @@ double readGame(int section, int id, int key) {
         if(cluster.enabled){
             const bool busy=mode!=COMPANY || travel.pending()>=0 || cluster.flying();
             const auto& layer=travel.ground;
+            if(section==REPUTATION)return travel.jobs.readReputation(travel,squad,stores.cargo,id,key);
+            if(section==FACTION){
+                if(key==FACTION_FLEET)return !layer.active() && fleet.index(id) ? factions::fleet(id) : -1;
+                if(key==FACTION_SYSTEM || key==FACTION_PRESENCE || key==FACTION_PORTS){
+                    const int sys=key==FACTION_PORTS ? id/FCT_COUNT : id;
+                    if(id<0 || !cluster.index(sys))return -1;
+                    const auto& map=cluster.atlas[sys].map;
+                    if(key==FACTION_PRESENCE)return factions::presence(map,cluster.local[sys].fleet);
+                    if(key==FACTION_PORTS)return factions::Influence(map).ports[id%FCT_COUNT];
+                    return factions::system(map);
+                }
+                int uid=id;
+                if(key==FACTION_JOB){
+                    const int order=int(travel.jobs.read(travel,squad,id,JOB_ID));
+                    if(order<=0)return -1;
+                    uid=ground::identity(jobs::source(order));
+                    id=jobs::category(order);
+                }else if(key==FACTION_STORY){
+                    const auto& stories=travel.jobs.stories;
+                    if(id==-1)id=stories.active();
+                    if(unsigned(id)>=STORY_COUNT)return -1;
+                    uid=stories.row[id].issuer;
+                }
+                if(uid<0 || !cluster.index(uid>>16))return -1;
+                const auto& map=cluster.atlas[uid>>16].map;
+                if(key==FACTION_JOB)return factions::client(map,uid,id);
+                if(key==FACTION_STORY)return factions::story(map,uid,id);
+                if(key==FACTION_PORT)return factions::port(map,uid);
+                if(key==FACTION_ROLE)return factions::office(map,uid).role;
+                return -1;
+            }
             if(section==TRADE)return travel.tradeInfo(id,key);
             if(section==GAME && !id)switch(key){
                 case TRADE_LOAD:return travel.bank.goodsBook.load;
@@ -2045,12 +2280,30 @@ double readGame(int section, int id, int key) {
             }
             if(section==HULL)return travel.hull.read(id,key,squad,travel.bank,travel.port,busy,
                 mode==TACTICAL ? schedule.round : 0,mode==TACTICAL ? outcome() : ONGOING);
+            if(section==RIG)return travel.hull.readRig(id,key,travel.bank,travel.port,busy);
+            if(section==ENCOUNTER && !id)return readEngagement(key);
+            if(section==CLOAK && unsigned(id)<PW_SLOTS*RIG_CHOICES){
+                const auto q=travel.hull.armory.quote(id,travel.bank,travel.port,travel.cluster.flying());
+                return q.block==RIG_INCOMPATIBLE ? -1 : hull::Cloak(q.next).read(key);
+            }
             if(section==YARD)return travel.hull.compare(id,key,squad,travel.bank,travel.port,busy);
             if(section==WARD && key==WARD_CLINIC)return ward::clinicBonus(squad,id,travel.jobs.stories.clinicBeds(travel));
             if(section==WARD)return travel.ward.read(id,key,squad,travel.hull.working(INFIRMARY),stores.medicine);
             if(section==STUDIES)return travel.school.read(id,key,squad);
             if(section==WORKSHOP)return travel.bank.workshop.read(id,key,travel.bank,stores,
                 travel.school.craftBonus(squad),mode==COMPANY && travel.shipOrders(squad));
+            if(section==STORY && key==STORY_SUPPLY_EXTRA)
+                return estateBattle() && !game.pickup.packed && (id==-1 || id==travel.jobs.stories.active()) ?
+                    game.pickup.spare : -1;
+            if(section==STORY && key==STORY_SUPPLY_COUNT && estateBattle() && game.pickup.spare>=0 &&
+               (id==-1 || id==travel.jobs.stories.active()))
+                return jobs::narrative::relief::load(convoy31::stage(),game.pickup.packed,schedule.round);
+            if(section==STORY && key==STORY_AIR_PERCENT && estateBattle() && game.raid.active() &&
+               (id==-1 || id==STORY_ECHO) && travel.jobs.stories.stage(STORY_ECHO)==STORY_STAGE_AIR)
+                return 100*game.raid.progress/jobs::narrative::echo::rounds;
+            if(section==STORY && key==STORY_RESCUE_LOAD && estateBattle() &&
+               (id==-1 || id==travel.jobs.stories.active()) && convoy31::dispatch::field(convoy31::stage()))
+                return convoy31::load(convoy31::stage());
             if(section==STORY)return travel.jobs.stories.read(travel,stores.cargo,id,key);
             if(section==JOB){
                 if(key==SALVAGE_RELATION)return travel.jobs.salvageTrust;
@@ -2075,6 +2328,7 @@ double readGame(int section, int id, int key) {
                         case SHIFT_ACTION:return withdrawing ? JOB_NONE : f.action(board,schedule);
                     }
                 }
+                if(key==JOB_DURATION && id==-1 && estateBattle() && game.pickup.active())return game.pickup.deadline;
                 if(key>=SHUTTLE_CRATE && key<=SHUTTLE_EXPIRED){
                     if(!estateBattle() || !game.pickup.active())return -1;
                     const auto& f=game.pickup;
@@ -2143,9 +2397,16 @@ double readGame(int section, int id, int key) {
                     if(key==BASE_PRICE)return commerce::base[kind];
                     if(key==SOURCE_PORT)return ground::identity(commerce::source(cargo.items[id]));
                     if(key==DEMAND)return travel.port ? travel.tradePort().demand(kind) : -1;
-                    if(key==SELL_PRICE)return travel.port ? travel.tradePort().resale(cargo,id) : -1;
-                    if(key==CAN_SELL)return travel.port && travel.bank.canDeposit(travel.tradePort().resale(cargo,id));
+                    if(key==SELL_PRICE || key==CAN_SELL){
+                        const auto& stories=travel.jobs.stories;
+                        const int serial=cargo.items[id].source;
+                        const int ask=travel.port ? travel.tradePort().resale(cargo,id,stories.saltLoad(serial)) : -1;
+                        if(key==SELL_PRICE)return ask;
+                        return travel.port && !stories.reserved(serial) && travel.bank.canDeposit(ask);
+                    }
                 }
+                if(key==EQUIPMENT_RATE && travel.port && !debrief::Cargo::crate(stores.cargo.items[id].source))
+                    return travel.market().equipmentRate(stores.cargo.read(id,KIND));
                 if(key==SELL_PRICE)return travel.port ? travel.market().resale(stores.cargo,id) : -1;
                 if(key==IN_REPAIR)return travel.bank.marked(id);
                 if(key==IN_WORKSHOP)return travel.bank.workshop.locked(stores.cargo.read(id,SERIAL));
@@ -2162,6 +2423,12 @@ double readGame(int section, int id, int key) {
                 auto patrol=travel.patrol(place.seed,place.mask);
                 patrol.assign(place.site,place.mask);
                 return patrol.local;
+            }
+            if(key==FLEET_DETECTION && travel.orbitalPursuit(id,orbit::state)){
+                const auto& g=travel.cluster.fleet().band[id];
+                if(!g.visible || g.result)return -1;
+                return g.detection(chart::active.routes[id],chart::terrain[chart::mediumAt(g.pos.x,g.pos.z)],
+                                   true,hull::Cloak(travel.hull.armory.rig).signature);
             }
             if (id==-1 && (key==FLEET_SITE || key==FLEET_LOCATION) && approach::assigned(travel)) {
                 if (mode==TACTICAL) return key==FLEET_SITE ? board.site() : board.location();
@@ -2215,7 +2482,8 @@ double readGame(int section, int id, int key) {
     if (mode == ORBIT) return orbit::read(section, id, key);
     if (section == CARGO && campaign()){
         if(key==BASE_PRICE)return gear::info(stores.cargo.read(id,KIND),key,travel.bank.modern);
-        return stores.cargo.read(id,key);
+        const auto value=stores.cargo.read(id,key);
+        return key==SERIAL && value!=-1 ? double(unsigned(value)) : double(value);
     }
     if (section == PERSON && hasRoster() && squad.slot(id)) return personInfo(id,key);
     if (mode == COMPANY && section != GAME && section != ABILITY) return -1;
@@ -2236,7 +2504,7 @@ double readGame(int section, int id, int key) {
             case ROSTER_LIMIT: return hasRoster() ? squad.capacity : -1;
             case BATTLE_LIMIT: return hasRoster() ? field::crew : -1;
             case TRAINING_XP: return mode == TACTICAL || campaign() ? growth::trainingReward : -1;
-            case CAN_DEPART: return canDepart();
+            case CAN_DEPART: return canDepart() && !engaged();
             case CAN_REST: return canRest();
             case MEDICINE: return campaign() ? stores.medicine : -1;
             case CARGO_COUNT: return campaign() ? stores.cargo.count : 0;
@@ -2290,6 +2558,8 @@ double readGame(int section, int id, int key) {
             case EFFECT_DIRECT: return damage::effect(id).directPercent;
             case EFFECT_ARMOR: return damage::effect(id).armorPercent;
             case EFFECT_POWER: return damage::effect(id).power;
+            case SECTOR_ANGLE: return itemskills::angle(id);
+            case SECTOR_LOSS: return itemskills::falloff(id);
             case WEAR_COST: return itemskills::useWear(id);
             case STUN_CHANCE: return itemskills::stunChance(id);
             case ZONE_CHANCE: return damage::zoneChance(id);
@@ -2311,7 +2581,7 @@ double readGame(int section, int id, int key) {
         if (key == INJURY_FACTOR) return perks.injuryFactor();
         if (key == INJURY_LIMIT) return voyage::limit(row,squad,board);
         if (key == INFLICTED_INJURY) return row.injury;
-        return row.result.read(key,row.attempt.type,maximum);
+        return row.result.read(key,row.attempt.type,maximum,row.attempt.distance(board));
     } else if (mode == TACTICAL && section == UNIT && field::validUnit(id) && id<board.extent) {
         const auto& p=schedule.people[id];
         if(key==SPECIES)return p.gear.species;
@@ -2411,6 +2681,16 @@ double readGame(int section, int id, int key) {
             }
             case DEPLOYMENT: return board.deployment(id);
             case ACTION_ZONE: return zone[id];
+            case SECTOR_POWER: case SECTOR_PASS: case SECTOR_CHANCE: {
+                const auto& a=prediction.attempt;
+                if(prediction.reason!=READY || !itemskills::spread(a.type) || !tile.visible ||
+                   board.hidden(a.actor) || a.actor!=schedule.active())return 0;
+                hit::Attempt ray;
+                if(!hit::sectorRay(board,schedule,a,id,ray))return 0;
+                if(key==SECTOR_POWER)return damage::effect(a.type,ray.distance(board)).power;
+                if(key==SECTOR_PASS)return ray.compute(board).pass;
+                return ray.victim<0 ? 0 : ray.compute(board).probability();
+            }
             case EXPOSURE: return board.infiltration && exposure[id];
         }
     } else if (section == TILE && id < pointCount) {
@@ -2447,11 +2727,13 @@ int saveSize() {
         const int base=extra+(mode==COMPANY ? voyageCompanyBytes : BattleLayout{board.extent}.size());
         if(!worldActive)return base;
         if(!travel.cluster.enabled)return base+worldExtra;
-        return base+galaxyExtra+commerceExtra+shipExtra+(salvage::used(travel,game.scrap) ? salvage::bytes : 0)
+        return base+galaxyExtra+commerceExtra+shipExtra+(travel.hull.armory.recorded() ? rigBytes : 0)
+            +(travel.mine.used() ? mineBytes : 0)+(breachFormat() ? breachBytes : 0)+(recent.result ? reportBytes : 0)+(engaged() ? navalBytes() : 0)+(salvage::used(travel,game.scrap) ? salvage::bytes : 0)
             +(travel.hull.recorded() ? damageBytes : 0)+(tradeFormat() ? tradeBytes : 0)+(game.order.command<0 ? 0 : orderBytes)
             +(storyFormat() ? storyBytes(travel.jobs.stories.expanded(),travel.jobs.stories.linked()) : 0)+(specialField() ? approachBytes : 0)
             +(travel.ground.explored() ? groundExtra : 0)
             +(travel.ground.packs.expanded ? outpostBytes(travel.ground.explored()) : 0)
+            +(travel.jobs.reputation.used() ? reputationBytes : 0)
             +(travel.cluster.fleet().choir ? choirBytes : 0)
             +(hasRecruits() ? recruitExtra+4 : travel.bank.originHeader()==0 ? 0 : 4);
     }
@@ -2495,6 +2777,11 @@ static void saveTail(int& pos) {
             if(travel.cluster.fleet().choir){
                 travel.choirFields(write);
                 write(outpostVersion);
+            }
+            if(travel.jobs.reputation.used()){
+                write(travel.cluster.fleet().choir ? choirVersion :
+                      travel.ground.packs.expanded ? outpostVersion : campaignLayout());
+                travel.jobs.reputation.fields(write);
             }
             if (game.order.command>=0) {
                 write(campaignVersion());
@@ -2598,6 +2885,51 @@ static void saveTail(int& pos) {
         put(header,urbanVersion);
         put(pos,game.street.kind);
     }
+    if(worldActive && travel.cluster.enabled){
+        auto wrap=[&](U32 version){
+            int header=4;
+            put(pos,get(header));
+            header=4;
+            put(header,version);
+        };
+        auto write=[&](U32 value){put(pos,value);};
+        if(travel.hull.armory.recorded()){
+            wrap(rigVersion);
+            travel.hull.armory.fields(write);
+        }
+        if(recent.result){
+            wrap(reportVersion);
+            recent.fields(write);
+        }
+        if(engaged()){
+            wrap(navalVersion);
+            naval31::save(buffer+pos,meetingAt(travel));
+            pos+=naval31::bytes();
+        }
+        if(breachFormat()){
+            wrap(breachVersion);
+            write(U32(travel.hull.trades.count()));
+            write(game.rival.any() ? game.seed : 0);
+            travel.hull.breaches.fields(write);
+            auto first=engaged() ? naval31::impacts(0) : naval31::Breaches{};
+            auto second=engaged() ? naval31::impacts(1) : game.rival;
+            first.fields(write);
+            second.fields(write);
+        }
+        if(travel.mine.used()){
+            wrap(mineVersion);
+            travel.mine.fields(write);
+            auto run=game.mine;
+            run.fields(write);
+            for(const auto& row:journal.rows){
+                const auto& a=row.attempt;
+                auto earlier=[&](int id){return run.active() && field::validUnit(id) && schedule.people[id].arrival>row.round;};
+                write(earlier(a.actor) ? a.actorState.mask : 0u);
+                write(earlier(a.victim) ? a.victimState.mask : 0u);
+                write(earlier(a.aimedAt) ? a.aimedState.mask : 0u);
+            }
+        }
+    }
     put(pos,checksum(saveSize()));
 }
 
@@ -2696,7 +3028,7 @@ unsigned char *savePtr() {
 
 static int restoreBase(int size, const world::Meeting* traffic,const world::Clock* clock,int extraRoster,int recruits,unsigned worldSeed,
                        U32 raw, PlannedOrder order,approach::Watch watch,bool hasWatch,const roster::Formation& formation,
-                       int exploredOffset,U32 planVersion,download::Raid raid={},bool gallery=false,unsigned changes=0,shuttle::Sortie pickup={},shift::Rescue rescue={},salvage::Run scrap={},int district=-1) {
+                       int exploredOffset,U32 planVersion,download::Raid raid={},bool gallery=false,unsigned changes=0,shuttle::Sortie pickup={},shift::Rescue rescue={},salvage::Run scrap={},int district=-1,mine31::Run mine={},int archive=0) {
     const bool planned=planVersion!=0;
     const auto* bank=clock ? &clock->bank : nullptr;
     const bool infiltration=hasWatch && !watch.boarding;
@@ -2726,6 +3058,8 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
             (!namedStart(raw) || (clock && departure::matches(company,clock->bank.origin))) &&
             (!bank || bank->validRecruits(worldSeed,clock->ticks/economy::dayTicks,company,hiringFormat(raw),clock->jobs.master)) &&
             (clock ? clock->onboard(company,inventory) &&
+                jobs::narrative::relief::stock(*clock,inventory.cargo) &&
+                (!pickup.cooling || jobs::narrative::saltLot(inventory.cargo)>=0) &&
                 bank->goodsBook.validReceipts(*clock,inventory.cargo,worldSeed) : inventory.valid(company));
     };
     if (format == companyVersion || format == oldCompanyVersion || format == voyageCompanyVersion) {
@@ -2785,12 +3119,12 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
             if(!field::urban28::generate(restored,map,next.seed,rows.units,pirates,district,next.street.goal) ||
                restored.gallery()!=gallery || (!clock && restored.location()!=0))return 0;
         }else if(planned && (map&3)==DECK){
-            const int job=scrap.active()?JOB_SALVAGE:raid.active()?JOB_DOWNLOAD:pickup.active()?JOB_SHUTTLE:-1;
+            const int job=scrap.active()?JOB_SALVAGE:raid.active()?JOB_DOWNLOAD:pickup.active()?(convoy31::dispatch::filters(*clock)?JOB_HUNT:JOB_SHUTTLE):-1;
             if(!vessels27::generate(restored,clock,map,next.seed,rows.units,infiltration,pirates,job,planVersion==screenVersion))return 0;
         }else if(clock && clock->irtContact()){
             if(!choirDeck::Plan{restored}.build(*clock,map))return 0;
         }else if (((infiltration || exploredOffset) && (map&3)==REEF) || !field::generate(restored,map,next.seed,wide,rows.units,
-                infiltration,exploredOffset!=0,clock && clock->ground.active(),pirates,planned)) return 0;
+                infiltration,exploredOffset!=0,clock && clock->ground.active() && !pickup.active() && !rescue.active() && !raid.active(),pirates,planned)) return 0;
         if(planned!=restored.planned || (planVersion==screenVersion)!=restored.lowScreens)return 0;
         if(district<0 && (gallery || (planned && field::gallery24::site(restored)))){
             if(!field::gallery24::install(restored,next.seed,rescue.active()))return 0;
@@ -2799,9 +3133,13 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
         next.rescue=rescue;
         // Reinforcement doors belong to the initial raid. A shortcut
         // opened by the player cannot move a wave on reload.
+        if(mine.active()){
+            if(!mine.layout(restored))return 0;
+            next.mine=mine;
+        }
         if(raid.active())raid.layout(restored,next.street.goal);
         if(pickup.active()){
-            pickup.layout(restored,clock->jobs.active);
+            story_stage::layout(pickup,restored,*clock);
             next.pickup=pickup;
             bool taken=next.sequence>=historyLimit,called=taken;
             for(const auto& row:next.history){
@@ -2809,7 +3147,27 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
                 if(row.event==SHUTTLE_CALLED_IN)called=true;
             }
             if(pickup.called && !called)return 0;
-            if(!taken && (pickup.called || pickup.carrier>=0 || pickup.crate!=(district>=0 ? next.street.goal : shuttle::Sortie::locker(restored))))return 0;
+            const auto& log=clock->jobs.stories;
+            if(log.stage(STORY_CONVOY)==STORY_STAGE_CRASH){
+                const bool open=convoy31::dispatch::loaded(log.lead[STORY_CONVOY].result);
+                if((open && !taken) || (!open && ((taken && next.sequence<historyLimit) ||
+                   pickup.called || pickup.carrier>=0 || pickup.crate!=shuttle::Sortie::locker(restored))))return 0;
+            }
+            if(pickup.spare>=0){
+                int opened=0;
+                for(const auto& row:next.history)if(row.event==LINKED_TERMINAL)++opened;
+                if(opened>1 || (opened && !pickup.packed) ||
+                   (pickup.packed && ((!pickup.cooling && !taken) || (!opened && next.sequence<historyLimit))))return 0;
+            }
+            if(pickup.index>=0){
+                const bool found=log.lead[STORY_DEBT].result==jobs::narrative::echo31::indexed;
+                bool searched=false;
+                for(const auto& row:next.history)if(row.event==LINKED_TERMINAL)searched=true;
+                if((searched && !found) || (next.sequence<historyLimit && found!=searched))return 0;
+                if(!found || !taken){
+                    if(pickup.carrier>=0 || pickup.called || pickup.crate!=(found ? pickup.volume : pickup.index))return 0;
+                }
+            }else if(!taken && (pickup.called || pickup.carrier>=0 || pickup.crate!=(district>=0 ? next.street.goal : shuttle::Sortie::locker(restored))))return 0;
         }
         if(scrap.active()){
             const salvage::Layout layout(restored,*clock,next.seed);
@@ -2872,8 +3230,14 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
             for(int i=field::crew;i<rows.units;i++)
                 if(!(raid.arrived&(1u<<(i-field::crew))) && restored.positions[i]!=-1)return 0;
         }
-        if((district>=0 && clock && !raid.active()) || pickup.active() || rescue.active() || scrap.active())patrol={next.seed,__builtin_popcount(pirates),true,true};
-        if (!company.deploy(restored,queue,raid.active() ? raid.arrived : pirates,{},next.sortie())) return 0;
+        if((district>=0 && clock && !raid.active()) || (pickup.active() && !convoy31::dispatch::filters(*clock)) || rescue.active() || scrap.active())patrol={next.seed,__builtin_popcount(pirates),true,true};
+        if(pickup.active()){
+            const auto& call=clock->jobs.stories.lead[STORY_CONVOY];
+            if(convoy31::dispatch::loaded(call.result) &&
+               call.result-convoy31::dispatch::opened>3*company.deployed())return 0;
+        }
+        if (!company.deploy(restored,queue,mine.active() ? mine.mask() : raid.active() ? raid.arrived : pirates,{},next.sortie())) return 0;
+        if(mine.active())for(int i=0;i<mine31::hostiles;++i)if(mine.birth[i])mine.animal(restored,queue,i);
         if(clock && clock->ground.active() && !next.sortie())clock->ground.packs.deploy(restored,queue);
         if (!legacy) {
             queue.round = get(pos);
@@ -2938,6 +3302,19 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
                     queue.objectiveWon=next.history[next.sequence%historyLimit].event==SHIFT_SAVED;
                     if(!rescue.valid(restored,next,retreating,queue.objectiveWon))return 0;
                 }
+                if(mine.active()){
+                    queue.objectiveWon=next.history[next.sequence%historyLimit].event==MINE_LIFTED;
+                    if(!mine.valid(restored,queue,next.sequence,retreating,queue.objectiveWon))return 0;
+                    if(mine.started && next.sequence-mine.sequence<historyLimit &&
+                        next.history[mine.sequence%historyLimit].event!=DRILL_STARTED)return 0;
+                    for(auto& row:attempts.rows){
+                        auto& a=row.attempt;
+                        a.actorState.mask=get(archive);
+                        a.victimState.mask=get(archive);
+                        a.aimedState.mask=get(archive);
+                        if((a.actorState.mask|a.victimState.mask|a.aimedState.mask)&~injury::temporaryMask)return 0;
+                    }
+                }
                 if(raid.active() && !raid.valid(restored,queue,story_stage::terms(*clock),retreating))return 0;
                 queue.rebuild();
                 // Keep SALVAGE_LEFT and the deadline distinct from taking
@@ -2967,6 +3344,11 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
                     if(patrol.count) {
                         if(restored.district())patrol.assign(restored.site(),pirates);
                         if(next.street.active() && clock && patrol.berth>=0)patrol.local=clock->jobs.active.specialist();
+                        if(clock && !raid.active() && !rescue.active() && !scrap.active() &&
+                           ((!pickup.active() && restored.site()==DECK) || (next.street.active() && clock->jobs.active.kind()==JOB_SHUTTLE))){
+                            patrol.assignSweep(pirates);
+                            if(patrol.sweep>=0)patrol.matchSweep(queue.people[patrol.sweep].gear);
+                        }
                         if(!raid.active() && patrol.berth>=0)patrol.matchGrant(queue.people[patrol.berth].gear);
                         if(!patrol.specialists && queue.people[field::crew+__builtin_ctz(pirates)].gear.items[HELMET].kind==VISOR)
                             patrol={};
@@ -3028,7 +3410,7 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
         if (!tactical || !restored.district()) return 0;
         restored.refreshVisibility(true);
         if(rescue.active())rescue.survey(restored);
-        if(next.street.active())for(auto& t:restored.tiles)if(t.part!=LOT_VOID)t.explored=true;
+        if(mine.active() || next.street.active())for(auto& t:restored.tiles)if(t.part!=LOT_VOID)t.explored=true;
         for (int start=0;start<restored.cells;start+=32) {
             const U32 word=get(exploredOffset);
             for (int bit=0;bit<32;++bit) {
@@ -3096,6 +3478,36 @@ static int restoreBase(int size, const world::Meeting* traffic,const world::Cloc
     return 1;
 }
 
+// Both decoders peel the same optional wrappers. Only a galaxy can
+// carry them. No live object changes until every layer is validated.
+struct ShipRecords {
+    int rig=0,report=0,duel=0,breach=0,mine=0;
+    bool oldRig=false;
+    naval31::Layout duelLayout=naval31::Layout::Current;
+    bool unpack(int& size,U32& version,bool galaxy){
+        auto take=[&](U32 tag,int length,int& offset){
+            if(version!=tag)return true;
+            if(!galaxy || size<voyageCompanyBytes+length)return false;
+            size-=length;
+            offset=size-4;
+            version=get(offset);
+            return true;
+        };
+        if(!take(mineVersion,mineBytes,mine))return false;
+        if(!take(breachVersion,breachBytes,breach))return false;
+        if(version==oldNavalVersion){
+            // The short v66 inner tag (a yard campaign or wrapper) is
+            // 48 bytes into the longer record, at the reactor grade (1–3).
+            int tag=size-4-navalBytes(naval31::Layout::Fixed66);
+            if(tag<voyageCompanyBytes-4)return false;
+            duelLayout=get(tag)>=yardVersion ? naval31::Layout::Fixed66 : naval31::Layout::Grid66;
+        }
+        if(!take(version==oldNavalVersion ? oldNavalVersion : navalVersion,navalBytes(duelLayout),duel) ||
+           !take(reportVersion,reportBytes,report))return false;
+        oldRig=version==oldRigVersion;
+        return take(oldRig ? oldRigVersion : rigVersion,rigBytes-(oldRig ? 4 : 0),rig);
+    }
+};
 int restore(int size) {
     if (size < 12 || size > capacity || size%4) return 0;
     int pos = size - 4;
@@ -3103,6 +3515,8 @@ int restore(int size) {
     pos = 0;
     if (get(pos) != signature) return 0;
     auto version=get(pos);
+    ShipRecords records;
+    if(!records.unpack(size,version,true))return 0;
     int district=-1;
     if(version==urbanVersion){
         if(size<fieldBytes+estateBytes+urbanBytes)return 0;
@@ -3143,8 +3557,9 @@ int restore(int size) {
         rescue.power=get(pos);
         rescue.lift=get(pos);
         rescue.walk=get(pos);
-        if(rescue.active() ? rescued || master!=-1 :
-           rescue.stage!=-1 || !rescued || rescue.power || rescue.lift || rescue.walk)return 0;
+        // An active mine can coexist with the earlier workshop receipt
+        // that opened it. Check the owner of the receipt after loading stories.
+        if(!rescue.active() && (rescue.stage!=-1 || !rescued || rescue.power || rescue.lift || rescue.walk))return 0;
     }
     shuttle::Sortie pickup{};
     // The construction district has a walkable gallery above its yard.
@@ -3260,6 +3675,15 @@ int restore(int size) {
         order={int(get(pos)),int(get(pos))};
         if(order.command<0)return 0;
     }
+    int reputationPos=0;
+    if(version==reputationVersion){
+        if(size<voyageCompanyBytes+reputationBytes)return 0;
+        size-=reputationBytes;
+        reputationPos=size-4;
+        version=get(reputationPos);
+        if(version!=outpostVersion && version!=choirVersion &&
+           (!yardFormat(version) || districtFormat(version)))return 0;
+    }
     const bool choir=version==choirVersion;
     int choirPos=0;
     if(choir){
@@ -3291,7 +3715,7 @@ int restore(int size) {
         ~ChartGuard(){if(!commit)chart::active=previous;}
     } guard;
     chart::active=chart::classic();
-    if((patched || rescued || rescue.active()) && !yardFormat(version))return 0;
+    if((patched || rescued || rescue.active() || records.rig || records.report || records.duel || records.breach || records.mine) && !yardFormat(version))return 0;
     const bool shipboard=outfitted(version) || version==shipVersion || version==shipBattleVersion;
     const bool commerce=shipboard || version==commerceVersion || version==commerceBattleVersion;
     const int extension=(hiringFormat(version)?recruitExtra:0)+(namedStart(version)?4:0)+(districtFormat(version) ? districtExtra : groundFormat(version) ? groundExtra : 0)+(commerce ? commerceExtra : 0)+
@@ -3342,6 +3766,11 @@ int restore(int size) {
     if (!orbit::restore(buffer+pos,false,ship,origin)) return 0;
     pos += orbit::bytes;
     next.fields(read);
+    if(reputationPos){
+        auto& ledger=next.jobs.reputation;
+        ledger.fields([&](int& value){value=int(get(reputationPos));});
+        if(!ledger.used() || !ledger.valid(1+next.ticks/world::day))return 0;
+    }
     auto& traffic=cluster.fleet();
     traffic.fields(read);
     int extraRoster=-1,recruits=-1;
@@ -3365,6 +3794,17 @@ int restore(int size) {
         next.ward.fields(read);
         extraRoster=pos;
         pos+=4*(yardFormat(version) ? roster::Company::extraWords : roster::Roster<hullSeats>::extraWords);
+    }
+    if(unsigned(next.hull.kind)>=HULL_COUNT)return 0;
+    next.hull.armory.reset(next.hull.kind);
+    if(records.rig){
+        next.hull.armory.fields([&](auto& value){value=get(records.rig);},records.oldRig);
+        if(!next.hull.armory.recorded())return 0;
+    }
+    Engagement previous{};
+    if(records.report){
+        previous.fields([&](auto& value){value=get(records.report);});
+        if(!previous.valid(next.ticks/world::day+1))return 0;
     }
     if(groundFormat(version)){
         if(districtFormat(version)){
@@ -3417,32 +3857,81 @@ int restore(int size) {
     if(next.jobs.active.kind()==JOB_SALVAGE && next.jobs.active.returning && !next.jobs.salvageManifest)return 0;
     if(commerce && !next.jobs.valid(next,ship))return 0;
     if(next.hull.defending && (next.pending()<0 || approach::meeting(next).site!=DECK))return 0;
+    // A long-range contact can only be an active attack or the deck
+    // battle reached by physically docking during that same attack.
+    if(!next.ground.active() && next.pending()>=0 && !next.irtContact() &&
+       intercept::distance({ship.x,ship.z},traffic.band[next.pending()].pos)>intercept::contactRadius &&
+       (!next.hull.defending || (!records.duel && !battle)))return 0;
     if(!next.hull.integrity && (battle || next.pending()>=0 || !ship.paused || next.ground.active() ||
         next.cluster.flying() || next.hull.faults!=next.hull.installed))return 0;
     if(next.irtContact() && (next.hull.defending!=next.irtDefending() ||
        (battle && (!traffic.boarding() || !exploredOffset || hasWatch || raid.active()))))return 0;
     if (hasWatch && !approach::assigned(next)) return 0;
+    naval31::Breaches impacts[2]{};
+    if(records.breach){
+        if(records.duelLayout!=naval31::Layout::Current || records.oldRig || get(records.breach)!=U32(next.hull.trades.count()))return 0;
+        const auto seed=get(records.breach);
+        auto load=[&](unsigned& value){value=get(records.breach);};
+        auto& own=next.hull.breaches;
+        own.fields(load);
+        for(auto& hit:impacts)hit.fields(load);
+        // Earlier encounters may have damaged either the plating or
+        // individual parts. Both are independently repairable in port.
+        const int hp=next.hull.integrity;
+        if((own.any() && !records.report) || !own.valid(hp<=1 ? 4 : (100-hp)*.01,&next.hull.armory.rig) ||
+           (!own.any() && !impacts[0].any() && !impacts[1].any()))return 0;
+        if(!records.duel && impacts[1].any()){
+            if(!battle || !plannedMap || !orbitalContact(next,ship) || seed!=next.contact().seed ||
+               previous.result!=NAV_BOARDED || previous.enemy!=next.opponentHull() ||
+               previous.after!=hp || !impacts[1].valid(1) || !impacts[1].plausible())return 0;
+        }else if(seed)return 0;
+        if(!records.duel && impacts[0].any())return 0;
+    }
+    if(records.duel && (battle || !orbitalContact(next,ship) ||
+       !naval31::stage(buffer+records.duel,meetingAt(next),records.duelLayout,records.breach ? impacts : nullptr)))return 0;
     pos = 8;
     const U32 seed = get(pos);
+    mine31::Run mine;
+    if(records.mine){
+        auto load=[&](auto& value){value=get(records.mine);};
+        next.mine.fields(load);
+        mine.fields(load);
+        if(!mine31::valid(next) || mine.drill < -1 || mine.drill>0)return 0;
+        if(!mine.active() && (mine.started || mine.sequence || mine.mask() || mine.deployed))return 0;
+    }
     const story_stage::Stage stage(next);
-    const bool stageBattle=stage.kind && raid.active() && stage.mission==JOB_DOWNLOAD;
+    const bool stageBattle=stage.kind && ((raid.active() && stage.mission==JOB_DOWNLOAD) ||
+        (rescue.active() && stage.mission==JOB_SHIFT) || (pickup.active() && stage.mission==JOB_SHUTTLE));
+    if(!pickup.active() && (jobs::narrative::relief::extra(next.jobs.stories.lead[STORY_SALT].result) ||
+       jobs::narrative::relief::extra(next.jobs.stories.lead[STORY_WARDS].result)))return 0;
+    if(next.jobs.stories.lead[STORY_DEBT].result==jobs::narrative::echo31::indexed && !pickup.active())return 0;
+    if((rescue.active() && (pickup.active() || raid.active() || (!stageBattle && (rescued || master!=-1)))) ||
+       (battle && convoy31::dispatch::filters(next) && !pickup.active()) ||
+       (convoy31::dispatch::loaded(next.jobs.stories.lead[STORY_CONVOY].result) && !pickup.active()))return 0;
     if((district>=0 || pickup.active() || raid.active()) && district!=next.jobs.active.district())return 0;
-    if(district>=0 && !pickup.active() && !raid.active()){
+    if(mine.active()){
+        if(!battle || !exploredOffset || district>=0 || gallery || plannedMap || hasWatch || pickup.active() ||
+           raid.active() || scrap.active() || rescue.active() || !mine31::ready(next,ship))return 0;
+    }else if(district>=0 && !pickup.active() && !raid.active()){
         if(!battle || !street28::ready(next,ship))return 0;
     }else if(scrap.active()){
         if(!battle || !salvage::ready(next,ship))return 0;
     }else if(rescue.active()){
-        if(!battle || !shift::ready(next,ship))return 0;
+        if(!battle || !(stageBattle ? stage.ready(next,ship) : shift::ready(next,ship)))return 0;
     }else if(pickup.active()){
-        if(!battle || !shuttle::ready(next,ship))return 0;
+        if(!battle || !(stageBattle ? stage.ready(next,ship) : shuttle::ready(next,ship)))return 0;
     }else if(raid.active()){
         if(!battle || !(stageBattle ? stage.ready(next,ship) : download::ready(next,ship)) ||
            (raid.arrived>>story_stage::terms(next).count))return 0;
     }else if (battle ? next.pending()<0 : ship.seed!=seed) return 0;
-    const auto contact=stageBattle ? stage.meeting(next) : district>=0 && !pickup.active() && !raid.active() ? street28::meeting(next) : scrap.active() ? salvage::meeting(next) : rescue.active() ? shift::meeting(next) : pickup.active() ? shuttle::meeting(next) : raid.active() ? download::meeting(next) : hasWatch ? approach::meeting(next) : next.contact();
-    if (!restoreBase(base,&contact,commerce ? &next : nullptr,extraRoster,recruits,ship.seed,version,order,watch,hasWatch,formation,exploredOffset,plannedMap,raid,gallery,changes,pickup,rescue,scrap,district)) return 0;
+    const auto contact=mine.active() ? mine31::meeting(next) : stageBattle ? stage.meeting(next) : district>=0 && !pickup.active() && !raid.active() ? street28::meeting(next) : scrap.active() ? salvage::meeting(next) : rescue.active() ? shift::meeting(next) : pickup.active() ? shuttle::meeting(next) : raid.active() ? download::meeting(next) : hasWatch ? approach::meeting(next) : next.contact();
+    if (!restoreBase(base,&contact,commerce ? &next : nullptr,extraRoster,recruits,ship.seed,version,order,watch,hasWatch,formation,exploredOffset,plannedMap,raid,gallery,changes,pickup,rescue,scrap,district,mine,records.mine)) return 0;
     orbit::state = ship;
     travel = next;
+    recent=previous;
+    if(!records.duel)game.rival=impacts[1];
+    if(records.duel)naval31::commit();
+    else naval31::clear();
     if(generated && !hiringFormat(version) && squad.nextId>travel.bank.initial().count)
         travel.bank.legacyPeople=squad.nextId-travel.bank.initial().count;
     if(generated && !commerce){
@@ -3456,6 +3945,9 @@ int restore(int size) {
     guard.commit=true;
     worldActive = true;
     chartPreview = false;
+    // Migrate an old incoming briefing once. An existing duel, naval
+    // result, tactical deck or unresolved radio call remains untouched.
+    if(!records.duel && underAttack())naval31::begin(meetingAt(travel));
     // A pre-upgrade save can still be waiting for a move after the last
     // loss. Validate the original turn first. Once stopped it follows the
     // ordinary completed-save path, without granting experience twice.
@@ -3478,6 +3970,8 @@ int restoreCampaign(int size,int scenario) {
     const auto outer=get(offset);
     auto version=outer;
     int innerSize=size;
+    ShipRecords records;
+    if(!records.unpack(innerSize,version,scenario==GALAXY))return 0;
     if(version==urbanVersion){
         if(innerSize<voyageBattleBytes+estateBytes+urbanBytes || scenario!=GALAXY)return 0;
         innerSize-=urbanBytes;

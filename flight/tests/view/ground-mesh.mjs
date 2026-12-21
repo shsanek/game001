@@ -1,4 +1,5 @@
 import {loadPage} from './packed.mjs'
+import {dock31} from './dock31.mjs'
 import assert from 'node:assert/strict'
 
 // Sample all six climates, high zoom, overview, cube edges, both poles and
@@ -13,9 +14,10 @@ for(const seed of [42,1,7,0xffffffff]){
     for(let i=0;i<8&&!read(F.CAN_DESCEND);i++){
       game.act(F.PAUSE_FLIGHT,0,0,0)
       game.act(F.ADVANCE,3000,0,0)
-      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0&&game.act(F.INTERCEPT,0,0,0)){
-        game.voyageAuto()
-        game.act(F.RETURN_CREW,0,0,0)
+      if(game.readGame(F.FLEET,-1,F.FLEET_PENDING)>=0){
+        dock31(game,F)
+        assert.ok(game.voyageAuto())
+        assert.ok(game.act(F.RETURN_CREW,0,0,0))
       }
     }
     if(!game.act(F.DESCEND,0,0,0))continue

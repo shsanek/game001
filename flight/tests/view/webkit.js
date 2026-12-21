@@ -96,7 +96,7 @@ window.uiTest=(()=>{
   }
   function* journeyTest(){
     check($('titleContinue').disabled,'Expected a new ephemeral session')
-    check(document.title==='Пояс Астеры · Кампания 30'&&$('releaseNumber').textContent==='30','Release number')
+    check(document.title==='Пояс Астеры · Кампания 31'&&$('releaseNumber').textContent==='31','Release number')
     inside($('releaseNumber'))
     separate([$('releaseNumber'),$('titleLinks')])
     yield 'title'
@@ -173,7 +173,7 @@ window.uiTest=(()=>{
     yield '_first'
     reachable(get('.shopList button:first-child'))
     change('.exchangeSide .stockFilter','near')
-    click('.shopList [aria-label*="Такт"]')
+    click('.shopList [aria-label*="Багор БГ-1"]')
     yield 'compare'
     check(gridHeight()===marketHeight,'Comparison changed grid size')
     fits(get('.shopCompare'))

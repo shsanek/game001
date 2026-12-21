@@ -120,7 +120,7 @@ static void draw(float scale,float t,bool lights){
             continue;
         }
         if(get(FLEET_BASE)==1)
-            hideout(get(FLEET_BASE_X),get(FLEET_BASE_Z),scale,lights,get(FLEET_RESULT)==VICTORY);
+            hideout(get(FLEET_BASE_X),get(FLEET_BASE_Z),scale,lights,get(FLEET_DISABLED)==1);
         const int strength=int(get(FLEET_STRENGTH));
         if(strength>=7 && get(FLEET_RESULT)==ONGOING){
             origin(get(FLEET_BEACON_X),get(FLEET_BEACON_Z));

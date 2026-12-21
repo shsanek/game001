@@ -93,8 +93,10 @@ static void launch(int id){
 static void broadside(int id){
     const SiteCell& a=map[id];
     float h=cut(a.p,{1,0,0},.8f,.8f,1.92f,false)?1.f:1.54f;
+    const int slot=a.p.y<gateY ? PW_GUN_LEFT : PW_GUN_RIGHT;
+    const bool broken=breaches::live && breaches::loss[slot]>25;
     if(lights){
-        if(room(1))halo(0,0,h,.71f,coals,96);
+        if(!broken&&room(1))halo(0,0,h,.71f,coals,96);
         return;
     }
     drum(0,0,.281f,.768f,.542f,black);
@@ -103,9 +105,15 @@ static void broadside(int id){
     slab(0,0,h*.88f,1.126f,.717f,.419f,0x773b33);
     for(int d=-1;d<=1;d+=2){
         float x=d*.32f;
+        if(broken && d>0){
+            pipe({x,-.605f,h},{x,.087f,h},.182f,iron);
+            pipe({x,.074f,h},{x+.12f,.39f,h-.27f},.163f,steel);
+            glass(x+.13f,.39f,h-.27f,.229f,.08f,.123f,breaches::rim);
+            continue;
+        }
         pipe({x,-.605f,h},{x,.695f,h},.172f,steel);
         pipe({x,.452f,h},{x,.768f,h},.198f,black);
-        glass(x,-.61f,h,.169f,.058f,.181f,coals);
+        if(!broken)glass(x,-.61f,h,.169f,.058f,.181f,coals);
     }
     if(room(2))ship::lockwheel(0,.614f,.469f,.222f,copper);
 }

@@ -18,6 +18,7 @@ function hullEffects(){
   const effects=hullStatus(F.HULL_AFTER)<100?['Ремонт вещей в пути +'+hullStatus(F.HULL_SERVICE)+'/ч вместо +3']:[]
   if(hullStatus(F.MODULE_BROKEN,F.QUARTERS))effects.push('В жилом блоке за сутки портится по пайку на человека')
   if(hullStatus(F.MODULE_BROKEN,F.INFIRMARY))effects.push('Лазарет без ускоренного лечения')
+  if(rigTotal(F.RIG_BILL)>0)effects.push('Ремонт систем и орудий · '+rigTotal(F.RIG_BILL)+' кр.')
   return effects.join('. ')+'.'
 }
 function renderHullWarning(site){
@@ -120,6 +121,9 @@ function hullPanel({save,dock,ward,hire}){
       text(states[i],broken?'Повреждён':fitted?'✓ Установлен':credits(get(i,F.MODULE_PRICE)))
       installed+=fitted
     })
+    text('hullQuarterName',products.HullModule[F.QUARTERS].name)
+    text('hullWardName',products.HullModule[F.INFIRMARY].name)
+    text('hullProducer',seriesLabel(products.HullModule[selected]))
     text('hullFitted','Модули · '+installed+' / '+modules.length)
     text('hullBase',places(base))
     text('hullExtended',places(base+added))

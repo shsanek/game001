@@ -30,7 +30,7 @@ window.uiTest=(()=>{
   }
   function* scenes(){
     click('#titleNew')
-    $('worldSeed').value=pursue?'28':'41'
+    $('worldSeed').value=pursue?'5':'41'
     $('worldSeed').dispatchEvent(new Event('input',{bubbles:true}))
     click('#originFounders')
     click('#startWorld')
@@ -47,13 +47,15 @@ window.uiTest=(()=>{
       if(fleet(-1,F.FLEET_TRACK)===0)tracked=true
       advance()
     }
-    check(tracked===pursue&&fleet(0,F.FLEET_STATE)===F.HUNTING,'Wrong pursuit')
-    check(fleet(-1,F.FLEET_SITE)===F.DECK&&$('boardingNotice').open,'No boarding')
+    check(tracked===pursue&&fleet(0,F.FLEET_STATE)===(pursue?F.PATROLLING:F.HUNTING),'Wrong pursuit')
+    check(fleet(-1,F.FLEET_SITE)===F.DECK&&!!$('boardingNotice').open===pursue,'No boarding')
     check(!read(F.INFILTRATION)&&$('boardingApproach').hidden,'Unexpected approach')
     check(!$('boardingNotice').getAttribute('aria-describedby').includes('boardingApproach'),'Silent approach in accessible text')
-    check($('boardingOrigin').innerText.includes('Маяк на борту. Бой начнётся сразу.'),'Missing briefing')
+    check(engagement(F.EN_OBJECTIVE)===1,'Missing objective')
+    if(pursue)check($('boardingOrigin').innerText.includes('Маяк на борту.')&&$('navalRisk').innerText.includes('открытый бой'),'Missing briefing')
+    else check(menu.naval.encounter&&defendingDeck(),'Automatic attack')
     yield 'brief'
-    click('#boardingStart')
+    dock31(game,F,click)
     tactical.skipEntry();paint()
     check(read(F.ROUND)===1&&read(F.ACTIVE)===(pursue?2:12)&&read(F.SITE)===F.DECK,'Opening turn')
     check(!read(F.INFILTRATION)&&$('mapCaption').textContent==='Абордаж','Wrong state')
@@ -71,7 +73,7 @@ window.uiTest=(()=>{
       camera.home(centre(F.X),centre(F.Z))
       camera.scale(Math.min(96,innerWidth/15)/camera.zoom)
       click('#orders [data-order="1"]')
-      tactical.select(target)
+      if(read(F.SELECTED)!==target)tactical.select(target)
       paint()
       check(!$('move').disabled&&!$('route').innerText.includes('Тревога'),'Unexpected alarm '+$('route').innerText)
       yield 'aim'
@@ -84,7 +86,7 @@ window.uiTest=(()=>{
       check(read(F.ACTIVE)===12&&tactical.advance(F.AUTO_STEP),'Pirate turn')
       finish()
       check(game.readGame(F.LOG,0,F.AI_INTENT)===F.INTENT_CARRY&&read(F.ROUND)===1,'Bounty AI')
-      check(read(F.BEACON_CELL)===cell(12)&&read(F.BEACON_CELL)===513,'New beacon position')
+      check(read(F.BEACON_CELL)===cell(12)&&read(F.BEACON_CELL)===555,'New beacon position')
       click('#results')
       check($('battleLog').innerText.includes('Уносит маяк в укрытие'),'Missing log entry')
       yield 'beacon'

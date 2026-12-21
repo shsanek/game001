@@ -5,8 +5,8 @@ window.uiTest=(()=>{
   const site=window.packTrip
   const [seed,group,role,skill,title]={
     mine:[8,7,F.RAIDER_MINER,F.MINE_CHIP,'Проходчик'],
-    port:[25,1,F.RAIDER_STEVEDORE,F.PORT_HAUL,'Стивидор'],
-    deck:[155,7,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,'Бортэлектрик']
+    port:[23,1,F.RAIDER_STEVEDORE,F.PORT_HAUL,'Стивидор'],
+    deck:[84,7,F.RAIDER_ELECTRICIAN,F.DECK_TRIP,'Бортэлектрик']
   }[site]
   function check(ok,why){if(!ok)throw Error(site+' '+why)}
   const fleet=(id,k)=>game.readGame(F.FLEET,id,k)
@@ -36,9 +36,8 @@ window.uiTest=(()=>{
     if(site==='port'){
       click('#firstPort')
       for(let i=0;i<20&&ship(F.UNDERWAY);i++)advance()
-      click('#dock');click('#portOrders')
-      click('[data-job="'+F.JOB_HUNT+'"]')
-      click('.jobMain');click('.jobMain')
+      signedHunt31(check,click)
+      click('.jobMain')
     }else{
       click('#overview')
       click('#journal')
@@ -49,8 +48,9 @@ window.uiTest=(()=>{
         click(site==='port'?'#jobRoute':'#pirateTrack')
       advance()
     }
-    check(fleet(-1,F.FLEET_PENDING)===group&&$('boardingNotice').open,'Contact')
-    check($('boardingSpecialist').textContent.includes(title),'Missing briefing')
+    check(fleet(-1,F.FLEET_PENDING)===group&&!!$('boardingNotice').open===(site!=='deck'),'Contact')
+    if(site==='deck')check(menu.naval.encounter&&fleet(-1,F.FLEET_SPECIALIST)===role,'Deck specialist')
+    else check($('boardingSpecialist').textContent.includes(title),'Missing briefing')
   }
   const action=(...cmd)=>check(game.act(...cmd),'Command '+cmd)
   function step(){
@@ -82,7 +82,7 @@ window.uiTest=(()=>{
   function* scenes(){
     arrive()
     yield 'brief'
-    click('#boardingStart')
+    dock31(game,F,click)
     tactical.skipEntry()
     let actor=-1
     for(let i=0;i<130;i++){
@@ -131,6 +131,7 @@ window.uiTest=(()=>{
   }
   const run=scenes()
   return async()=>{
+    await prepareHunt31(23)
     const {value:name,done}=run.next()
     if(done)return null
     paint()

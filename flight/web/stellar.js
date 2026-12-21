@@ -7,11 +7,12 @@ const systemReports=[
   'Здесь проходил фронт. Вокруг уцелевших портов выросли посёлки беженцев.',
   'Обстрелы опустошили систему. Среди мёртвых кварталов ещё светятся маяки нескольких причалов.'
 ]
-function portCondition(section,id){
+function portCondition(section,id,operator=true){
   const field=k=>game.readGame(section,id,k)
   const state=field(F.WAR_STATE),damage=field(F.WAR_DAMAGE)
   if(state<0)return ''
-  return ['Без разрушений','Восстановление','Разорение','Опустошение'][state]+(damage?' · ущерб '+damage+'%':'')
+  const owner=operator?factions.name(factions.port(field(F.UID))):''
+  return (owner?owner+' · ':'')+['Без разрушений','Восстановление','Разорение','Опустошение'][state]+(damage?' · ущерб '+damage+'%':'')
 }
 function starAtlas(){
   const compass=jobCompass()
@@ -40,9 +41,12 @@ function starAtlas(){
     const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs)
     mapCamera.resize(W,H)
     mapCamera.home((l+r)/2,(a+b)/2)
-    const scale=Math.min(Math.max(100,W-138)/(r-l),Math.max(90,H-315)/(.78*(b-a)))
+    // Leave space below the lowest star for both lines of the label
+    // and the fare, influence and supplies of a selected destination.
+    const inset=H>=740?32:0
+    const scale=Math.min(Math.max(100,W-138)/(r-l),Math.max(90,H-315-2*inset)/(.78*(b-a)))
     mapCamera.scale(scale/mapCamera.zoom)
-    mapCamera.pan(0,-4)
+    mapCamera.pan(0,-4-inset)
   }
   function reset(){
     showing=progress=false
@@ -63,12 +67,22 @@ function starAtlas(){
       }
       const visited=!!system(id,F.VISITED)
       const state=system(id,F.WAR_STATE),damage=system(id,F.WAR_DAMAGE)
-      const report=systemReports[state]+(damage?' Разрушено '+damage+'% инфраструктуры.':'')
+      const lead=factions.system(id)
+      const operators=[]
+      for(let f=0;f<F.FCT_COUNT;f++){
+        const count=factions.ports(id,f)
+        if(count)operators.push({f,count})
+      }
+      operators.sort((a,b)=>b.count-a.count||Number(b.f===lead)-Number(a.f===lead))
+      const breakdown=operators.map(({f,count})=>factions.short(f)+' '+count).join(' · ')
+      const report=systemReports[state]+(damage?' Разрушено '+damage+'% инфраструктуры.':'')+
+        ' Ведущая сила — '+factions.name(lead)+'. Порты и станции — '+breakdown+'.'
       const position=id===here?'Вы здесь':visited?'Были здесь':''
-      const caption='<small data-war="'+state+'">'+systemStates[state]+'</small>'
+      const caption='<small data-war="'+state+'">'+systemStates[state]+
+        '<b class="systemOwner">'+factions.short(lead)+'</b></small>'
       label.innerHTML='<i>'+(id+1)+'</i>'+titles[index]+caption+(position?'<em>'+position+'</em>':'')
-      label.title=spectral[system(id,F.STAR_TYPE)]+' звезда · '+titles[index]+' · '+report
-      return {id,label,name:titles[index],seed,x:system(id,F.X),z:system(id,F.Z),visited,state,damage,report,caption}
+      label.title=spectral[system(id,F.STAR_TYPE)]+' звезда · '+titles[index]+' · '+report+' '+factions.interest(lead)
+      return {id,label,name:titles[index],seed,x:system(id,F.X),z:system(id,F.Z),visited,state,damage,report,caption,breakdown}
     })
     for(const p of ports){
       const tile=k=>game.readGame(F.TILE,p.id,k)
@@ -114,6 +128,8 @@ function starAtlas(){
     if(showing)return home()
     drag?.cancel();hover=-1;spin=0
     set('message','')
+    // A ship may have disbanded since the last look at this star.
+    systems[here].influence=undefined
     selected=-1;showing=true
     journal(false)
     fit();reflect();update()
@@ -161,6 +177,13 @@ function starAtlas(){
   }
   function status(){
     if(!showing)return
+    const focus=systems[selected<0?here:selected]
+    if(focus.influence===undefined){
+      const mask=factions.presence(focus.id)
+      const others=[F.FCT_CHOIR,F.FCT_RAIDERS].filter(f=>mask&(1<<f)).map(factions.name)
+      focus.influence='Порты · '+focus.breakdown+(others.length?'   /   В системе · '+others.join(', '):'')
+    }
+    set('atlasInfluence',focus.influence)
     $('dock').hidden=true
     $('pirateContact').hidden=true
     $('pause').hidden=!progress
