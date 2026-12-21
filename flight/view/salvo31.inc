@@ -4,14 +4,18 @@ static void guides(const Craft& s,int show){
     if(show==-2||s.health<=0)return;
     V center=offset(s.pos,{0,0,1},-.07f*s.length);
     auto point=[&](float a,float r){return offset(center,dir(a),r*s.length);};
+    const bool automatic=s.get(NAV_AUTO_ENABLED)&&!s.power(PW_HIDDEN);
     for(int g=0;g<NAV_GROUPS;g++){
         bool pair=s.power(PW_BARRELS,g)>1;
         float a=s.get(NAV_CENTER,g),arc=s.get(NAV_HALF_ARC,g);
-        bool inArc=s.get(NAV_IN_ARC,g);
-        bool active=show>=0?show==g:(s.get(NAV_PENDING,g)||s.get(NAV_TRACK_GROUP)==g||
-                                  (s.get(NAV_TRACK_GROUP)<0&&inArc));
+        // The gold sight is only the instrument being inspected. Other
+        // batteries retain their own arcs and solutions simultaneously.
+        bool focus=show>=0?show==g:s.get(NAV_TRACK_GROUP)==g;
+        bool pending=s.get(NAV_PENDING,g);
+        bool active=focus||pending||(automatic&&s.get(NAV_ARMED,g)&&s.get(NAV_AIM_TARGET,g)>0);
         float r=pair?.64f:.715f;
-        Color c=active?(s.get(NAV_REASON,g)==NAV_OK||s.get(NAV_PENDING,g)?0xffc167:0xe98e6b):0x90b4d5;
+        bool ready=active&&(pending||s.get(NAV_REASON,g)==NAV_OK);
+        Color c=!active?0x90b4d5:focus||pending?(ready?0xffc167:0xe98e6b):(ready?0x8af3bd:0x69c4b5);
         float alpha=active?.78f:.25f;
         int n=pair?40:28;
         for(int i=0;i<n;i++){

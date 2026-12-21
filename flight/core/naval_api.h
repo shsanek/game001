@@ -15,13 +15,14 @@ enum NavalGroup { NAV_BOW, NAV_RIGHT, NAV_STERN, NAV_LEFT, NAV_GROUPS };
 // SHIELD (group,percent) apportions shield recovery, 0..100. EQUALIZE
 // (0,0) restores 25% per sector. AI and old commands still support
 // FOCUS (a,b) = (starboard,forward), both [-1,1]. AUTOFIRE (1/0)
-// arms/disarms all player batteries. Holding cancels queued orders.
-// Explicit FIRE remains a single shot. Zero unused arguments.
+// is the master switch. ARM (group,1/0) sets one independent battery.
+// Holding cancels queued orders for the affected batteries. Explicit
+// FIRE remains a single shot regardless of the switches. Zero unused arguments.
 enum NavalOrder {
     NAV_PAUSE, NAV_THROTTLE, NAV_RUDDER, NAV_COURSE, NAV_TRACK, NAV_FIRE, NAV_CANCEL,
     NAV_ESCAPE, NAV_BOARD, NAV_MANUAL, NAV_FOCUS, NAV_PRIORITY, NAV_BOOST, NAV_CLOAK, NAV_DISTRIBUTE,
     NAV_CHARGE, NAV_COAST, NAV_DOCK, NAV_LEAVE, NAV_SHIELD, NAV_EQUALIZE, NAV_TARGET,
-    NAV_AUTOFIRE
+    NAV_AUTOFIRE, NAV_ARM
 };
 enum NavalMode { NAV_HELM, NAV_STEER, NAV_AIM, NAV_FLEE, NAV_CLOSE, NAV_DRIFT };
 enum NavalResult { NAV_IDLE, NAV_LIVE, NAV_VICTORY, NAV_DEFEAT, NAV_ESCAPED, NAV_BOARDED, NAV_DRAW };
@@ -32,8 +33,11 @@ enum NavalReason {
     NAV_POWER
 };
 // Ship ids are stable: 0 player, 1..NAV_OPPONENTS enemies. NAV_TARGET
-// takes a living enemy id. NAV_SELECTED is the current selection. The
-// player's targeting fields use it, enemy fields refer to the player.
+// takes a living enemy id. NAV_SELECTED is the current helm and camera
+// selection. Each battery aims at it if possible, otherwise the nearest
+// visible contact in range and arc. A queued shot retains its own target.
+// AIM_TARGET is that id or -1 without a solution. In that case aim fields
+// describe how to reach the selected contact. Enemies aim at the player.
 // DISTANCE and CLOSING use the selected enemy for ship=0 or the specified
 // enemy otherwise. ESCAPE_TIME requires all survivors beyond ESCAPE_RANGE.
 // CLOSEST is the nearest living opponent (0 if none). PURSUING indicates
@@ -67,7 +71,8 @@ enum NavalKey {
     NAV_OPPONENTS, NAV_SELECTED, NAV_CLOSEST, NAV_PURSUING,
     NAV_QUEUED_TARGET, NAV_SHOT_TARGET, NAV_HIT_TARGET, // -1 without such an event
     NAV_AUTO_ENABLED, // player setting, temporarily inhibited by cloaking
-    NAV_ELAPSED_MS // exact simulated time including partial physics steps
+    NAV_ELAPSED_MS, // exact simulated time including partial physics steps
+    NAV_AIM_TARGET, NAV_ARMED // per-group solution and independent auto-fire setting
 };
 #ifdef __cplusplus
 extern "C" {

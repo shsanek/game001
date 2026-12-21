@@ -1,6 +1,6 @@
 #navalHUD{
   --sheet:#08121eed;--edge:#95c7ea55;--dim:#b3c7d7;--ice:#97ecff;--sun:#ffda8d;
-  --gap:5px;--rail:258px;--w:1440px;--lip:12px;--font:14px;
+  --gap:5px;--rail:278px;--w:1440px;--lip:12px;--font:14px;
   font-variant-numeric:tabular-nums;
   color:#e7f2ff;font-size:var(--font);line-height:1.26
 }
@@ -34,7 +34,7 @@
 #nhStatus .nhImpact i{box-shadow:0 0 10px 1px currentColor}
 #nhDeck{
   position:absolute;bottom:var(--lip);left:50%;transform:translateX(-50%);
-  display:grid;grid-template-columns:22fr 33.5fr 25fr 19.5fr;grid-template-rows:150px 1fr;row-gap:9px;
+  display:grid;grid-template-columns:22fr 33.5fr 25fr 19.5fr;grid-template-rows:170px 1fr;row-gap:9px;
   width:min(var(--w),100% - 2*var(--lip));height:var(--rail);
   background:linear-gradient(#101f30ef,#06111bf7);
   padding:9px 0 0;align-items:stretch
@@ -71,8 +71,18 @@
 #nhSteer[data-turn="-1"] kbd:first-child,#nhSteer[data-turn="1"] kbd:last-child{background:var(--ice);color:#08121e}
 #nhGroups button,#nhAttack button{flex:1}
 #nhGuns{grid-template-rows:1fr auto 36px;border-inline:1px solid var(--edge)}
-#nhGroups>div{flex:1;display:grid;min-width:0;grid-template-rows:1fr 24px;row-gap:3px}
+#nhGroups>div{flex:1;display:grid;min-width:0;grid-template-rows:1fr 24px 24px;row-gap:3px}
 #nhGroups .nhGun{flex-direction:column;position:relative;padding:2px 1px;gap:1px;line-height:1.13}
+#nhGroups .nhArm{font-size:12px;min-height:24px;padding:1px;gap:6px;color:var(--dim)}
+#nhGroups .nhArm::before{
+  content:"";width:13px;height:13px;box-sizing:border-box;
+  border:1px solid currentColor;border-radius:3px;font:700 12px/13px system-ui
+}
+#nhGroups .nhArm[aria-pressed=true]{color:#99eecd;background:#133f3e;border-color:#58ba9b88}
+#nhGroups .nhArm[aria-pressed=true]::before{content:"✓";background:#92edc0;color:#081e1d;border:none}
+#nhGroups.nhHold .nhArm[aria-pressed=true]{color:#c7d8eb;background:#1c3041;border-color:#829aae7a}
+#nhGroups.nhHold .nhArm[aria-pressed=true]::before{background:#c7d8eb}
+#nhGroups .nhArm:hover,#nhGroups.nhHold .nhArm:hover{border-color:currentColor}
 #nhGroups .nhHealth{font-size:11px}
 #nhGroups .nhPair{gap:2px}
 #nhGroups .nhBoost{padding-inline:1px;margin-left:2px}
@@ -81,14 +91,14 @@
 #nhGroups .nhGun[aria-pressed=true]{border-color:var(--sun);color:var(--sun);background:#4637248c}
 #nhGroups b{font-size:var(--font);font-weight:620}
 #nhGroups .nhGun span,#nhGroups strong{font-size:12px;color:var(--dim);font-weight:475}
-#nhGroups .nhReady strong{font-weight:650;color:#95f3c9}
+#nhGroups .nhReady strong,#nhGroups .nhImpact strong{font-weight:650;color:#95f3c9}
 #nhGroups .nhPending strong{color:var(--sun)}
 #nhForecast{display:flex;justify-content:space-between;color:var(--dim);align-items:center;min-height:19px}
 #nhPrediction{color:#e2eef7;font-weight:500}
 #nhAttack button{font-size:12px;line-height:1.15;padding:1px 3px;white-space:normal}
 #nhAttack #nhFire{flex:1.10;white-space:pre-line}
 #nhAttack #nhAuto{display:flex;flex-direction:column;gap:1px;flex:1.13;white-space:nowrap}
-#nhAuto b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--sun)}
+#nhAuto b{font-size:11px;text-transform:uppercase;letter-spacing:.02em;color:var(--sun)}
 #nhAuto[aria-pressed=true] b{color:#8cf3bd}
 #nhAuto.nhVeiled b{color:var(--ice)}
 #nhGroups .nhGun.nhDischarge span{color:var(--sun)}
@@ -271,8 +281,8 @@
   #nhDeck .nhPair,#nhSet{font-size:12px}
   #nhActual{font-size:16px}
   .nhPair b{font-size:13px}
-  #nhGroups .nhBoost,#nhGroups .nhGun strong{font-size:11px}
-  #nhAttack #nhFire{font-size:11px}
+  #nhGroups .nhBoost,#nhGroups .nhGun strong,#nhGroups .nhGun span{font-size:11px}
+  #nhAttack #nhFire,#nhAttack #nhAction{font-size:11px}
 }
 
 #nhSizes{
@@ -295,4 +305,5 @@
 #nhRoster small{font-size:12px;text-align:right}
 #nhRoster .clear small{color:#8cf3bd}
 #nhRoster .firing :is(small,i){color:#ff8966;font-weight:700}
+#nhRoster .nhImpact b{color:#95f3c9;text-shadow:0 0 8px #56ffe7aa}
 #nhRoster button:disabled{opacity:.6}

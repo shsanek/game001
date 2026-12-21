@@ -206,7 +206,7 @@ window.uiTest=(()=>{
       const primary=get(F.NAV_SELECTED)
       for(const id of [1,2])if(game.readPower(id,0,F.PW_HULL)>0){
         $('nhTarget'+id).click()
-        for(const g of [3,1,0,2])if(get(F.NAV_REASON,0,g)===F.NAV_OK){
+        for(const g of [3,1,0,2])if(get(F.NAV_AIM_TARGET,0,g)===id&&get(F.NAV_REASON,0,g)===F.NAV_OK){
           $('nhGroup'+g).click()
           $('nhFire').click()
         }

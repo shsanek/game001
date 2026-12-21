@@ -42,8 +42,8 @@ static void testAuto(int width,int height) {
         test(count,@"continue");
         printf("%d 1x%d reload OK\n",width,count);
     }
-    for(NSString *label in @[@"cloak",@"energy"]){
-        test(1,label);
+    for(NSString *label in @[@"triple",@"cloak",@"energy"]){
+        test([label isEqualToString:@"energy"]?1:3,label);
         snapshot(web,cfgShot,@{@"name":label},@"autofire31");
     }
     test(1,@"done");

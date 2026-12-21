@@ -73,7 +73,7 @@ for(let i=0;i<88;i++){
   const first=n(F.NAV_SELECTED)
   for(const id of [1,2]){
     order(F.NAV_TARGET,id)
-    for(const g of [3,1,0,2])if(!n(F.NAV_REASON,0,g))order(F.NAV_FIRE,g)
+    for(const g of [3,1,0,2])if(n(F.NAV_AIM_TARGET,0,g)===id&&!n(F.NAV_REASON,0,g))order(F.NAV_FIRE,g)
   }
   order(F.NAV_TARGET,first)
   assert.ok(u.navalStep(200))

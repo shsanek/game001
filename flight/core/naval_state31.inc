@@ -93,18 +93,24 @@ template<class Visit> constexpr void fields(Visit v,Contact& c,Duel& d,Layout la
         if(!legacy)v(p.turnDemand);
         // Manual sector weights already fit in side[].share. Older records
         // carry the focus vector and leave the manual bit clear.
-        // Older encounters do not carry a hold order. Only the player
-        // may set this bit, so enemy and legacy values remain validated.
+        // Hold bits belong only to the player. Their absence in older
+        // encounters means every battery is armed. The word count and
+        // validation of enemy and legacy priorities are unchanged.
         const int chargeFlag=layout==Layout::Fixed66 ? 0 : 1<<8;
         constexpr int sectorFlag=1<<10;
         const int holdFlag=id || legacy ? 0 : 1<<11;
+        constexpr int groupShift=12;
+        const int groupFlags=id || legacy ? 0 : ((1<<NAV_GROUPS)-1)<<groupShift;
         int priority=p.priority|(p.charging ? chargeFlag : 0)|(p.manualShields ? sectorFlag : 0)
-                     |(d.autoFire ? 0 : holdFlag);
+                     |(d.autoFire ? 0 : holdFlag)|((d.heldGroups<<groupShift)&groupFlags);
         v(p.cloaked);v(priority);v(p.revealed);
         p.charging=priority&chargeFlag;
         p.manualShields=priority&sectorFlag;
-        if(!id)d.autoFire=!(priority&holdFlag);
-        p.priority=priority&~(chargeFlag|sectorFlag|holdFlag);
+        if(!id){
+            d.autoFire=!(priority&holdFlag);
+            d.heldGroups=(priority&groupFlags)>>groupShift;
+        }
+        p.priority=priority&~(chargeFlag|sectorFlag|holdFlag|groupFlags);
         if(layout==Layout::Fixed66){
             for(auto& share:p.split)share=0;
         }else for(auto& share:p.split)v(share);

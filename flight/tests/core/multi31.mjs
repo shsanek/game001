@@ -202,7 +202,9 @@ function victory(count){
     const first=n(F.NAV_SELECTED)
     for(const id of [first,...targets().filter(i=>i!==first)]){
       order(F.NAV_TARGET,id)
-      for(const g of [3,1,0,2])if(!n(F.NAV_REASON,0,g))order(F.NAV_FIRE,g)
+      // This tactic concentrates fire on each ship in turn. Save the
+      // other sectors for the corresponding target's own turn.
+      for(const g of [3,1,0,2])if(n(F.NAV_AIM_TARGET,0,g)===id&&!n(F.NAV_REASON,0,g))order(F.NAV_FIRE,g)
     }
     order(F.NAV_TARGET,first)
     advance(200)

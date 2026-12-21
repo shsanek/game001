@@ -75,6 +75,13 @@ function navalHUD(scene){
   function autoFire(){
     if(send(F.NAV_AUTOFIRE,+!n(F.NAV_AUTO_ENABLED)))guns(p(F.PW_SALVO_TIME,selected))
   }
+  function arm(g){
+    const enable=!n(F.NAV_ARMED,g),cancel=!enable&&n(F.NAV_PENDING,g)
+    if(!send(F.NAV_ARM,g,+enable))return
+    guns(p(F.PW_SALVO_TIME,selected))
+    if(cancel)notify(names[g]+' · залп отменён')
+    else if(enable&&!n(F.NAV_AUTO_ENABLED))notify('Батарея выбрана. Для возобновления огня нажмите Z')
+  }
   function throttle(a){send(F.NAV_THROTTLE,Math.max(-.3,Math.min(1,round(a*100)/100)))}
   // Track physical keys independently. Releasing A must not cancel a held
   // left arrow, and releasing one of two opposite keys resumes the other.
@@ -201,11 +208,13 @@ function navalHUD(scene){
     '<button id="nhBoost'+i+'" class="nhBoost"><svg viewBox="0 0 12 16" aria-hidden="true">'+
     '<path fill="currentColor" d="M5 0h6L7 6h5L3 16l2-7H0z"/></svg><span id="nhBoostPrice'+i+'"></span></button>'
   $('nhGroups').innerHTML=groups.map((g,i)=>
-    '<div><button id="nhGroup'+g+'" class="nhGun" title="'+names[g]+' ('+(i+1)+')"><b>'+names[g]+'</b>'+
+    '<div><button id="nhGroup'+g+'" class="nhGun" title="'+names[g]+' ('+(i+1)+') · выбрать для прогноза и разового залпа (F)"><b>'+names[g]+'</b>'+
     '<span id="nhKind'+g+'"></span><strong id="nhReady'+g+'"></strong></button>'+
+    '<button id="nhArm'+g+'" class="nhArm" aria-keyshortcuts="Shift+'+(i+1)+'" aria-label="Автоогонь · '+names[g]+'"></button>'+
     '<div class="nhPair">'+boostButton(F.PW_GUN_BOW+g)+'</div></div>').join('')
   for(const g of groups){
     bind('nhGroup'+g,()=>select(g))
+    bind('nhArm'+g,()=>arm(g))
     const label=document.createElement('label')
     label.id='nhField'+g
     label.innerHTML='<span class="nhPair"><strong>'+names[g]+'</strong><b id="nhCharge'+g+'"></b><span id="nhRate'+g+'"></span></span>'+
@@ -310,6 +319,7 @@ function navalHUD(scene){
       row.disabled=!!(dead||hidden)
       pressed(row.id,id===target())
       row.classList.toggle('firing',firing)
+      row.classList.toggle('nhImpact',!row.disabled&&lastHit(0,id))
       row.classList.toggle('clear',!close)
       $('navalTarget'+(id===1?'':id)).classList.toggle('firing',firing)
       arrow.style.transform='rotate('+direction+'rad)'
@@ -376,32 +386,52 @@ function navalHUD(scene){
   }
   function guns(eta){
     const armed=!!n(F.NAV_AUTO_ENABLED),hidden=!!p(F.PW_HIDDEN)
+    const many=opponents()>1
+    const count=groups.filter(g=>n(F.NAV_ARMED,g)).length
     pressed('nhAuto',armed)
     $('nhAuto').classList.toggle('nhVeiled',armed&&hidden)
-    set('nhFireMode',!armed?'Ручной · Z':hidden?'Скрыты · Z':'Автоогонь · Z')
+    $('nhGroups').classList.toggle('nhHold',!armed||hidden)
+    set('nhFireMode',!armed?'Ручной · Z':hidden?'Скрыты · Z':'Автоогонь '+count+'/4 · Z')
     set('nhFireOrder',armed?'Прекратить огонь':'Возобновить огонь')
-    attr($('nhAuto'),'title',!armed?'Автоогонь выключен. Включить все батареи (Z)':
+    attr($('nhAuto'),'title',!armed?'Возобновить огонь отмеченных батарей (Z)':
       hidden?'Автоогонь ждёт снятия маскировки. Остановить и отменить заказы (Z)':
-      'Все батареи ведут огонь по цели «'+enemyName(target())+'». Прекратить огонь и отменить заказы (Z)')
+      'Каждая отмеченная батарея стреляет в своём секторе. Прекратить огонь и отменить заказы (Z)')
     for(const g of groups){
       const code=n(F.NAV_REASON,g),button=$('nhGroup'+g)
+      const aim=n(F.NAV_AIM_TARGET,g),enabled=!!n(F.NAV_ARMED,g)
+      const toggle=$('nhArm'+g)
+      pressed(toggle.id,enabled)
+      attr(toggle,'data-target',aim>0?aim:'')
+      set(toggle.id,!enabled?'Авто выкл.':many&&aim>0?'Авто → '+aim:'Авто')
+      const hint=names[g]+' · '+(enabled?'отключить':'включить')+' автоогонь (Shift + '+(groups.indexOf(g)+1)+')'
+      const detail=(aim>0?' · цель '+enemyName(aim):'')+
+        (enabled&&n(F.NAV_PENDING,g)?' · отменит заказанный залп':'')+
+        (!armed?' · общий огонь остановлен (Z)':hidden?' · ждёт снятия маскировки':'')
+      attr(toggle,'title',hint+detail)
+      attr(toggle,'aria-description',hint+detail)
       const wait=p(F.PW_RELOAD,g),reload=code===F.NAV_POWER+F.PW_LOADING
       const type=p(F.PW_WEAPON,g)===F.PW_ENERGY?'Импульс':'Кинетика'
       const price=val(p(F.PW_SHOT_COST,g))
       const age=n(F.NAV_SHOT_AGE,g),recent=age>=0&&age<.95
+      const impact=n(F.NAV_HIT_AGE,g)
+      const hit=impact>=0&&impact<.54&&impact<=age
       button.classList.toggle('nhDischarge',recent)
-      set('nhKind'+g,recent?'−'+price+' МДж':type+' ×'+p(F.PW_BARRELS,g))
+      set('nhKind'+g,recent?(many?'→'+n(F.NAV_SHOT_TARGET,g)+' ':'')+'−'+price+' МДж':type+' ×'+p(F.PW_BARRELS,g))
       const block=code===F.NAV_POWER+F.PW_CAP_BROKEN?'Нет питания':
-        code===F.NAV_QUEUED&&opponents()>1?'Заказ · '+n(F.NAV_QUEUED_TARGET,g):why(code)
-      set('nhReady'+g,code?(reload?'Откат '+seconds(wait):block):round(n(F.NAV_CHANCE,g))+'%  '+price+' МДж')
+        code===F.NAV_QUEUED&&many?'Заказ · '+n(F.NAV_QUEUED_TARGET,g):why(code)
+      const status=code?(reload?'Откат '+seconds(wait):block):round(n(F.NAV_CHANCE,g))+'%  '+price+' МДж'
+      set('nhReady'+g,hit?'Попадание'+(many?' · '+n(F.NAV_HIT_TARGET,g):''):status)
       pressed('nhGroup'+g,g===selected)
-      button.classList.toggle('nhReady',!code)
+      button.classList.toggle('nhImpact',hit)
+      button.classList.toggle('nhReady',!code&&enabled&&armed&&!hidden)
       button.classList.toggle('nhPending',!!n(F.NAV_PENDING,g))
       button.style.setProperty('--load',percent(1-wait/p(F.PW_RELOAD_TIME,g)))
     }
     const g=selected,code=n(F.NAV_REASON,g),pending=!!n(F.NAV_PENDING,g)
+    const aim=n(F.NAV_AIM_TARGET,g)
     const arc=deg(n(F.NAV_HALF_ARC,g)),offset=deg(n(F.NAV_OFFSET,g))
     let angle='Дуга ±'+arc+'°'
+    if(many&&aim>0&&!pending)angle+=' · цель '+aim
     let prediction
     if(pending&&opponents()>1){
       prediction='Заказ · цель '+enemyName(n(F.NAV_QUEUED_TARGET,g))
@@ -411,16 +441,19 @@ function navalHUD(scene){
     }else if(code===F.NAV_FAR)prediction='Дальность '+navalDistance(n(F.NAV_RANGE,g))
     else if(code===F.NAV_HIDDEN)prediction=why(code)
     else {
-      const sector=n(F.NAV_SECTOR,g),shield=p(F.PW_FIELD,sector,target())
+      const sector=n(F.NAV_SECTOR,g),shield=p(F.PW_FIELD,sector,aim>0?aim:target())
       const field=n(F.NAV_PROJECTION_SHIELD,g),hull=n(F.NAV_PROJECTION_HULL,g)
       prediction=short[sector]+(field?' · щит '+val(shield)+' → '+val(shield-field):'')+
         (hull?' · корпус −'+val(hull):'')
     }
     const age=n(F.NAV_SHOT_AGE,g),impact=n(F.NAV_HIT_AGE,g)
-    if(code===F.NAV_POWER+F.PW_LOADING&&age>=0&&age<1.6){
+    if(!pending&&age>=0&&age<1.6&&p(F.PW_RELOAD,g)){
       const flying=n(F.NAV_SALVO_FLYING,g),hit=impact>=0&&impact<=age
       angle=flying?'В полёте':hit?'Попадание':'Промах'
-      if(opponents()>1)angle+=' · '+n(F.NAV_SHOT_TARGET,g)
+      if(many){
+        angle+=' · '+n(F.NAV_SHOT_TARGET,g)
+        prediction=enemyName(n(F.NAV_SHOT_TARGET,g))
+      }
       if(hit){
         const shield=n(F.NAV_HIT_SHIELD,g),hull=n(F.NAV_HIT_HULL,g)
         prediction=short[n(F.NAV_HIT_SECTOR,g)]+(shield?' · щит −'+val(shield):'')+(hull?' · корпус −'+val(hull):'')
@@ -439,7 +472,7 @@ function navalHUD(scene){
     const pulse=mw(p(F.PW_SHOT_COST,g)/p(F.PW_PULSE_TIME))
     const label=pending?'Отменить':code?action:hidden?'Раскрыться · F':'Разовый залп · F'
     set('nhFire',label+'\n'+price+(code?'':' / '+pulse))
-    attr(fire,'title',names[g]+' · '+text+' · '+price+' / '+pulse+' (F)'+
+    attr(fire,'title',names[g]+(many&&aim>0?' → '+enemyName(aim):'')+' · '+text+' · '+price+' / '+pulse+' (F)'+
       (hidden?' · Ручной залп выдаст вас':''))
   }
   function shields(){
@@ -494,6 +527,7 @@ function navalHUD(scene){
     $('nhSignal').classList.remove('nhWarning')
     const waiting=n(F.NAV_PAUSED),queued=n(F.NAV_RESERVED)
     const lines=[]
+    if(n(F.NAV_AUTO_ENABLED)&&!groups.some(g=>n(F.NAV_ARMED,g)))lines.push('Для автоогня отметьте батареи кнопками «Авто»')
     const refill=$('nhRefill')
     if(p(F.PW_CHARGING)||refill.matches(':hover,:focus-visible'))lines.push(refill.title)
     if(waiting)lines.push(queued?'Пауза · заказано '+val(queued)+' МДж':'Пауза')
@@ -779,7 +813,7 @@ function navalHUD(scene){
       if(e.shiftKey&&code.startsWith('Arrow')&&!held.has(code))return false
       return take(()=>{held.add(code);steer()})
     }
-    if(/^Digit[1-4]$/.test(code))return take(()=>select(groups[+code[5]-1]))
+    if(/^Digit[1-4]$/.test(code))return take(()=>(e.shiftKey?arm:select)(groups[+code[5]-1]))
     const shift=step=>{
       const t=n(F.NAV_THROTTLE_SET)
       throttle(t*(t+step)<0?0:t+step)
